@@ -17,7 +17,9 @@ from app.needs.reading import Asks, Found, Reading
 from app.needs.rules import only_tells, read_details
 
 
-EXAMPLES = Path(__file__).parent / "examples.txt"
+# The tuning sentences, and more that were written from what each category
+# means in the app.
+EXAMPLES = ("examples.txt", "more_examples.txt")
 
 # Both were chosen on the choosing sentences. See docs/evaluation.md.
 RULES_VOTE = 0.1
@@ -31,20 +33,24 @@ Encoder = Callable[[str], Vector]
 
 
 def load_examples() -> list[Example]:
-    """Return the tuning sentences and the label of each category."""
+    """Return all examples and the label of each category."""
 
-    with EXAMPLES.open(encoding="utf-8", newline="") as file:
-        examples: list[Example] = [
-            (
-                None
-                if row["category"] == "nothing"
-                else Category(row["category"]),
-                row["text"],
-            )
-            for row in DictReader(file, delimiter="|")
-        ]
+    examples: list[Example] = []
 
-    return examples + list(CATEGORY_LABELS.items())
+    for name in EXAMPLES:
+        path = Path(__file__).parent / name
+
+        with path.open(encoding="utf-8", newline="") as file:
+            for row in DictReader(file, delimiter="|"):
+                is_nothing = row["category"] == "nothing"
+                examples.append(
+                    (
+                        None if is_nothing else Category(row["category"]),
+                        row["text"],
+                    )
+                )
+
+    return [*examples, *CATEGORY_LABELS.items()]
 
 
 class MeaningReader:
