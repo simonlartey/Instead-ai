@@ -5,6 +5,7 @@ from app.extensions import limiter
 from app.schemas.place_tip import (
     PlaceTipSubmission,
     TipValidationError,
+    parse_place_ids,
 )
 from app.services.place_tip_service import (
     DuplicateTipError,
@@ -66,3 +67,31 @@ def submit_tip():
             "message": "Your tip is waiting for review.",
         }
     ), 201
+
+
+# A POST keeps the places someone is looking at out of URLs, and so out
+# of server logs.
+@tips_api_bp.post("/lookup")
+@api_login_required
+@limiter.limit("120 per minute")
+def look_up_tips():
+    """Return approved tips for up to 20 places."""
+
+    try:
+        place_ids = parse_place_ids(request.get_json(silent=True))
+    except TipValidationError as error:
+        return _error("invalid_tip_lookup", str(error), 400)
+
+    tips_by_place = PlaceTipService().list_approved_tips(place_ids)
+
+    return jsonify(
+        {
+            "tips": {
+                place_id: [
+                    {"id": tip.id, "text": tip.text}
+                    for tip in tips
+                ]
+                for place_id, tips in tips_by_place.items()
+            }
+        }
+    ), 200

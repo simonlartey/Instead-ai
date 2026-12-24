@@ -71,6 +71,33 @@ class PlaceTipService:
 
         return tip
 
+    def list_approved_tips(
+        self,
+        place_ids: list[str],
+    ) -> dict[str, list[PlaceTip]]:
+        """Return approved tips for each place, newest first."""
+
+        tips_by_place: dict[str, list[PlaceTip]] = {
+            place_id: [] for place_id in place_ids
+        }
+
+        statement = (
+            select(PlaceTip)
+            .where(
+                PlaceTip.place_id.in_(tips_by_place),
+                PlaceTip.status == TipStatus.APPROVED,
+            )
+            .order_by(
+                PlaceTip.created_at.desc(),
+                PlaceTip.id.desc(),
+            )
+        )
+
+        for tip in db.session.scalars(statement):
+            tips_by_place[tip.place_id].append(tip)
+
+        return tips_by_place
+
     def list_pending_tips(self) -> list[PlaceTip]:
         """Return pending tips in review order."""
 

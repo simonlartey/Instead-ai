@@ -4,6 +4,9 @@ from dataclasses import dataclass
 from typing import Any
 
 
+MAX_LOOKUP_PLACES = 20
+
+
 class TipValidationError(ValueError):
     """Raised when tip data is invalid."""
 
@@ -33,6 +36,27 @@ def _clean_text(value: Any, *, label: str, max_length: int) -> str:
         )
 
     return text
+
+
+def parse_place_ids(data: Any) -> list[str]:
+    """Return the validated place IDs of a lookup request."""
+
+    place_ids = (
+        data.get("place_ids") if isinstance(data, dict) else None
+    )
+
+    if (
+        not isinstance(place_ids, list)
+        or not 1 <= len(place_ids) <= MAX_LOOKUP_PLACES
+    ):
+        raise TipValidationError(
+            f"Send between 1 and {MAX_LOOKUP_PLACES} place IDs."
+        )
+
+    return [
+        _clean_text(place_id, label="Place ID", max_length=255)
+        for place_id in place_ids
+    ]
 
 
 @dataclass(frozen=True)

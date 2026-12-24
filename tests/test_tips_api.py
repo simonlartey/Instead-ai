@@ -1,4 +1,7 @@
+from datetime import datetime, timedelta, timezone
+
 import pytest
+from sqlalchemy import event
 
 from app.extensions import db
 from app.models import PlaceTip, TipStatus, User
@@ -168,3 +171,128 @@ def test_submissions_are_limited_per_day(app, client):
         ).status_code == 201
 
     assert submit(client, place_id="place-11").status_code == 429
+
+
+def look_up(client, place_ids):
+    return client.post(
+        "/api/v1/tips/lookup",
+        json={"place_ids": place_ids},
+    )
+
+
+def add_tips(app, *tips):
+    """Add tips oldest first, each by a different writer."""
+
+    start = datetime(2026, 1, 1, tzinfo=timezone.utc)
+
+    with app.app_context():
+        for number, (place_id, text, status) in enumerate(tips):
+            user = User(
+                email=f"writer{number}@colby.edu",
+                display_name="Secret Writer",
+            )
+            db.session.add(user)
+            db.session.flush()
+            db.session.add(
+                PlaceTip(
+                    place_id=place_id,
+                    place_name="Corner Cafe",
+                    author_id=user.id,
+                    text=text,
+                    status=status,
+                    created_at=start + timedelta(days=number),
+                )
+            )
+
+        db.session.commit()
+
+
+def test_lookup_returns_approved_tips_newest_first(
+    app,
+    signed_in_client,
+):
+    add_tips(
+        app,
+        ("place-1", "Older", TipStatus.APPROVED),
+        ("place-1", "Newer", TipStatus.APPROVED),
+        ("place-1", "Waiting", TipStatus.PENDING),
+        ("place-1", "Rejected", TipStatus.REJECTED),
+        ("place-1", "Removed", TipStatus.REMOVED),
+        ("place-3", "Not asked for", TipStatus.APPROVED),
+    )
+
+    response = look_up(
+        signed_in_client,
+        ["place-1", "place-2", "place-1"],
+    )
+
+    assert response.status_code == 200
+
+    tips = response.get_json()["tips"]
+
+    assert set(tips) == {"place-1", "place-2"}
+    assert [tip["text"] for tip in tips["place-1"]] == [
+        "Newer",
+        "Older",
+    ]
+    assert tips["place-2"] == []
+
+
+def test_lookup_never_identifies_the_writer(app, signed_in_client):
+    add_tips(app, ("place-1", "A tip", TipStatus.APPROVED))
+
+    response = look_up(signed_in_client, ["place-1"])
+
+    assert set(response.get_json()["tips"]["place-1"][0]) == {
+        "id",
+        "text",
+    }
+    assert "Secret Writer" not in response.text
+    assert "colby.edu" not in response.text
+
+
+def test_lookup_uses_one_query_for_all_places(app, signed_in_client):
+    place_ids = [f"place-{number}" for number in range(20)]
+    add_tips(
+        app,
+        *((place_id, "A tip", TipStatus.APPROVED)
+          for place_id in place_ids),
+    )
+    queries = []
+
+    def record_query(connection, cursor, statement, *args):
+        if "place_tips" in statement:
+            queries.append(statement)
+
+    with app.app_context():
+        engine = db.engine
+
+    event.listen(engine, "before_cursor_execute", record_query)
+
+    try:
+        response = look_up(signed_in_client, place_ids)
+    finally:
+        event.remove(engine, "before_cursor_execute", record_query)
+
+    assert len(response.get_json()["tips"]) == 20
+    assert len(queries) == 1
+
+
+@pytest.mark.parametrize(
+    "place_ids",
+    (
+        None,
+        [],
+        "place-1",
+        [5],
+        [""],
+        ["x" * 256],
+        [f"place-{number}" for number in range(21)],
+    ),
+)
+def test_invalid_lookups_are_rejected(signed_in_client, place_ids):
+    assert look_up(signed_in_client, place_ids).status_code == 400
+
+
+def test_lookup_requires_sign_in(client):
+    assert look_up(client, ["place-1"]).status_code == 401
