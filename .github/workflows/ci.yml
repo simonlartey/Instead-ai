@@ -241,7 +241,7 @@ jobs:
             -v "$PWD/evaluation:/srv/instead/evaluation:ro" \
             -v "$PWD/simulation:/srv/instead/simulation:ro" \
             instead-needs python -m evaluation.reading \
-            --split choosing --reader meaning --minimum 0.55
+            --split choosing --reader meaning --minimum 0.75
 
       - name: Set up Python
         uses: actions/setup-python@v5

@@ -88,11 +88,12 @@ How it is scored:
 - Each different sentence counts once, however often the towns use it. A template is filled once. Hand-written sentences are also shown alone.
 - The category is scored with macro-F1, the mean of F1 for each of the 11 categories and "nothing". "Not sure" counts as a miss. The goal is 0.80 for all sentences of the final split.
 - The sets are small, so the score has an interval. It shows how much the score moves if other such sentences were picked.
-- The final sentences are scored once, when everything is chosen. `--final` writes each use into `evaluation/data/final_split.json`.
+- Final sentences are scored once, when everything is chosen. `--final` writes each use into `evaluation/data/final_split.json`. The first set is used up and helps to choose since then, so `--split choosing` has 149 sentences: the choosing split and the first final split.
+- The second final set is `evaluation/data/final_sentences_2.txt`: 96 sentences, 8 for each category and 8 that ask for nothing. They were written separately, without seeing the examples or the method, but not by people who use the app. This set is used up now too.
 
 ### Rules only
 
-The rules use word lists and patterns. Their words come only from the lists of the app and from the tuning sentences, and a test checks that.
+The rules use word lists and patterns. Their words for categories come only from the lists of the app and from the tuning sentences, and a test checks that.
 
 | Sentences | Number | Macro-F1 | Interval | Not sure |
 |---|---|---|---|---|
@@ -102,7 +103,7 @@ The rules use word lists and patterns. Their words come only from the lists of t
 
 The tuning score means nothing, because the lists were made from these sentences. With new sentences the rules mostly don't know the words. Prices (18 of 18) and times (13 of 14) are read well, because there are few ways to write them.
 
-### The meaning of a sentence
+### The meaning of a sentence, first version
 
 `app/needs/meaning.py` uses [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) (Apache License 2.0), a small open model that turns a sentence into 384 numbers. Each category has the average of its tuning sentences and its label in the app. The closest average wins. The category that the rules read gets 0.1 more, and with a lead below 0.01 the answer is "not sure". Everything else, such as the price, still comes from the rules.
 
@@ -130,7 +131,7 @@ docker run --rm --network none --memory 512m \
 - ONNX Runtime stays at 1.28, because newer versions send data about their use to Microsoft by default. `ORT_DISABLE_TELEMETRY` is also set.
 - The model file is made for Intel and AMD processors. It was not tried on ARM.
 
-### Final result
+### First final result
 
 **The goal of 0.80 is missed: the macro-F1 on the final sentences is 0.52 (0.39 to 0.61).** They were scored once, on December 24, 2026, after everything was chosen. Nothing was changed after that.
 
@@ -160,7 +161,100 @@ The kinds of mistakes:
 
 So a category from a sentence can be wrong almost half of the time, and whatever uses it has to allow for that. More tuning sentences, best written by other people, would probably help most. The final sentences are known now, so a later version needs new ones.
 
-**A limit:** the sentences of all splits and these rules have the same author. Nothing was added because of a choosing or final sentence, but an author can't forget them. This can make the scores better than they would be with sentences of other people.
+### More examples
+
+The first version had about 7 examples for each category. `app/needs/more_examples.txt` adds 421, so that each has 35 or more. They were written from what a category means in the app: what shops sell, what people do there, questions, short pieces, complaints, and remarks that ask for nothing. None is close to a sentence that measures, and a test checks that.
+
+With the same model and averages, the macro-F1 on the 149 choosing sentences went from 0.61 to 0.78 (0.69 to 0.84). The rules also know more ways to say a need and to leave something out, and read "thirty five dollars" as 35 and not as 5.
+
+### A classifier
+
+Averages, the closest examples and a small linear classifier were compared on the same vectors. For "something else" and "asks for nothing", a limit was also tried: they win when no other category is close enough. Each way got its settings from four fifths of the 149 choosing sentences and was scored on the rest, in 20 rounds. Sentences about the same subject stayed together. The mean macro-F1:
+
+| Way | First examples | More examples |
+|---|---|---|
+| Average of each category | 0.62 | 0.78 |
+| Average, with a limit | 0.65 | 0.78 |
+| Closest examples | 0.50 | 0.75 |
+| Linear classifier | 0.57 | **0.85** |
+| Linear classifier, with a limit | 0.61 | 0.78 |
+
+So the examples helped most, and then the classifier. Larger open models were tried in the same way, with more examples:
+
+| Model | File | Memory | Best way | Macro-F1 |
+|---|---|---|---|---|
+| all-MiniLM-L6-v2 (used) | 23 MB | 190 MB | Classifier | 0.85 |
+| all-MiniLM-L12-v2 | 34 MB | 215 MB | Classifier | 0.80 |
+| all-mpnet-base-v2 | 110 MB | 326 MB | Average | 0.82 |
+| bge-base-en-v1.5 | 110 MB | 321 MB | Classifier | 0.86 |
+
+The largest one is not clearly better, so the small one stays. This comparison was made once and is not part of the project.
+
+Version two is therefore a softmax regression with small weights. The category that the rules read gets 0.2 more, and with a lead below 0.02 the answer is "not sure". `app/needs/training.py` makes the weights from the examples, and they are saved in `app/needs/weights.json`. A test fails if the examples change without new weights:
+
+```bash
+docker build -f infra/needs/Dockerfile -t instead-needs .
+docker run --rm --network none instead-needs python -m app.needs.training > new-weights.json
+mv new-weights.json app/needs/weights.json
+```
+
+| Choosing sentences | Number | Rules | Version two | Interval | Not sure |
+|---|---|---|---|---|---|
+| All | 149 | 0.33 | 0.84 | 0.76 to 0.89 | 7 |
+| By hand only | 105 | 0.26 | 0.82 | 0.73 to 0.88 | 6 |
+| All, with a typing mistake | 149 | 0.31 | 0.71 | 0.61 to 0.77 | 5 |
+
+Shopping is the weakest category (0.64). Typing mistakes still cost a lot.
+
+These scores are too good. The author of the examples had seen the choosing sentences and the first final ones, and the rules were extended because of what they missed. Only new sentences can show how well it works, and "Second final result" has them.
+
+**A limit:** the sentences of all splits, the examples and these rules have the same author. Nothing was added to the first version because of a choosing or final sentence, but an author can't forget them. This can make the scores better than they would be with sentences of other people.
+
+### Second final result
+
+**The macro-F1 on 96 new sentences is 0.85 (0.77 to 0.92), and the goal is 0.80.** They were scored once, on December 24, 2026, with the classifier as it is saved here. Nothing was changed after that. The lower end of the interval is below the goal.
+
+| New sentences | Number | Rules | First version | Version two | Interval | Not sure |
+|---|---|---|---|---|---|---|
+| All | 96 | 0.38 | 0.71 | **0.85** | 0.77 to 0.92 | 2 |
+| All, with a typing mistake | 96 | 0.38 | 0.68 | 0.80 | 0.70 to 0.87 | 6 |
+| Without those close to an example | 89 | | | 0.84 | 0.75 to 0.90 | 2 |
+
+Version two is 0.48 better than the rules (0.39 to 0.61) and 0.14 better than the first version (0.07 to 0.23).
+
+**These sentences are easier than the first final ones.** The first version has 0.71 here and had 0.52 there. So 0.85 and 0.52 can't be compared, and the fair gain is the 0.14 on the same sentences.
+
+81 of 96 categories are right, 13 are wrong and 2 are "not sure":
+
+| F1 | Categories |
+|---|---|
+| 1.00 | Entertainment, sports, transport |
+| 0.80 to 0.93 | Personal care, something else (0.93 each), repairs (0.88), places to study (0.86), shopping (0.82) |
+| Below 0.80 | Meals (0.78), coffee (0.71), groceries and nothing (0.67 each) |
+
+The other values are read less well than before, because these sentences say them in more ways:
+
+| Value | Found | Wrong or made up |
+|---|---|---|
+| Highest price | 11 of 14 | 0 |
+| Time | 12 of 17 | 1 |
+| Days | 6 of 7 | 0 |
+| Needs | 13 of 18 | 0 |
+| Left out | 7 of 15 | 6 |
+
+The kinds of mistakes:
+
+- **Food in four categories:** "halal chicken to cook at home" was read as meals, and "oat milk flat white" as groceries.
+- **Taken for a remark:** "chai around 8 pm" and "guitar amp keeps buzzing" were read as asking for nothing. Their time is then lost too: three of the five missing times.
+- **What is left out counts as the topic:** "want to write my essay, not in a cafe" was read as coffee.
+- **Prices without a currency:** "under 25" and "no more than 40 an hour".
+- **Needs in other words:** "drop off", "plugged in" and "my whole floor".
+- **Too many words for what is left out:** "buying a membership" instead of "membership" counts as wrong. "Don't want to buy a new one" is not a wish to leave something out.
+- **Night and morning:** "1 in the morning" was read as morning, and is late night here.
+
+Seven sentences share 0.45 or more of their three-letter pieces with an example, though neither author saw the other's: "pickup basketball games" and "pickup basketball" are the closest, with 0.74. Without the seven, the score is 0.84.
+
+This ends the work on reading sentences. About one category in six is still wrong, so whatever uses it has to allow for that.
 
 ### Saving what was read
 

@@ -17,6 +17,7 @@ from app.demand.models import (
     PersonCode,
     ProcessingReceipt,
 )
+from app.gaps.models import GapDecision
 from app.models.deployment_mark import DeploymentMark
 from app.models.place_tip import PlaceTip, TipStatus
 from app.models.saved_list import SavedList, SavedListPlace
@@ -51,6 +52,7 @@ __all__ = [
     "DemandTotal",
     "DeploymentMark",
     "FailedEvent",
+    "GapDecision",
     "NeedPhrase",
     "NeedReading",
     "OpeningException",
