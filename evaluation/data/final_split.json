@@ -4,6 +4,10 @@
     {
       "day": "2026-12-24",
       "reason": "meaning: everything is chosen: averages of the tuning sentences and labels, rules vote 0.1, smallest lead 0.01"
+    },
+    {
+      "day": "2026-12-24",
+      "reason": "meaning: classifier-1, frozen at dee28a4"
     }
   ]
 }

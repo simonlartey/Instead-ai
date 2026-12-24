@@ -1,7 +1,10 @@
 import json
+from collections import Counter
+from hashlib import sha256
 
 import pytest
 
+from app.demand.choices import Category
 from app.needs.reading import Asks, Found, Reading
 from evaluation import reading as command
 from evaluation.reading_scores import score
@@ -63,6 +66,18 @@ def test_mistakes_on_the_choosing_sentences_are_not_shown(capsys):
     output = capsys.readouterr().out
     assert "macro-F1" in output
     assert "Wrong categories" not in output
+
+
+def test_the_second_final_sentences_stay_the_same():
+    digest = sha256(command.FINAL_SENTENCES.read_bytes()).hexdigest()
+    counts = Counter(
+        phrase.category
+        for phrase in command.load_sentences(command.FINAL_SENTENCES)
+    )
+
+    assert digest.startswith("4a0f8aee0e0ae0d4")
+    assert set(counts.values()) == {8}
+    assert counts.keys() == {*Category, None}
 
 
 def test_each_use_of_the_final_sentences_is_noted(

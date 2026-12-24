@@ -89,7 +89,7 @@ How it is scored:
 - The category is scored with macro-F1, the mean of F1 for each of the 11 categories and "nothing". "Not sure" counts as a miss. The goal is 0.80 for all sentences of the final split.
 - The sets are small, so the score has an interval. It shows how much the score moves if other such sentences were picked.
 - Final sentences are scored once, when everything is chosen. `--final` writes each use into `evaluation/data/final_split.json`. The first set is used up and helps to choose since then, so `--split choosing` has 149 sentences: the choosing split and the first final split.
-- The next final sentences go into `evaluation/data/final_sentences_2.txt`, with the columns of `simulation/phrases/final_sentences.txt`. They are written separately, without seeing the examples, but not by other people.
+- The second final set is `evaluation/data/final_sentences_2.txt`: 96 sentences, 8 for each category and 8 that ask for nothing. They were written separately, without seeing the examples or the method, but not by people who use the app. This set is used up now too.
 
 ### Rules only
 
@@ -206,9 +206,55 @@ mv new-weights.json app/needs/weights.json
 
 Shopping is the weakest category (0.64). Typing mistakes still cost a lot.
 
-These scores are too good. The author of the examples had seen the choosing sentences and the first final ones, and the rules were extended because of what they missed. Only new sentences can show how well it works.
+These scores are too good. The author of the examples had seen the choosing sentences and the first final ones, and the rules were extended because of what they missed. Only new sentences can show how well it works, and "Second final result" has them.
 
 **A limit:** the sentences of all splits, the examples and these rules have the same author. Nothing was added to the first version because of a choosing or final sentence, but an author can't forget them. This can make the scores better than they would be with sentences of other people.
+
+### Second final result
+
+**The macro-F1 on 96 new sentences is 0.85 (0.77 to 0.92), and the goal is 0.80.** They were scored once, on December 24, 2026, with the classifier as it is saved here. Nothing was changed after that. The lower end of the interval is below the goal.
+
+| New sentences | Number | Rules | First version | Version two | Interval | Not sure |
+|---|---|---|---|---|---|---|
+| All | 96 | 0.38 | 0.71 | **0.85** | 0.77 to 0.92 | 2 |
+| All, with a typing mistake | 96 | 0.38 | 0.68 | 0.80 | 0.70 to 0.87 | 6 |
+| Without those close to an example | 89 | | | 0.84 | 0.75 to 0.90 | 2 |
+
+Version two is 0.48 better than the rules (0.39 to 0.61) and 0.14 better than the first version (0.07 to 0.23).
+
+**These sentences are easier than the first final ones.** The first version has 0.71 here and had 0.52 there. So 0.85 and 0.52 can't be compared, and the fair gain is the 0.14 on the same sentences.
+
+81 of 96 categories are right, 13 are wrong and 2 are "not sure":
+
+| F1 | Categories |
+|---|---|
+| 1.00 | Entertainment, sports, transport |
+| 0.80 to 0.93 | Personal care, something else (0.93 each), repairs (0.88), places to study (0.86), shopping (0.82) |
+| Below 0.80 | Meals (0.78), coffee (0.71), groceries and nothing (0.67 each) |
+
+The other values are read less well than before, because these sentences say them in more ways:
+
+| Value | Found | Wrong or made up |
+|---|---|---|
+| Highest price | 11 of 14 | 0 |
+| Time | 12 of 17 | 1 |
+| Days | 6 of 7 | 0 |
+| Needs | 13 of 18 | 0 |
+| Left out | 7 of 15 | 6 |
+
+The kinds of mistakes:
+
+- **Food in four categories:** "halal chicken to cook at home" was read as meals, and "oat milk flat white" as groceries.
+- **Taken for a remark:** "chai around 8 pm" and "guitar amp keeps buzzing" were read as asking for nothing. Their time is then lost too: three of the five missing times.
+- **What is left out counts as the topic:** "want to write my essay, not in a cafe" was read as coffee.
+- **Prices without a currency:** "under 25" and "no more than 40 an hour".
+- **Needs in other words:** "drop off", "plugged in" and "my whole floor".
+- **Too many words for what is left out:** "buying a membership" instead of "membership" counts as wrong. "Don't want to buy a new one" is not a wish to leave something out.
+- **Night and morning:** "1 in the morning" was read as morning, and is late night here.
+
+Seven sentences share 0.45 or more of their three-letter pieces with an example, though neither author saw the other's: "pickup basketball games" and "pickup basketball" are the closest, with 0.74. Without the seven, the score is 0.84.
+
+This ends the work on reading sentences. About one category in six is still wrong, so whatever uses it has to allow for that.
 
 ### Saving what was read
 
