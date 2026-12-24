@@ -1,10 +1,16 @@
 import argparse
 import json
+from datetime import datetime, timezone
 from pathlib import Path
 from statistics import mean
 
 from evaluation.runner import Score, score_question, summarize
-from evaluation.town import load_places, load_questions
+from evaluation.town import (
+    load_places,
+    load_questions,
+    load_sealed,
+    note_opening,
+)
 
 
 BASELINE = Path(__file__).parent / "baseline.json"
@@ -67,9 +73,28 @@ def main(arguments: list[str] | None = None) -> int:
         action="store_true",
         help="score only the held-out questions",
     )
+    mode.add_argument(
+        "--sealed",
+        metavar="REASON",
+        help="score only the sealed questions, and write down why",
+    )
     options = parser.parse_args(arguments)
 
     places = load_places()
+
+    if options.sealed is not None:
+        if not options.sealed.strip():
+            parser.error("Say which finished change you want to confirm.")
+
+        today = datetime.now(timezone.utc).date()
+        times = note_opening(options.sealed, today.isoformat())
+        print_scores(
+            [score_question(question, places) for question in load_sealed()]
+        )
+        print(f"\nThe sealed questions were used {times} times so far.")
+
+        return 0
+
     scores = [
         score_question(question, places)
         for question in load_questions()
@@ -81,8 +106,9 @@ def main(arguments: list[str] | None = None) -> int:
         return 0
 
     print(
-        "\n10 held-out questions were not scored. Use --held-out "
-        "only to confirm a finished change."
+        "\nThe 10 held-out questions, which were used before, and the "
+        "sealed ones were not scored. Use --sealed only to confirm a "
+        "finished change."
     )
     summary = summarize(scores)
 
