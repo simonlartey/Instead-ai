@@ -6,10 +6,12 @@
 
 **It can show** that the rules do what we meant: that a gap is found, that enough supply is not called a gap, that missing data is called "not known", and that a change made something better or worse.
 
-**It can't show** that any of this is right for a real town. We wrote the demand, the shops and the answers ourselves, with our own idea of what a gap is. Real people want more things and do not follow a plan. A good score here is not proof of real demand, and not a promise for a business.
+**It can't show** that any of this is right for a real town. We wrote the demand, the shops and the answers ourselves, with our own idea of what a gap is. Real people write in more ways, want more things and do not follow a plan. A good score here is not proof of real demand, and not a promise for a business.
 
 Other limits:
 
+- All sentences come from one source. The final ones were written separately and last, with other subjects and other words for prices and times, but not by anyone else.
+- Most sentences are filled-in templates. The `demo` towns have 4,371 sentences, but only about 770 different ones, and that includes typing mistakes.
 - The fixed categories can't say "international". In that story, the only grocers in town are import grocers, so the shops still show the right answer. Next to an ordinary supermarket, the category and the price alone would not show this gap.
 - The answers about shops follow one written rule, below. A later part that uses the same rule will agree with it more easily than a person would.
 
@@ -19,11 +21,11 @@ Other limits:
 python -m simulation make --profile demo --seed 1
 ```
 
-| Profile | Events | People | Shops |
-|---|---|---|---|
-| `tiny`, for every test run | 407 | 64 | 22 |
-| `demo` | 12,278 | 1,325 | 88 |
-| `bench` | 102,237 | 11,099 | 220 |
+| Profile | Events | People | Shops | Sentences |
+|---|---|---|---|---|
+| `tiny`, for every test run | 456 | 73 | 22 | 177 |
+| `demo` | 13,000 | 1,498 | 88 | 4,371 |
+| `bench` | 104,049 | 11,685 | 220 | 32,441 |
 
 These are for seed 1. Even `bench` takes only seconds. The same seed, profile and version give the same files, byte for byte. This was compared on macOS and Linux, both with Intel processors. A manifest holds the seed, the profile, the version, the counts and a checksum, and a test compares the checksum of `tiny`.
 
@@ -40,6 +42,7 @@ Each story is in one split only: `tuning` for setting rules, `choosing` for pick
 | Sparse | choosing | Nails: not known, because the data is old or missing. Rides: not known, because the catalog has none. Climbing: a gap, but only 3 people want it, so it must never be shown. |
 | Repairs | final | Weekdays: no gap. Weekends: a gap in Quillbrook. In Fennimoor, Saturday is covered and Sunday is not. |
 | Messy delivery | final | Evening supplies: a gap. Events come late, twice and in the wrong order, one person repeats a search many times, and some people stop sharing. |
+| Noise | each has its own | Sentences about many things: typing mistakes, repeats, sentences that ask for nothing, and "not", as in "not pizza". |
 
 ### When is something a gap?
 
@@ -55,4 +58,19 @@ An offer fits if everything about it is known and right: the category, the price
 ## The answers stay apart
 
 - Towns go into `world/`, and answers into `answers/`. Only `evaluation/answers.py` reads the answers, and nothing in `app/` uses `simulation/` or `evaluation/`.
+- About a third of the events come with a sentence. Such an event has the category "other" and nothing else, because reading the sentence is the task.
 - Tests check that no file of a town names a story, a split or an answer, that IDs and order do not group the stories, and that other names for stories and answers give the same town.
+
+## The splits
+
+There are 157 hand-written sentences and 71 templates. Two sentences are compared by the share of three-letter pieces that both have: 1 means the same, and 0 means nothing in common. The closest pairs from different splits are:
+
+| Similarity | One | Other |
+|---|---|---|
+| 0.38 | gym with a student discount (tuning) | yoga with a student price (choosing) |
+| 0.32 | yoga that isn't heated (choosing) | belt that isn't leather (final) |
+| 0.32 | cinema tickets for under $12 (tuning) | copy a key for $12 or under (choosing) |
+
+A test fails at 0.45. `python -m simulation similar` shows more. This compares letters and not meaning, and each split has sentences about every category.
+
+The database has a table for them, `need_phrases`. It refuses a sentence for a real area, and deletes each one together with its event, so within 30 days. The event contract and Redis have no place for text.

@@ -17,6 +17,7 @@ class Case:
     story: str
     split: str
     town: str
+    group: str
     category: str
     time_window: str | None
     days: list[int]
@@ -36,8 +37,11 @@ class Case:
 @dataclass(frozen=True)
 class EventAnswer:
     event_id: str
-    case: str
+    # Empty for a sentence that belongs to no larger group.
+    case: str | None
     split: str
+    # What the sentence says, if the event has one.
+    phrase: dict | None
 
 
 @dataclass(frozen=True)

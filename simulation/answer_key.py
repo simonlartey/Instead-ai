@@ -23,7 +23,7 @@ def make_answers(
     drafts: list[Draft], ids: list[str], stopped: dict[str, datetime]
 ) -> Answers:
     first_recent = LAST_DAY - timedelta(days=RECENT_DAYS - 1)
-    people: dict[str, set[str]] = defaultdict(set)
+    people: dict[str | None, set[str]] = defaultdict(set)
     counts = Counter(draft.case for draft in drafts)
 
     for draft in drafts:
@@ -41,6 +41,7 @@ def make_answers(
                     "story": case.story,
                     "split": case.split,
                     "town": case.town,
+                    "group": case.subject,
                     "category": case.category,
                     "time_window": case.time_window,
                     "days": list(case.days),
@@ -60,6 +61,11 @@ def make_answers(
                     "event_id": event_id,
                     "case": draft.case,
                     "split": draft.split,
+                    "phrase": draft.phrase
+                    and {
+                        **draft.phrase._asdict(),
+                        "text": draft.text,
+                    },
                 }
                 for event_id, draft in zip(ids, drafts, strict=True)
             ),

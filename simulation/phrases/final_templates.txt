@@ -1,0 +1,18 @@
+subject|needs|excluded|days|text
+same_day_repair|||today|laptop hinge snapped, who can mend it today
+same_day_repair||||my bicycle chain broke, fix it {time}
+same_day_repair|||today|cracked tablet glass, repaired before tomorrow, {price}
+same_day_repair|walkable|||shoe sole came off, cobbler within walking distance
+same_day_repair||replacement||repair my headphones, I don't want a replacement
+same_day_repair|||today|zipper on my coat is stuck, same day service, {price}
+weekend_repair|||weekend|is any repair shop working on Sunday
+weekend_repair|||weekend|flat tire on a Saturday, help {time}
+weekend_repair|||weekend|phone battery swap over the weekend, {price}
+weekend_repair||mail in|weekend|get my laptop repaired on Sunday, no mail in
+weekend_repair|||weekend|someone to fix a bike on the weekend {time}
+supplies||||poster board and markers {time}
+supplies||||printer ink, {price}
+supplies||||shop selling notebooks and pens {time}
+supplies||online||buy a desk lamp in person, not online
+supplies||||batteries and tape after my last lecture {time}
+supplies|student_discount|||art supplies with money off for students

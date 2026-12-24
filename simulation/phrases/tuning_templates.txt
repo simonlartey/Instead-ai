@@ -1,0 +1,28 @@
+subject|needs|excluded|days|text
+late_food||||anywhere to eat {time} for {price}
+late_food||||which kitchens are still serving {time}
+late_food||||starving after my shift, what is open {time}
+late_food||||warm meal {time}, {price} please
+late_food||pizza||food {time} but not pizza
+late_food||expensive||something hot to eat {time}, not expensive
+late_food||||everything closes so early here, where do people get dinner {time}
+coffee||||good espresso {time}
+coffee||||grab a latte {time} for {price}
+coffee||||cappuccino on my way to class
+coffee||chain||coffee shop that is not a chain
+coffee|outdoor|||coffee with a table outside {time}
+quiet_study|quiet|||quiet spot to study {time}
+quiet_study|quiet|||silent room where I can read my notes
+quiet_study|quiet,wifi|||quiet study area with wifi {time}
+quiet_study|quiet|cafe||quiet place for homework, not a cafe
+quiet_study|quiet|||where can I revise {time} without noise
+film||||what movies are playing {time}
+film||||cinema tickets for {price}
+film||horror||a film {time}, no horror
+film|group_friendly|||movie night for a group of eight
+film||||is there a cinema showing old films
+gym||||gym that opens {time}
+gym||||lift weights {time}
+gym||||day pass for a gym, {price}
+gym|student_discount|||gym with a student discount
+gym||yearly contract||treadmill and weights without a yearly contract

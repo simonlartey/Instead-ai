@@ -1,0 +1,28 @@
+subject|needs|excluded|days|text
+import_groceries||||where do they sell plantain and cassava, {price}
+import_groceries||||gochujang and rice cakes for a recipe
+import_groceries||||need an international supermarket, {price}
+import_groceries||||looking for spices from back home, my budget is {price}
+import_groceries||canned||fresh okra and yams, not canned
+import_groceries||||anyone stock masa harina or dried chilies
+basic_groceries||||pick up milk and eggs {time}
+basic_groceries||||supermarket I can reach {time}
+basic_groceries||||weekly food shop, {price}
+basic_groceries||||bread and vegetables {time}, {price}
+basic_groceries||frozen||ingredients for soup, nothing frozen
+grocery_delivery|delivery|||can somebody bring groceries to my dorm
+grocery_delivery|delivery|||groceries dropped off at my door every week
+grocery_delivery|delivery|||no car, need a food shop delivered, {price}
+grocery_delivery|delivery|subscription||home delivery of fruit and veg, no subscription
+grocery_delivery|delivery|||supermarket order brought to campus
+nails||||manicure {time}
+nails||||get my nails done, {price}
+nails||acrylic||gel polish, no acrylic
+nails||||pedicure before a wedding
+rides||||shuttle to the train station {time}
+rides||||how do I get across town {time} without a car
+rides||||a ride to the airport, {price}
+rides||shared||cab to the harbor, not shared
+climbing||||indoor climbing wall {time}
+climbing||||bouldering session with shoe rental, {price}
+climbing||ropes||try climbing but no ropes

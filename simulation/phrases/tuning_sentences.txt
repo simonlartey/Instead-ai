@@ -1,0 +1,53 @@
+category|dollars|time_window|needs|excluded|subject|days|text
+meals|10||||budget_lunch||lunch for ten dollars or less
+meals|||vegetarian||meatless||veggie burger near me
+meals|||vegetarian|meat|meatless||dinner with no meat in it
+meals||evening|group_friendly||team_dinner||table for twelve at 7 pm
+meals||||spicy|mild_food||noodles that are not spicy
+meals|15||delivery||food_delivery||have dinner delivered, fifteen dollars at most
+meals|||outdoor||patio_lunch||eat lunch in the sun
+coffee|||outlets,wifi||laptop_coffee||cafe where I can plug in and get online
+coffee|5||||cheap_tea||a cup of tea for less than $5
+coffee||||coffee|cheap_tea||tea house, I don't drink coffee
+coffee||morning|||early_coffee||caffeine before my 8 am exam
+groceries|||||bulk_food||rice and beans in bulk
+groceries|25||||bulk_food||a week of groceries for $25
+groceries||late_night|||late_groceries||buy cereal at 11:30 pm
+groceries|||walkable||near_groceries||food store I can walk to from the dorms
+shopping|||||winter_coat||warm coat before it snows
+shopping|40||||winter_coat||boots for $40 or less
+shopping||||new|used_books||secondhand textbooks, not new ones
+shopping|||||gifts||birthday present for my roommate
+personal_care|||||massage||back massage after the marathon
+personal_care|60||||massage||massage under sixty dollars
+personal_care||afternoon|||facial||facial on my free afternoon
+repairs|||||watch_repair||my watch stopped, who fixes those
+repairs|30||||watch_repair||new watch strap and battery for $30
+repairs|||||guitar_repair||guitar neck is bent
+repairs||||replace|phone_repair||fix my phone, don't replace it
+study_space|||group_friendly||group_room||room with a whiteboard for our group project
+study_space||late_night|||night_study||library that stays open past midnight
+study_space|||outlets||plugs||desk with a power socket
+study_space||||library|group_room||place to work together that isn't the library
+sports|||||swimming||pool with lanes for swimming
+sports||morning|||swimming||swim at 6 am
+sports|10||||court||badminton court for $10
+sports||||running|dance||exercise class, anything except running
+entertainment|||||live_music|weekend|a band playing this weekend
+entertainment|20||||live_music||concert for twenty bucks
+entertainment||||bars|board_games||something fun with friends, no bars
+entertainment||evening|group_friendly||board_games||board games for six at 8 pm
+transport|||||bus_times||which bus goes to the mall
+transport|50||||airport||airport transfer for at most $50
+transport||late_night|||night_ride||way home at 2 am when buses have stopped
+transport||||taxi|bus_times||get downtown, but not by taxi
+other|||||tutoring||statistics tutor for my midterm
+other|||||pet_care||somebody to feed my cat over break
+other|30||||moving||two people to carry a sofa for $30
+other|||||laundry||wash and fold my laundry
+|||||unrelated||my roommate ate all the pizza again
+|||||unrelated||the coffee in the library was cold today
+|||||unrelated||asdf test test
+|||||unrelated||who won the game last night
+|||||unrelated||thanks, that worked
+|||||unrelated||is it going to rain tomorrow

@@ -12,12 +12,15 @@ from pathlib import Path
 
 import pytest
 
-from app.demand.choices import Category
+from app.demand.choices import Category, Need, TimeWindow
 from evaluation.answers import load_answers
 from simulation import generate as generator
+from simulation.__main__ import main
 from simulation.files import count, make_files
 from simulation.demand import SPIKE_DAY
 from simulation.generate import generate
+from simulation.phrases import list_sentences
+from simulation.similarity import closest_pairs, compare
 from simulation.stories import CASES, Split, Truth
 
 
@@ -25,8 +28,8 @@ ROOT = Path(__file__).parents[1]
 
 # If this changes on purpose, raise VERSION in simulation/profiles.py.
 TINY_CHECKSUM = (
-    "6181d4bea098be98ca302473f12ffd75"
-    "f743c25c80bacfab238a8ff7c9d79472"
+    "fc9f84bda04ba13824b992b618b959f1"
+    "e683d86114777da955d38ea6acc4667b"
 )
 
 
@@ -94,6 +97,9 @@ def test_the_answers_belong_to_the_towns(tmp_path, tiny):
 
     assert key.world == manifest["checksum"]
     assert key.events.keys() == events_of(world).keys()
+    assert {
+        event_id for event_id, item in key.events.items() if item.phrase
+    } == {phrase["event_id"] for phrase in world.phrases}
     assert {case.truth for case in key.cases} == set(Truth)
     places = [case.importance for case in key.cases if case.importance]
     assert sorted(places) == list(range(1, len(places) + 1))
@@ -121,6 +127,10 @@ def test_the_towns_hold_only_known_fields(demo):
         "outcome",
         "occurred_at",
     }
+    assert {key for phrase in world.phrases for key in phrase} == {
+        "event_id",
+        "text",
+    }
 
 
 def test_no_file_of_the_towns_names_a_story_or_an_answer(
@@ -130,10 +140,14 @@ def test_no_file_of_the_towns_names_a_story_or_an_answer(
     words = {
         *(case.id for case in CASES),
         *(case.story for case in CASES),
+        *(case.subject for case in CASES if "_" in case.subject),
         *Truth,
         *Split,
+        "noise",
         "truth",
     }
+    # People also write some of these words, so they are looked for only
+    # outside the sentences.
     world, _ = demo
     outside = json.dumps([world.towns, world.arrivals]).lower()
     values = {
@@ -153,6 +167,17 @@ def test_no_file_of_the_towns_names_a_story_or_an_answer(
         for word in words
         if ("_" in word or "-" in word) and word in everything
     ]
+
+
+def test_the_event_of_a_sentence_does_not_say_what_it_means(demo):
+    world, _ = demo
+    events = events_of(world)
+
+    for phrase in world.phrases:
+        event = events[phrase["event_id"]]
+        assert event["category"] == Category.OTHER
+        assert event["budget_cents"] is event["time_window"] is None
+        assert event["needs"] == []
 
 
 def test_names_of_stories_and_answers_change_nothing(monkeypatch, tiny):
@@ -291,3 +316,51 @@ def test_delivery_is_mixed_up(profile, request):
     ).most_common(1)
     assert most >= 12
     assert person not in stopped
+
+
+# Sentences
+
+
+@pytest.mark.parametrize("split", Split)
+def test_sentences_have_answers_from_the_lists(split):
+    sentences = list_sentences(split)
+
+    assert len(sentences) >= 50
+    assert {phrase.category for phrase in sentences} == {*Category, None}
+    assert {
+        phrase.time_window for phrase in sentences if phrase.time_window
+    } <= set(TimeWindow)
+    assert sum(bool(phrase.excluded) for phrase in sentences) >= 8
+
+    for phrase in sentences:
+        assert 0 < len(phrase.text) <= 280
+        assert set(phrase.needs) <= set(Need)
+        assert phrase.group
+
+        if phrase.category is None:
+            assert phrase.group == "unrelated"
+            assert not any(phrase[2:7])
+
+
+def test_no_sentence_is_close_to_one_of_another_split():
+    assert compare("cheap food", "cheap  FOOD") == 1
+    assert compare("cheap food", "xyz") == 0
+    assert closest_pairs(1)[0].similarity < 0.45
+
+
+def test_written_sentences_of_a_split_stay_in_it(demo):
+    _, answers = demo
+    splits = {}
+
+    for event in answers.events:
+        if event["phrase"]:
+            splits.setdefault(event["phrase"]["text"], set()).add(
+                event["split"]
+            )
+
+    assert all(len(found) == 1 for found in splits.values())
+
+
+def test_similar_sentences_are_shown(capsys):
+    assert main(["similar", "--count", "2"]) == 0
+    assert capsys.readouterr().out.count("\n") == 4

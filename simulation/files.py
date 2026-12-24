@@ -14,6 +14,7 @@ from simulation.profiles import VERSION
 
 TOWNS = "towns.jsonl"
 ARRIVALS = "arrivals.jsonl"
+PHRASES = "phrases.jsonl"
 MANIFEST = "manifest.json"
 
 
@@ -27,6 +28,7 @@ def make_files(profile: str, seed: int, folder: Path) -> dict:
         {
             TOWNS: world.towns,
             ARRIVALS: world.arrivals,
+            PHRASES: world.phrases,
         },
         {**made_from, "is_invented": True, "counts": count(world)},
     )
@@ -56,6 +58,7 @@ def count(world: World) -> dict[str, int]:
         "people": len({event["person_code"] for event in events.values()}),
         "events": len(events),
         "arrivals": len(world.arrivals),
+        "phrases": len(world.phrases),
     }
 
 
