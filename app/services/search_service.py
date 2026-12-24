@@ -1,12 +1,14 @@
 import logging
+from dataclasses import replace
 from uuid import uuid4
 
 from app.models.search_execution_result import (
     SearchExecutionResult,
 )
-from app.models.search_intent import SearchIntent
+from app.models.search_intent import NearbyPoint, SearchIntent
 from app.providers.assistant.base import AssistantProvider
 from app.providers.places.base import PlacesProvider
+from app.providers.places.errors import PlacesProviderError
 from app.schemas.search import SearchRequest
 from app.schemas.search_intent import apply_filters, firm_needs
 from app.services.answer_writer import write_answer
@@ -18,11 +20,15 @@ from app.services.place_relevance_ranker import (
 )
 from app.services.request_reader import (
     add_stated_needs,
+    drop_unstated_limit,
     read_without_assistant,
 )
 
 
 logger = logging.getLogger(__name__)
+
+# "Close to" a named place favors places nearer than a plain search does.
+NEAR_RADIUS_METERS = 3000
 
 
 class SearchService:
@@ -110,11 +116,23 @@ class SearchService:
             search_request.filters,
         )
 
+        intent = self._find_near_point(intent, latitude, longitude)
+        search_text = intent.search_query
+        radius_meters = intent.max_distance_meters
+
+        if intent.near_point is not None:
+            latitude = intent.near_point.latitude
+            longitude = intent.near_point.longitude
+            radius_meters = radius_meters or NEAR_RADIUS_METERS
+        elif intent.near_place:
+            # Google may still know the place by its name.
+            search_text = f"{search_text} near {intent.near_place}"
+
         results = self.places_provider.search(
-            query=intent.search_query,
+            query=search_text,
             latitude=latitude,
             longitude=longitude,
-            radius_meters=intent.max_distance_meters,
+            radius_meters=radius_meters,
         )
 
         filter_result = self.place_filter.apply_with_fallback(
@@ -149,6 +167,32 @@ class SearchService:
             filter_message=filter_result.message,
         )
 
+    def _find_near_point(
+        self,
+        intent: SearchIntent,
+        latitude: float | None,
+        longitude: float | None,
+    ) -> SearchIntent:
+        """Look up a named place once. Follow-ups use the same point."""
+
+        if not intent.near_place or intent.near_point is not None:
+            return intent
+
+        try:
+            point = self.places_provider.find_point(
+                intent.near_place,
+                latitude=latitude,
+                longitude=longitude,
+            )
+        except PlacesProviderError as error:
+            self._log_failure("Finding a named place", error)
+            point = None
+
+        if point is None:
+            return intent
+
+        return replace(intent, near_point=NearbyPoint(**point))
+
     @staticmethod
     def _add_match_reasons(
         place: dict,
@@ -172,6 +216,7 @@ class SearchService:
             except Exception as error:
                 self._log_failure("Reading a request", error)
             else:
+                intent = drop_unstated_limit(intent)
                 completed = add_stated_needs(intent)
 
                 if completed != intent:

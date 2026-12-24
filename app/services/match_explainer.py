@@ -28,9 +28,22 @@ def explain_match(
 
     needs = firm_needs(intent)
     reasons = [
-        (status, _explain_firm_need(need, status, place, needs))
+        (
+            status,
+            _explain_firm_need(need, status, place, needs, intent),
+        )
         for need, status in check_firm_needs(place, needs).items()
     ]
+
+    if (
+        intent.near_point is not None
+        and needs.max_distance_meters is None
+        and place.get("distance_miles") is not None
+    ):
+        reasons.append(
+            (NeedStatus.MET, _describe_distance(place, intent))
+        )
+
     reasons += [
         (status, _explain_soft_need(need, status, place))
         for need, status in check_soft_needs(
@@ -58,6 +71,7 @@ def _explain_firm_need(
     status: NeedStatus,
     place: dict[str, Any],
     needs: SearchFilters,
+    intent: SearchIntent,
 ) -> str:
     is_met = status is NeedStatus.MET
 
@@ -82,9 +96,9 @@ def _explain_firm_need(
         limit = needs.max_distance_meters / METERS_PER_MILE
 
         return (
-            f"{place['distance_miles']:.2f} miles away, "
+            f"{_describe_distance(place, intent)}, "
             f"{'within' if is_met else 'over'} "
-            f"your limit of {limit:.2f}"
+            f"the {limit:.2f} mile limit"
         )
 
     return (
@@ -92,6 +106,18 @@ def _explain_firm_need(
         f"{'at least' if is_met else 'below'} "
         f"the {needs.minimum_rating} you asked for"
     )
+
+
+def _describe_distance(
+    place: dict[str, Any],
+    intent: SearchIntent,
+) -> str:
+    miles = f"{place['distance_miles']:.2f} miles"
+
+    if intent.near_point is None:
+        return f"{miles} away"
+
+    return f"{miles} from {intent.near_place}"
 
 
 def label_soft_need(need: str) -> str:

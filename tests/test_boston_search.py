@@ -141,7 +141,7 @@ def test_the_first_search_keeps_to_the_mile(talk):
     assert reasons(answer) == {
         "Open now",
         "Price $, in your price range",
-        "0.40 miles away, within your limit of 1.00",
+        "0.40 miles away, within the 1.00 mile limit",
     }
     assert request["radius_meters"] == 1609
     assert request["query"] == "cheap food"
@@ -155,7 +155,7 @@ def test_something_closer_tightens_the_mile_and_keeps_the_rest(talk):
     assert reasons(closer) == {
         "Open now",
         "Price $, in your price range",
-        "0.40 miles away, within your limit of 0.50",
+        "0.40 miles away, within the 0.50 mile limit",
     }
 
 
@@ -208,7 +208,7 @@ def test_a_wider_limit_from_the_assistant_is_not_used(talk):
     assert reasons(closer) == {
         "Open now",
         "Price $, in your price range",
-        "0.40 miles away, within your limit of 0.50",
+        "0.40 miles away, within the 0.50 mile limit",
     }
 
 
@@ -222,5 +222,5 @@ def test_cheaper_keeps_the_distance_and_hours(talk):
     assert reasons(cheaper) == {
         "Open now",
         "Price $, in your price range",
-        "0.40 miles away, within your limit of 1.00",
+        "0.40 miles away, within the 1.00 mile limit",
     }

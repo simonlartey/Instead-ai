@@ -2,6 +2,15 @@ from dataclasses import dataclass, field
 
 
 @dataclass(frozen=True)
+class NearbyPoint:
+    """The place that distances are measured from."""
+
+    latitude: float
+    longitude: float
+    address: str | None = None
+
+
+@dataclass(frozen=True)
 class SearchIntent:
     original_query: str
     search_query: str
@@ -13,3 +22,7 @@ class SearchIntent:
     open_now: bool | None = None
     minimum_rating: float | None = None
     soft_needs: tuple[str, ...] = field(default_factory=tuple)
+    # A place that the user names, such as "Logan Airport". The point is
+    # looked up once and kept for follow-ups.
+    near_place: str | None = None
+    near_point: NearbyPoint | None = None

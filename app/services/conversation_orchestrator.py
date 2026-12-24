@@ -10,6 +10,8 @@ from app.providers.assistant.conversation_decision_provider import (
     ConversationDecisionProvider,
 )
 from app.services.request_reader import (
+    move_to_named_place,
+    names_only_a_place,
     names_only_relative_needs,
     tighten,
 )
@@ -50,6 +52,15 @@ class ConversationOrchestrator:
                     filter_updates=updates,
                 )
 
+        if names_only_a_place(normalized_message):
+            return ConversationDecision(
+                action=ConversationAction.REFINE_RESULTS,
+                filter_updates=move_to_named_place(
+                    normalized_message,
+                    SearchFilterUpdates(),
+                ),
+            )
+
         conversation_history = [
             {
                 "role": history_message.role.value,
@@ -70,10 +81,13 @@ class ConversationOrchestrator:
 
         return replace(
             decision,
-            filter_updates=tighten(
+            filter_updates=move_to_named_place(
                 normalized_message,
-                decision.filter_updates,
-                session.intent,
-                session.ranked_places,
+                tighten(
+                    normalized_message,
+                    decision.filter_updates,
+                    session.intent,
+                    session.ranked_places,
+                ),
             ),
         )

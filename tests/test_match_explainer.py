@@ -55,12 +55,12 @@ DISTANCE = {"max_distance_meters": 1609}
         (
             {"distance_miles": 0.4},
             DISTANCE,
-            ("met", "0.40 miles away, within your limit of 1.00"),
+            ("met", "0.40 miles away, within the 1.00 mile limit"),
         ),
         (
             {"distance_miles": 2.5},
             DISTANCE,
-            ("not_met", "2.50 miles away, over your limit of 1.00"),
+            ("not_met", "2.50 miles away, over the 1.00 mile limit"),
         ),
         ({}, DISTANCE, ("unknown", "Distance: not confirmed")),
         (

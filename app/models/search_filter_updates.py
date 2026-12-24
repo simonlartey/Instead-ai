@@ -15,6 +15,7 @@ UNUSED_VALUES = {
     "minimum_rating": None,
     "max_distance_meters": None,
 }
+MAX_PLACE_LENGTH = 100
 
 
 @dataclass(frozen=True)
@@ -25,6 +26,7 @@ class SearchFilterUpdates:
     open_now: bool | None = None
     minimum_rating: float | None = None
     max_distance_meters: int | None = None
+    near_place: str | None = None
     removed: tuple[str, ...] = ()
 
     @classmethod
@@ -39,6 +41,7 @@ class SearchFilterUpdates:
 
         filters = SearchFilters.from_dict(data)
         removed = cls._parse_removed(data.get("remove"))
+        near_place = data.get("near_place")
         price_levels = filters.price_levels or None
         open_now = filters.open_now
 
@@ -55,6 +58,11 @@ class SearchFilterUpdates:
             open_now=open_now,
             minimum_rating=filters.minimum_rating,
             max_distance_meters=filters.max_distance_meters,
+            near_place=(
+                near_place.strip()[:MAX_PLACE_LENGTH] or None
+                if isinstance(near_place, str)
+                else None
+            ),
             removed=tuple(sorted(removed)),
         )
 
@@ -68,7 +76,8 @@ class SearchFilterUpdates:
         return {
             name
             for name in value
-            if isinstance(name, str) and name in UNUSED_VALUES
+            if isinstance(name, str)
+            and (name in UNUSED_VALUES or name == "near_place")
         }
 
     def apply(
@@ -79,7 +88,11 @@ class SearchFilterUpdates:
 
         return replace(
             current_filters,
-            **{name: UNUSED_VALUES[name] for name in self.removed},
+            **{
+                name: UNUSED_VALUES[name]
+                for name in self.removed
+                if name in UNUSED_VALUES
+            },
             **self._new_values(),
         )
 
@@ -87,19 +100,30 @@ class SearchFilterUpdates:
         """
         Forget the needs that a follow-up replaces or removes.
 
-        The new values are kept in the filters.
+        The new values are kept in the filters. A named place is not a
+        filter, so it is kept here.
         """
+
+        if self.near_place or "near_place" in self.removed:
+            intent = replace(
+                intent,
+                near_place=self.near_place,
+                near_point=None,
+            )
 
         return replace(
             intent,
             **{
                 name: UNUSED_VALUES[name]
                 for name in (*self.removed, *self._new_values())
+                if name in UNUSED_VALUES
             },
         )
 
     def has_updates(self) -> bool:
-        return bool(self.removed or self._new_values())
+        return bool(
+            self.removed or self.near_place or self._new_values()
+        )
 
     def _new_values(self) -> dict[str, Any]:
         return {

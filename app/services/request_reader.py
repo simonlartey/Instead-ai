@@ -1,7 +1,10 @@
 import re
 from dataclasses import replace
 
-from app.models.search_filter_updates import SearchFilterUpdates
+from app.models.search_filter_updates import (
+    MAX_PLACE_LENGTH,
+    SearchFilterUpdates,
+)
 from app.models.search_intent import SearchIntent
 from app.schemas.search import SearchFilters
 from app.schemas.search_intent import (
@@ -54,6 +57,26 @@ CHEAP = re.compile(
 )
 NEGATION = re.compile(
     r"\b(?:not|no|never|don't|doesn't|isn't)(?: \w+){0,3} $"
+)
+
+# "Near me" and "near a park" do not name a place, and neither does
+# "near the water". The assistant can still read those.
+NAMED_PLACE = re.compile(
+    r"\b(?:close to|closer to|nearer to|near to|near|next to|"
+    r"not far from) "
+    r"(?!(?:me|here|us|my|our|a|an|any|some|home|work|there|it|them|"
+    r"this|that|where|campus|downtown)\b)"
+    r"(?!the \w+(?:$|[,.;!?]))"
+    r"(?!the (?:first|second|third|last|other)\b)"
+    r"(\w[^,;!?]*?)"
+    r"(?=$|[,;!?]|\.$| (?:and|but|for|less|open|please|that|"
+    r"under|where|which|with|within)\b)",
+    re.IGNORECASE,
+)
+# Words that show that the user did set a limit of some kind.
+LIMITS_DISTANCE = re.compile(
+    r"\b(?:walk\w*|miles?|mi|k?m|kilomet(?:er|re)s?|met(?:er|re)s?|"
+    r"min(?:ute)?s?|blocks?|driv\w+)\b"
 )
 
 RELATIVE_WORDS = {
@@ -110,22 +133,89 @@ def add_stated_needs(intent: SearchIntent) -> SearchIntent:
     )
 
 
+def read_named_place(text: str) -> str | None:
+    """Read the place in a phrase such as "close to Logan Airport"."""
+
+    match = _find(NAMED_PLACE, " ".join(text.split()))
+
+    return match[1].strip()[:MAX_PLACE_LENGTH] if match else None
+
+
+def drop_unstated_limit(intent: SearchIntent) -> SearchIntent:
+    """Forget a distance limit that the assistant made up."""
+
+    if intent.max_distance_meters is None or LIMITS_DISTANCE.search(
+        _normalize(intent.original_query)
+    ):
+        return intent
+
+    return replace(intent, max_distance_meters=None)
+
+
+def names_only_a_place(message: str) -> bool:
+    """Say whether a follow-up only moves the search somewhere else."""
+
+    if read_named_place(message) is None:
+        return False
+
+    rest = NAMED_PLACE.sub(" ", " ".join(message.split()))
+
+    return not FILLER.sub(" ", rest.lower()).strip()
+
+
+def move_to_named_place(
+    message: str,
+    updates: SearchFilterUpdates,
+) -> SearchFilterUpdates:
+    """
+    Search around the place that a follow-up names.
+
+    "Close to Logan Airport" sets no limit in miles, so a limit that
+    the assistant chose is left out.
+    """
+
+    near_place = updates.near_place or read_named_place(message)
+
+    if near_place is None:
+        return updates
+
+    return replace(
+        updates,
+        near_place=near_place,
+        max_distance_meters=(
+            updates.max_distance_meters
+            if LIMITS_DISTANCE.search(_normalize(message))
+            else None
+        ),
+        removed=tuple(
+            name for name in updates.removed if name != "near_place"
+        ),
+    )
+
+
 def read_without_assistant(query: str) -> SearchIntent:
     """
     Read a request when the assistant cannot.
 
-    Distance and opening hours are checked against each place, so they
-    are left out of the words to search for.
+    Distance, opening hours and a named place are handled apart from
+    the words to search for, so they are left out of them.
     """
 
     search_query = query
 
-    for pattern in (DISTANCE, WALK, OPEN_NOW):
+    near_place = read_named_place(query)
+    patterns = [DISTANCE, WALK, OPEN_NOW]
+
+    if near_place:
+        patterns.append(NAMED_PLACE)
+
+    for pattern in patterns:
         search_query = pattern.sub(" ", search_query)
 
     return SearchIntent(
         original_query=query,
         search_query=" ".join(search_query.split()) or query,
+        near_place=near_place,
     )
 
 

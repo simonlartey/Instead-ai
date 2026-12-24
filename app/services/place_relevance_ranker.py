@@ -146,6 +146,9 @@ class PlaceRelevanceRanker:
             search_query=query,
         )
         needs = firm_needs(intent)
+        prioritize_proximity = (
+            prioritize_proximity or intent.near_point is not None
+        )
 
         return sorted(
             places,
