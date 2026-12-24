@@ -6,6 +6,7 @@ from app.models.soft_needs import SOFT_NEEDS
 from app.schemas.search import SearchFilters
 from app.schemas.search_intent import firm_needs
 from app.services.need_checker import (
+    METERS_PER_MILE,
     NeedStatus,
     check_firm_needs,
     check_soft_needs,
@@ -31,7 +32,8 @@ class PlaceRelevanceRanker:
     Rank places by the needs they meet, then by how well they match.
 
     The order is: closed places last when the user wants to go now,
-    firm needs met, matching words and soft needs, distance, rating.
+    firm needs met, how far a place is past the distance limit,
+    matching words and soft needs, distance, rating.
     """
 
     GENERIC_QUERY_TERMS = {
@@ -150,6 +152,7 @@ class PlaceRelevanceRanker:
             key=lambda place: (
                 self._is_closed(place, needs),
                 -self._need_points(place, intent, needs),
+                self._miles_over_limit(place, needs),
                 *self._sort_key(
                     place,
                     query_terms,
@@ -164,6 +167,23 @@ class PlaceRelevanceRanker:
         return (
             needs.open_now is True and place.get("open_now") is False
         )
+
+    def _miles_over_limit(
+        self,
+        place: dict,
+        needs: SearchFilters,
+    ) -> float:
+        """Say how far a place is past the distance asked for."""
+
+        if needs.max_distance_meters is None:
+            return 0.0
+
+        distance = self._distance_or_infinity(
+            place.get("distance_miles")
+        )
+        limit = needs.max_distance_meters / METERS_PER_MILE
+
+        return max(0.0, distance - limit)
 
     def _need_points(
         self,
