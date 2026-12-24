@@ -134,7 +134,7 @@ class PlaceRelevanceRanker:
     ) -> list[dict]:
         """Return places ordered from most to least relevant."""
 
-        query_terms = self._query_terms(query)
+        query_terms = self._tokenize(query)
         proximity_query = original_query or query
         prioritize_proximity = self._prioritizes_proximity(
             proximity_query
@@ -200,7 +200,7 @@ class PlaceRelevanceRanker:
     ) -> int:
         """Calculate a deterministic relevance score for one place."""
 
-        query_terms = self._query_terms(query)
+        query_terms = self._tokenize(query)
 
         return self._score_terms(query_terms, place)
 
@@ -323,12 +323,30 @@ class PlaceRelevanceRanker:
             place.get("types")
         )
 
-        return (
-            6 * len(query_terms & primary_type_terms)
-            + 5 * len(query_terms & category_terms)
-            + 4 * len(query_terms & type_terms)
-            + 2 * len(query_terms & name_terms)
+        return sum(
+            6 * bool(words & primary_type_terms)
+            + 5 * bool(words & category_terms)
+            + 4 * bool(words & type_terms)
+            + 2 * bool(words & name_terms)
+            for words in self._word_groups(query_terms)
         )
+
+    def _word_groups(self, terms: set[str]) -> list[set[str]]:
+        """
+        Put words that mean the same together, so each counts once.
+
+        Otherwise a "fast food restaurant" beats every other
+        restaurant in a search for food.
+        """
+
+        groups = [
+            group
+            for group in self.QUERY_SYNONYM_GROUPS
+            if terms & group
+        ]
+        others = terms.difference(*groups)
+
+        return groups + [{term} for term in others]
 
     def _tokenize_many(self, values: object) -> set[str]:
         if not isinstance(values, list):
@@ -340,9 +358,6 @@ class PlaceRelevanceRanker:
             terms.update(self._tokenize(value))
 
         return terms
-
-    def _query_terms(self, query: object) -> set[str]:
-        return self._expand(self._tokenize(query))
 
     def _expand(self, terms: set[str]) -> set[str]:
         expanded_terms = set(terms)
