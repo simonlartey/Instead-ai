@@ -1,5 +1,6 @@
 """The reader by meaning, with invented vectors and not the model."""
 
+from collections import Counter
 from math import hypot
 
 import pytest
@@ -8,6 +9,7 @@ from app.demand.choices import CATEGORY_LABELS, Category
 from app.needs import meaning
 from app.needs.reading import Asks
 from simulation.phrases import list_filled, list_sentences
+from simulation.similarity import compare
 from simulation.stories import Split
 
 
@@ -66,13 +68,31 @@ def test_a_sentence_that_asks_for_nothing_has_no_details(read):
     assert reading.max_price_cents is None
 
 
-def test_the_examples_are_the_tuning_sentences_and_the_labels():
+def test_the_examples_start_with_the_tuning_sentences():
     sentences = [
         *list_sentences(Split.TUNING),
         *list_filled(Split.TUNING),
     ]
 
-    assert meaning.load_examples() == [
-        *((phrase.category, phrase.text) for phrase in sentences),
-        *CATEGORY_LABELS.items(),
+    examples = meaning.load_examples()
+
+    assert examples[: len(sentences)] == [
+        (phrase.category, phrase.text) for phrase in sentences
     ]
+    assert examples[-len(CATEGORY_LABELS) :] == [*CATEGORY_LABELS.items()]
+
+
+def test_the_examples_are_not_like_the_sentences_that_measure():
+    examples = [text for _, text in meaning.load_examples()]
+    counts = Counter(category for category, _ in meaning.load_examples())
+    measured = [
+        phrase.text
+        for split in (Split.CHOOSING, Split.FINAL)
+        for phrase in (*list_sentences(split), *list_filled(split))
+    ]
+
+    assert len(set(examples)) == len(examples)
+    assert min(counts.values()) >= 35
+    assert max(
+        compare(example, text) for example in examples for text in measured
+    ) < 0.45

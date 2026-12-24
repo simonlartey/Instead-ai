@@ -189,14 +189,20 @@ def test_a_failed_event_waits_before_it_is_tried_again(
         raise ValueError
 
     monkeypatch.setattr(worker_module, "handle_event", fail)
-    worker = new_worker(client, retry_seconds=0.3)
+    patient = new_worker(client, retry_seconds=60)
 
     for _ in range(3):
-        worker.step()
+        patient.step()
 
     assert len(calls) == 1
-    time.sleep(0.4)
-    worker.step()
+
+    # Another worker takes it over, but only after the pause.
+    started = time.monotonic()
+    worker = new_worker(client, "two", retry_seconds=0.3)
+
+    while len(calls) == 1 and time.monotonic() < started + 30:
+        worker.step()
+
     assert len(calls) == 2
 
 

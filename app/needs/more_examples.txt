@@ -1,0 +1,422 @@
+category|text
+meals|hungry, what is good around here
+meals|cheap dinner for one
+meals|burrito place that is still open
+meals|I could go for a big plate of pasta
+meals|fried chicken and fries
+meals|is there a buffet anywhere
+meals|soup because I have a cold
+meals|who does a decent Sunday roast
+meals|halal lunch near the science building
+meals|vegan restaurant that isn't fancy
+meals|dumplings to go
+meals|steak for my birthday dinner
+meals|somewhere to sit down and eat with my parents
+meals|order a pizza to the dorm
+meals|late kebab after the party
+meals|gluten free sandwiches
+meals|food truck at lunchtime
+meals|craving Thai curry
+meals|I skipped breakfast, need something filling
+meals|tacos, the spicy kind
+meals|all you can eat barbecue
+meals|a proper hot meal, not snacks
+meals|salad bar for a quick lunch
+meals|where do people go for Ethiopian food
+meals|the dining hall is closed, where can I eat
+meals|family style Italian restaurant
+meals|omelette and toast before class
+meals|takeaway noodles in under ten minutes
+meals|fish and chips by the water
+meals|reservation for four on Friday night
+meals|any place with a kids menu
+meals|leftovers again, I want real food tonight
+meals|wings and burgers to watch the game with
+meals|poke bowl
+meals|Indian restaurant that does lunch specials
+coffee|flat white to go
+coffee|where do you get your morning coffee
+coffee|iced americano on a hot day
+coffee|tea room with scones
+coffee|decaf that tastes good
+coffee|a barista who knows what a cortado is
+coffee|chai latte with oat milk
+coffee|cozy coffee house with armchairs
+coffee|fresh roasted beans, ground for my french press
+coffee|cold brew near the library
+coffee|cup of green tea and a pastry
+coffee|need caffeine badly
+coffee|mocha with whipped cream
+coffee|cafe where I can meet a friend for an hour
+coffee|is any coffee shop open before seven
+coffee|earl grey, a big pot of it
+coffee|drip coffee, nothing complicated
+coffee|cute cafe for a first date
+coffee|drive through coffee
+coffee|herbal tea that helps me sleep, served hot
+coffee|coffee cart on campus
+coffee|macchiato and a croissant
+coffee|somewhere that does pour over
+coffee|bottomless coffee refills
+coffee|cheap coffee, I drink four a day
+coffee|a place to sip tea and chat
+coffee|espresso bar with stools by the window
+coffee|instant coffee is terrible, where is the real stuff
+coffee|hot drink to warm up my hands
+coffee|turkish coffee
+coffee|coffee with a loyalty card
+coffee|Vietnamese iced coffee
+coffee|boba and milk tea
+groceries|fresh fruit that isn't bruised
+groceries|where can I buy a sack of potatoes
+groceries|food to cook this week
+groceries|butter, sugar and baking powder
+groceries|is there a shop with cheap vegetables
+groceries|halal butcher
+groceries|raw salmon to cook at home
+groceries|corner store with bread and milk
+groceries|stock up my fridge
+groceries|frozen pizzas and ice cream for the freezer
+groceries|organic produce
+groceries|pasta, tomato sauce and onions
+groceries|cooking oil and salt, I just moved in
+groceries|groceries on a student budget
+groceries|oat milk by the carton
+groceries|bulk nuts and lentils
+groceries|where are eggs cheapest right now
+groceries|gluten free flour
+groceries|I need ingredients for lasagna
+groceries|baby formula and cereal
+groceries|ham and sliced bread to make my own lunches
+groceries|sell by date bargains at the food shop
+groceries|fish counter with fresh shrimp
+groceries|an Indian grocer with good basmati
+groceries|peanut butter and jam
+groceries|grocery store open on Sunday
+groceries|apples from a local orchard
+groceries|seasoning, garlic and ginger
+groceries|yogurt, granola and bananas
+groceries|where to get Korean groceries like kimchi
+groceries|canned beans for the pantry
+groceries|bottled water by the crate
+groceries|food for my kitchen, the shelves are empty
+groceries|a decent deli counter to buy sliced turkey by the pound
+groceries|grocery pickup so I don't have to walk the aisles
+shopping|new sneakers
+shopping|a phone charger, mine broke
+shopping|where to buy a cheap desk chair
+shopping|stationery for a new school year
+shopping|graduation gift for my sister
+shopping|a dress for a wedding
+shopping|thrift store with good denim
+shopping|umbrella, it is pouring
+shopping|laptop sleeve
+shopping|second hand furniture
+shopping|where can I get a poster frame
+shopping|jewelry for my mom
+shopping|winter gloves and a scarf
+shopping|plants for my window
+shopping|a fan for my hot room
+shopping|board games to buy
+shopping|video games, used ones
+shopping|art supplies like brushes and canvas
+shopping|hardware store with nails and a hammer
+shopping|extension cord and light bulbs
+shopping|towels and a shower curtain
+shopping|is there a bookshop with poetry
+shopping|interview suit that doesn't cost a fortune
+shopping|backpack with a laptop pocket
+shopping|sunglasses
+shopping|the store that sells calculators
+shopping|headphones that cancel noise
+shopping|toys for my nephew
+shopping|a rug for the living room
+shopping|sports shoes on sale
+shopping|fabric and yarn for knitting
+shopping|candles and birthday cards
+shopping|swimsuit before spring break
+shopping|kitchen knives and plates
+shopping|vintage clothes
+shopping|bike helmet and a lock to buy
+personal_care|someone who does braids
+personal_care|eyelash extensions
+personal_care|beard trim before my interview
+personal_care|full body massage, my back is killing me
+personal_care|facial for dry skin
+personal_care|where to get my ears pierced
+personal_care|waxing appointment
+personal_care|nail salon open late
+personal_care|affordable haircut
+personal_care|spray tan
+personal_care|henna for a wedding
+personal_care|makeup artist for graduation photos
+personal_care|relaxing afternoon at a spa
+personal_care|color my roots
+personal_care|get my lashes done
+personal_care|a foot massage after standing all day
+personal_care|skin care treatment for acne scars
+personal_care|hot stone massage
+personal_care|salon that is good with curly hair
+personal_care|get a tattoo touched up
+personal_care|teeth whitening
+personal_care|shave with a hot towel
+personal_care|threading for my upper lip
+personal_care|walk in haircut today
+personal_care|I want to feel pampered
+personal_care|mud bath and steam room
+personal_care|french tips
+personal_care|hair wash and blow dry
+personal_care|someone to do my makeup for a party
+personal_care|laser removal
+personal_care|deep tissue massage for my shoulders
+personal_care|body scrub
+personal_care|tidy up my split ends
+personal_care|piercing studio with good reviews
+repairs|laptop won't start
+repairs|my bike chain keeps slipping
+repairs|who can fix a broken window
+repairs|phone fell in water
+repairs|leaking tap in my apartment
+repairs|car makes a weird noise when I brake
+repairs|replace the battery in my watch
+repairs|broken glasses frame
+repairs|vacuum cleaner stopped working
+repairs|someone to patch my backpack
+repairs|the heel of my boot snapped
+repairs|fix a flat on my bicycle
+repairs|screen has a crack across it
+repairs|mechanic who won't rip me off
+repairs|my headphones only play on one side
+repairs|oil change
+repairs|sewing machine needs a tune up
+repairs|tailor to take in a jacket
+repairs|charger port is loose, can somebody solder it
+repairs|washing machine is making a puddle
+repairs|piano tuner
+repairs|printer keeps jamming, need it serviced
+repairs|the lock on my door is jammed
+repairs|tear in my tent
+repairs|data recovery from a dead hard drive
+repairs|fridge is not cold anymore
+repairs|my necklace clasp broke
+repairs|get a dent out of my car
+repairs|restore an old chair with a wobbly leg
+repairs|keyboard keys stopped responding
+repairs|electrician for a dead outlet
+repairs|tablet battery drains in an hour
+repairs|mend a hole in my sweater
+study_space|where can I sit with my laptop for a few hours
+study_space|somewhere silent to write my essay
+study_space|library with long hours
+study_space|table for a group assignment
+study_space|coworking day pass
+study_space|I can't focus at home
+study_space|exam week, need a desk
+study_space|room to practice a presentation
+study_space|spot with big tables and good light
+study_space|is the reading room open on Sunday
+study_space|quiet corner to finish my thesis
+study_space|place to work remotely
+study_space|computers I can use to write a paper
+study_space|study lounge that isn't packed
+study_space|book a study room for three
+study_space|all night study spot
+study_space|a place to read for hours without buying anything
+study_space|somewhere to take an online exam
+study_space|plug sockets and silence, that is all I need
+study_space|meet my tutor somewhere with a table
+study_space|revision before finals
+study_space|where do graduate students work on weekends
+study_space|concentrate for two hours between classes
+study_space|desk space with a monitor
+study_space|a calm place to do my reading
+study_space|work on problem sets with my classmates
+study_space|library with computers and a printer
+study_space|I need to get this lab report done, not at home
+study_space|hot desk near downtown
+study_space|empty classroom I can use in the evening
+study_space|a warm place to sit and code
+study_space|seat by an outlet to work on my project
+study_space|somewhere to join a zoom lecture
+sports|pickup basketball
+sports|gym with free weights
+sports|where can I go for a run
+sports|swimming lessons for adults
+sports|pilates class
+sports|join a soccer team
+sports|ice skating
+sports|boxing gym for beginners
+sports|table tennis
+sports|dance class, salsa maybe
+sports|rowing club
+sports|spin class before work
+sports|I want to get in shape
+sports|martial arts, judo or karate
+sports|golf driving range
+sports|outdoor track open to everyone
+sports|skate park
+sports|hiking trails close by
+sports|squash court for an hour
+sports|personal trainer
+sports|cheap fitness classes
+sports|a volleyball net and some people to play with
+sports|horse riding
+sports|water aerobics
+sports|stretching and mobility class
+sports|workout without a membership
+sports|surf lessons
+sports|softball league for summer
+sports|rock climbing with a partner
+sports|place to shoot hoops
+sports|marathon training group
+sports|fencing club
+sports|kayaking on the lake
+sports|gym with a sauna and squat racks
+entertainment|something to do tonight
+entertainment|karaoke with friends
+entertainment|what bands are in town
+entertainment|museum with free entry
+entertainment|escape from my essays with a good film
+entertainment|arcade games
+entertainment|comedy club
+entertainment|mini golf
+entertainment|a play or a musical
+entertainment|trivia night
+entertainment|bowling on Friday
+entertainment|art exhibition
+entertainment|nightclub with house music
+entertainment|where is the fireworks show
+entertainment|zoo or aquarium
+entertainment|jazz bar with a live trio
+entertainment|planetarium
+entertainment|fun date idea
+entertainment|theme park with roller coasters
+entertainment|pool hall
+entertainment|laser tag for a birthday
+entertainment|open mic poetry
+entertainment|I am bored, any events this weekend
+entertainment|street fair with music
+entertainment|a night at the symphony
+entertainment|drag show
+entertainment|magic show for kids
+entertainment|virtual reality games place
+entertainment|book reading by an author
+entertainment|paint and sip evening
+entertainment|outdoor cinema in summer
+entertainment|somewhere to dance
+entertainment|card game night
+entertainment|haunted house in October
+entertainment|things to see for visitors
+transport|bus to the next town
+transport|taxi right now
+transport|how do I get to the airport by six
+transport|rent a car for the weekend
+transport|where can I park overnight
+transport|train times to the city
+transport|carpool to campus
+transport|electric scooter
+transport|last subway home
+transport|ride for me and two suitcases
+transport|ferry schedule
+transport|bike share station
+transport|is there a night bus
+transport|parking near the stadium
+transport|cheapest way to get to the beach
+transport|someone to drive me to my appointment
+transport|monthly transit pass
+transport|moving van to rent
+transport|I missed my bus, how else can I get home
+transport|charging station for an electric car
+transport|gas station
+transport|lift to the clinic on Tuesday
+transport|which tram stops at the hospital
+transport|wheelchair accessible taxi
+transport|get from the hotel to the conference
+transport|long distance coach tickets
+transport|drop me at the train station
+transport|walk home feels unsafe, want a ride
+transport|secure place to leave my bike
+transport|car sharing without a deposit
+transport|shuttle between campuses
+transport|going home for the holidays, no car
+transport|connections to the north side
+other|dry cleaner for a suit
+other|babysitter on Saturday evening
+other|mail a package overseas
+other|notarize a form
+other|doctor who takes walk ins
+other|print fifty flyers
+other|vet for my dog
+other|someone to translate a birth certificate
+other|apartment to rent in August
+other|exchange dollars for euros
+other|help with my taxes
+other|flu shot
+other|laundromat with big machines
+other|dog walker
+other|guitar lessons
+other|dentist, I have a toothache
+other|piano teacher
+other|open a bank account
+other|donate old clothes
+other|cleaning service for my flat
+other|math tutor
+other|legal advice about my lease
+other|wedding photographer
+other|church service on Sunday
+other|get my fingerprints taken
+other|storage unit for my furniture
+other|pharmacy that fills prescriptions late
+other|eye exam
+other|internet provider for a new apartment
+other|summer camp for my little brother
+other|recycle an old television
+other|volunteer at an animal shelter
+other|driving lessons
+other|fax a document
+other|therapist who sees students
+other|cash machine without a fee
+other|hotel for my parents
+other|part time job near campus
+other|movers to help me on the first
+other|where do I vote
+nothing|good morning everyone
+nothing|that burger yesterday was amazing
+nothing|I hate Mondays
+nothing|the bus was late again
+nothing|my coffee went cold while I was talking
+nothing|thank you so much
+nothing|just looking around
+nothing|can't believe the semester is over
+nothing|our team lost, what a shame
+nothing|the new library looks beautiful
+nothing|haha that is funny
+nothing|my sister got a haircut and loves it
+nothing|hello
+nothing|I already ate
+nothing|the movie last night was boring
+nothing|it snowed all day
+nothing|ok
+nothing|no thanks, I found one
+nothing|oops
+nothing|who made this app
+nothing|prices are getting crazy these days
+nothing|the gym smells weird
+nothing|I finally passed my exam
+nothing|does this thing work
+nothing|my bike got stolen last year
+nothing|happy birthday to me
+nothing|traffic was terrible this morning
+nothing|blah blah
+nothing|I used to live around here
+nothing|the barista remembered my name today
+nothing|cancel that
+nothing|too many people in this town
+nothing|what time is it
+nothing|my phone is fixed now
+nothing|we had a great time at the concert
+nothing|forget it, I am going to bed
+nothing|qqq
+nothing|what does this button do
+nothing|the supermarket was so crowded earlier
+nothing|nice weather today

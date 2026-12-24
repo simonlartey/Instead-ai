@@ -26,6 +26,7 @@ from simulation.phrases import (
     Phrase,
     list_filled,
     list_sentences,
+    load_sentences,
     mistype,
 )
 from simulation.stories import Split
@@ -44,6 +45,10 @@ READERS: dict[str, Callable[[], Reader]] = {
     "meaning": load_meaning_reader,
 }
 
+# The first final sentences were scored once, and help to choose now.
+CHOOSING = (Split.CHOOSING, Split.FINAL)
+# Written separately, without seeing the examples.
+FINAL_SENTENCES = Path(__file__).parent / "data" / "final_sentences_2.txt"
 # When and why the final sentences were scored.
 FINAL_USES = Path(__file__).parent / "data" / "final_split.json"
 
@@ -76,11 +81,16 @@ def main(arguments: list[str] | None = None) -> int:
         if not options.final.strip():
             parser.error("Say what was chosen and is confirmed now.")
 
-        split = Split.FINAL
+        if not FINAL_SENTENCES.exists():
+            parser.error(f"There is no {FINAL_SENTENCES.name} yet.")
+
+        # Read them first, so that a mistake in the file uses up nothing.
+        groups = group_phrases(load_sentences(FINAL_SENTENCES), [])
         times = note_final_use(f"{options.reader}: {options.final}")
         print(f"Times that the final sentences were scored: {times}\n")
 
-    groups = list_groups(split)
+    else:
+        groups = list_groups(split)
 
     for name, phrases in groups.items():
         print_scores(name, score(phrases, read))
@@ -90,7 +100,7 @@ def main(arguments: list[str] | None = None) -> int:
         print(f"Lead over the rules: {lead:.2f} ({low:.2f} to {high:.2f})\n")
 
     # Mistakes on the choosing sentences would help to tune to them.
-    if split != Split.CHOOSING:
+    if options.final is not None or split != Split.CHOOSING:
         print_mistakes(groups["all"], read)
 
     return int(score(groups["all"], read).macro_f1 < options.minimum)
@@ -99,19 +109,29 @@ def main(arguments: list[str] | None = None) -> int:
 def list_groups(split: Split) -> dict[str, list[Phrase]]:
     """Return different sentences only, however often the towns use them."""
 
-    written = list_sentences(split)
-    filled = list_filled(split)
-    chance = make_chance("mistakes", split)
+    splits = CHOOSING if split == Split.CHOOSING else (split,)
 
-    return {
+    return group_phrases(
+        [phrase for item in splits for phrase in list_sentences(item)],
+        [phrase for item in splits for phrase in list_filled(item)],
+    )
+
+
+def group_phrases(
+    written: list[Phrase], filled: list[Phrase]
+) -> dict[str, list[Phrase]]:
+    chance = make_chance("mistakes")
+    groups = {
         "all": written + filled,
-        "written by hand": written,
+        "written by hand": written if filled else [],
         "templates, each filled once": filled,
         "all, with a typing mistake": [
             phrase._replace(text=mistype(chance, phrase.text))
             for phrase in written + filled
         ],
     }
+
+    return {name: phrases for name, phrases in groups.items() if phrases}
 
 
 def note_final_use(reason: str) -> int:

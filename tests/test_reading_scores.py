@@ -48,7 +48,7 @@ def test_scores_can_be_checked_by_hand():
     assert scores.several["excluded"].right == 1
 
 
-@pytest.mark.parametrize("split", Split)
+@pytest.mark.parametrize("split", (Split.TUNING, Split.CHOOSING))
 def test_each_sentence_counts_once(split):
     texts = [phrase.text for phrase in command.list_groups(split)["all"]]
 
@@ -65,7 +65,9 @@ def test_mistakes_on_the_choosing_sentences_are_not_shown(capsys):
     assert "Wrong categories" not in output
 
 
-def test_each_use_of_the_final_sentences_is_noted(monkeypatch, tmp_path):
+def test_each_use_of_the_final_sentences_is_noted(
+    monkeypatch, tmp_path, capsys
+):
     uses = tmp_path / "final.json"
     uses.write_text('{"note": "x", "uses": []}', "utf-8")
     monkeypatch.setattr(command, "FINAL_USES", uses)
@@ -75,6 +77,23 @@ def test_each_use_of_the_final_sentences_is_noted(monkeypatch, tmp_path):
     assert [
         use["reason"] for use in json.loads(uses.read_text("utf-8"))["uses"]
     ] == ["one", "two"]
+
+    # A missing file or a mistake in it is not a use.
+    sentences = tmp_path / "final.txt"
+    monkeypatch.setattr(command, "FINAL_SENTENCES", sentences)
+    with pytest.raises(SystemExit):
+        command.main(["--final", "three"])
+    header = "category|dollars|time_window|needs|excluded|subject|days|text\n"
+    sentences.write_text(header + "food|||||x||a sandwich\n", "utf-8")
+    with pytest.raises(ValueError, match="a sandwich"):
+        command.main(["--final", "three"])
+    assert "three" not in uses.read_text("utf-8")
+
+    row = "meals|12||quiet|pizza|x||quiet dinner for $12, not pizza\n"
+    sentences.write_text(header + row, "utf-8")
+    assert command.main(["--final", "three"]) == 0
+    assert "Wrong categories" in capsys.readouterr().out
+    assert "three" in uses.read_text("utf-8")
 
     with pytest.raises(SystemExit):
         command.main(["--final", " "])

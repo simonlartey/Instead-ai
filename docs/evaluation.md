@@ -88,11 +88,12 @@ How it is scored:
 - Each different sentence counts once, however often the towns use it. A template is filled once. Hand-written sentences are also shown alone.
 - The category is scored with macro-F1, the mean of F1 for each of the 11 categories and "nothing". "Not sure" counts as a miss. The goal is 0.80 for all sentences of the final split.
 - The sets are small, so the score has an interval. It shows how much the score moves if other such sentences were picked.
-- The final sentences are scored once, when everything is chosen. `--final` writes each use into `evaluation/data/final_split.json`.
+- Final sentences are scored once, when everything is chosen. `--final` writes each use into `evaluation/data/final_split.json`. The first set is used up and helps to choose since then, so `--split choosing` has 149 sentences: the choosing split and the first final split.
+- The next final sentences go into `evaluation/data/final_sentences_2.txt`, with the columns of `simulation/phrases/final_sentences.txt`. They are written separately, without seeing the examples, but not by other people.
 
 ### Rules only
 
-The rules use word lists and patterns. Their words come only from the lists of the app and from the tuning sentences, and a test checks that.
+The rules use word lists and patterns. Their words for categories come only from the lists of the app and from the tuning sentences, and a test checks that.
 
 | Sentences | Number | Macro-F1 | Interval | Not sure |
 |---|---|---|---|---|
@@ -102,7 +103,7 @@ The rules use word lists and patterns. Their words come only from the lists of t
 
 The tuning score means nothing, because the lists were made from these sentences. With new sentences the rules mostly don't know the words. Prices (18 of 18) and times (13 of 14) are read well, because there are few ways to write them.
 
-### The meaning of a sentence
+### The meaning of a sentence, first version
 
 `app/needs/meaning.py` uses [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) (Apache License 2.0), a small open model that turns a sentence into 384 numbers. Each category has the average of its tuning sentences and its label in the app. The closest average wins. The category that the rules read gets 0.1 more, and with a lead below 0.01 the answer is "not sure". Everything else, such as the price, still comes from the rules.
 
@@ -130,7 +131,7 @@ docker run --rm --network none --memory 512m \
 - ONNX Runtime stays at 1.28, because newer versions send data about their use to Microsoft by default. `ORT_DISABLE_TELEMETRY` is also set.
 - The model file is made for Intel and AMD processors. It was not tried on ARM.
 
-### Final result
+### First final result
 
 **The goal of 0.80 is missed: the macro-F1 on the final sentences is 0.52 (0.39 to 0.61).** They were scored once, on December 24, 2026, after everything was chosen. Nothing was changed after that.
 
@@ -160,7 +161,15 @@ The kinds of mistakes:
 
 So a category from a sentence can be wrong almost half of the time, and whatever uses it has to allow for that. More tuning sentences, best written by other people, would probably help most. The final sentences are known now, so a later version needs new ones.
 
-**A limit:** the sentences of all splits and these rules have the same author. Nothing was added because of a choosing or final sentence, but an author can't forget them. This can make the scores better than they would be with sentences of other people.
+### More examples
+
+The first version had about 7 examples for each category. `app/needs/more_examples.txt` adds 421, so that each has 35 or more. They were written from what a category means in the app: what shops sell, what people do there, questions, short pieces, complaints, and remarks that ask for nothing. None is close to a sentence that measures, and a test checks that.
+
+With the same model and averages, the macro-F1 on the 149 choosing sentences went from 0.61 to 0.78 (0.69 to 0.84). The rules also know more ways to say a need and to leave something out, and read "thirty five dollars" as 35 and not as 5.
+
+These scores are too good. The author of the examples had seen the choosing sentences and the first final ones, and the rules were extended because of what they missed. Only new sentences can show how well it works.
+
+**A limit:** the sentences of all splits, the examples and these rules have the same author. Nothing was added to the first version because of a choosing or final sentence, but an author can't forget them. This can make the scores better than they would be with sentences of other people.
 
 ### Saving what was read
 
