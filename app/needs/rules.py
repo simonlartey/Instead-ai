@@ -39,7 +39,12 @@ def _any_of(words: Iterable[str]) -> str:
     return rf"\b(?:{'|'.join(map(re.escape, longest))})(?:s|es)?\b"
 
 
-_NUMBER = rf"\d+(?:\.\d+)?|{'|'.join(sorted(_NUMBERS, key=len, reverse=True))}"
+_TENS = "twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety"
+_ONES = "one|two|three|four|five|six|seven|eight|nine"
+_NUMBER = (
+    rf"\d+(?:\.\d+)?|(?:{_TENS})[ -](?:{_ONES})|"
+    + "|".join(sorted(_NUMBERS, key=len, reverse=True))
+)
 _MONEY = re.compile(
     rf"\$ ?(\d+(?:\.\d+)?)|\b({_NUMBER}) (?:dollars?|bucks?)\b"
 )
@@ -63,21 +68,26 @@ _DAYS = (
     (
         Days.TODAY,
         re.compile(
-            r"\b(?:today|tonight|this (?:morning|afternoon|evening))\b"
+            r"\b(?:today|tonight|this (?:morning|afternoon|evening)|"
+            r"same day|before tomorrow)\b"
         ),
     ),
 )
 
 # What follows "not", up to the next word that starts something else.
 _EXCLUDED = re.compile(
-    r"\b(?:not|no|without|except|(?:do|does|is|are)n't)\b"
+    r"\b(?:not|no|nothing|never|without|except|avoid(?:s|ing)?|"
+    r"rather than|instead of|(?:do|does|is|are)n't)\b"
     r"((?: (?!(?:and|at|before|but|for|in|on|or|please|so|to|under|with)\b)"
     r"[\w'-]+){1,5})"
 )
-_NOT_EXCLUDED = re.compile(r"^(?:more|later|less|longer|noise|sure)\b")
+_NOT_EXCLUDED = re.compile(
+    # "No car" says how someone travels, and "not over $5" is a price.
+    r"^(?:more|later|less|longer|noise|sure|over|help|(?:a |my )?car)\b"
+)
 _BEFORE_IT = re.compile(
-    r"^(?:(?:a|an|any|by|drink|eat|like|need|the|that|too|very|want)"
-    r" )+(?=\w)"
+    r"^(?:(?:a|an|any|be|by|drink|eat|everything is|like|need|take|the|"
+    r"that|too|very|want) )+(?=\w)"
 )
 _AFTER_IT = re.compile(r" (?:in it|it|ones?|please)$")
 
@@ -90,7 +100,17 @@ _GROUP = re.compile(
     rf"\bfor (?:a group|a team|({_NUMBER})"
     r"(?! ?(?:dollar|buck|am|pm|minute|hour|day|week|month)))\b"
 )
+_PEOPLE = re.compile(rf"\b({_NUMBER}) (?:of us|people|friends|guests)\b")
 SMALLEST_GROUP = 4
+_BROUGHT = re.compile(
+    r"\b(?:bring|brought|dropped off|send|sent)\b.{0,40}? (?:at|to) "
+    r"(?:my|our) (?:apartment|door|dorm|flat|home|house|place|room)\b"
+    r"|\bbrought to campus\b"
+)
+_FOR_STUDENTS = re.compile(
+    r"\b(?:cheaper|deals?|discounts?|money off|offers?|prices?|rates?)"
+    r" for students\b"
+)
 _TELLING = re.compile(_any_of(TELLING))
 
 _KNOWN_WORDS = {
@@ -269,7 +289,14 @@ def _read_needs(text: str, wanted: str) -> tuple[Found[Need], ...]:
         if match:
             found[need] = Found(need, match[0], 0.9)
 
-    match = _GROUP.search(text)
+    for need, pattern in (
+        (Need.DELIVERY, _BROUGHT),
+        (Need.STUDENT_DISCOUNT, _FOR_STUDENTS),
+    ):
+        if match := pattern.search(wanted):
+            found.setdefault(need, Found(need, match[0], 0.7))
+
+    match = _GROUP.search(text) or _PEOPLE.search(text)
 
     if match and (not match[1] or _number(match[1]) >= SMALLEST_GROUP):
         found.setdefault(
@@ -290,4 +317,9 @@ def _first(
 
 
 def _number(text: str) -> float:
+    parts = text.replace("-", " ").split(" ")
+
+    if len(parts) == 2 and parts[0] in _TENS.split("|"):
+        return _NUMBERS[parts[0]] + _NUMBERS[parts[1]]
+
     return _NUMBERS.get(text) or float(text)

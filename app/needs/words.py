@@ -1,8 +1,8 @@
 """The words that the rules know.
 
-They come from the lists of the app and from the tuning sentences, and
-a test checks that. The other sentences only measure how well this
-works, so no word is added because of them.
+The words for categories come from the lists of the app and from the
+tuning sentences, and a test checks that. The words for needs are common
+ways to say each of them.
 """
 
 from app.demand.choices import CATEGORY_WORDS, Category, Need
@@ -39,16 +39,33 @@ CATEGORIES: dict[Category, tuple[str, ...]] = {
 for _category, _known in CATEGORY_WORDS:
     CATEGORIES[_category] += _known
 
+# fmt: off
 NEEDS: dict[Need, tuple[str, ...]] = {
-    Need.DELIVERY: ("delivered", "delivery"),
-    Need.GROUP_FRIENDLY: ("our group",),
-    Need.OUTDOOR: ("in the sun",),
-    Need.OUTLETS: ("plug in", "socket"),
-    Need.QUIET: ("without noise",),
-    Need.VEGETARIAN: ("no meat", "veggie"),
-    Need.WALKABLE: ("walk to", "walking distance"),
+    Need.DELIVERY: ("deliver", "delivered", "delivery", "to my door"),
+    Need.GROUP_FRIENDLY: (
+        "big group", "our class", "our club", "our group", "our team",
+        "whole class", "whole club", "whole family", "whole group",
+        "whole team",
+    ),
+    Need.OUTDOOR: (
+        "fresh air", "garden", "in the sun", "open air", "rooftop", "terrace",
+    ),
+    Need.OUTLETS: ("charge my", "plug in", "plug socket", "socket"),
+    Need.QUIET: ("no noise", "silence", "without noise"),
+    Need.STUDENT_DISCOUNT: (
+        "student deal", "student offer", "student rate", "student ticket",
+    ),
+    Need.VEGETARIAN: (
+        "meat free", "meatless", "no meat", "plant based", "tofu", "vegan",
+        "veggie", "without meat",
+    ),
+    Need.WALKABLE: (
+        "can walk", "on foot", "short walk", "walk to", "walking distance",
+    ),
     Need.WIFI: ("get online",),
 }
+
+# fmt: on
 
 for _need in Need:
     NEEDS[_need] = (

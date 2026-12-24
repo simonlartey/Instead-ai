@@ -18,6 +18,7 @@ from app.catalog.search import find_offers
 from app.demand.handling import handle_event
 from app.demand.totals import close_old_days, find_wrong_totals
 from app.extensions import db
+from app.gaps.supply import Cover, Wish, check_supply
 from app.models import (
     Community,
     ConsumerRequest,
@@ -125,6 +126,14 @@ def judge(case, community):
     return Truth.GAP
 
 
+COVERS = {
+    Truth.NO_GAP: {Cover.FULL},
+    Truth.PARTIAL: {Cover.SOME_DAYS, Cover.FAR_AWAY},
+    Truth.GAP: {Cover.NONE},
+    Truth.UNKNOWN: {Cover.UNKNOWN},
+}
+
+
 def test_the_catalog_agrees_with_every_answer(context, tiny):
     load_towns(tiny[0])
 
@@ -133,6 +142,19 @@ def test_the_catalog_agrees_with_every_answer(context, tiny):
             select(Community).filter_by(name=TOWNS[case.town].name)
         )
         assert judge(case, community) == case.truth, case.id
+
+        # The app has a rule of its own, and has to agree.
+        supply = check_supply(
+            community,
+            Wish(
+                case.category,
+                case.days,
+                case.time_window,
+                case.budget_cents,
+                case.needs,
+            ),
+        )
+        assert supply.cover in COVERS[case.truth], case.id
 
 
 def test_loading_does_not_know_the_answers():

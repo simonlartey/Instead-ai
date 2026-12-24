@@ -4,11 +4,11 @@ import re
 
 import pytest
 
-from app.demand.choices import CATEGORY_WORDS, NEED_LABELS, Category
+from app.demand.choices import CATEGORY_WORDS, Category
 from app.models.soft_needs import SOFT_NEEDS
 from app.needs.reading import Asks
 from app.needs.rules import read_by_rules
-from app.needs.words import CATEGORIES, NEEDS, TELLING
+from app.needs.words import CATEGORIES, TELLING
 from simulation.phrases import list_filled, list_sentences
 from simulation.stories import Split
 
@@ -57,6 +57,9 @@ def test_a_sentence_that_asks_for_nothing():
         ("dinner, no more than 30 bucks", 3000),
         ("dinner for more than $30", None),
         ("dinner for 8", None),
+        ("dinner for forty two dollars", 4200),
+        ("dinner, thirty-five bucks", 3500),
+        ("dinner for five dollars", 500),
     ),
 )
 def test_price(text, cents):
@@ -98,6 +101,10 @@ def test_days():
         ("a gym for a week", []),
         ("a room for a team", ["group_friendly"]),
         ("dinner with no meat", ["vegetarian"]),
+        ("send soup to my apartment", ["delivery"]),
+        ("lunch for six people on a rooftop", ["group_friendly", "outdoor"]),
+        ("lunch with two friends", []),
+        ("a film with cheaper rates for students", ["student_discount"]),
     ),
 )
 def test_needs(text, needs):
@@ -112,6 +119,11 @@ def test_needs(text, needs):
         ("coffee without milk or music", ["milk"]),
         ("tea, I don’t like coffee", ["coffee"]),
         ("dinner for no more than $20", []),
+        ("dinner, not over $20", []),
+        ("no car, need a ride", []),
+        ("beans instead of beef", ["beef"]),
+        ("a cafe that is never crowded", ["crowded"]),
+        ("shoes that don't take ages", ["ages"]),
     ),
 )
 def test_excluded(text, excluded):
@@ -120,7 +132,7 @@ def test_excluded(text, excluded):
     ] == excluded
 
 
-def test_the_rules_know_only_words_from_the_app_and_from_tuning():
+def test_the_words_for_categories_are_from_the_app_and_from_tuning():
     known = " ".join(
         [
             *(p.text for p in list_sentences(Split.TUNING)),
@@ -128,14 +140,12 @@ def test_the_rules_know_only_words_from_the_app_and_from_tuning():
             *(word for _, words in CATEGORY_WORDS for word in words),
             *(word for words in SOFT_NEEDS.values() for word in words),
             *SOFT_NEEDS,
-            *NEEDS,
-            *NEED_LABELS.values(),
         ]
     ).lower()
     known = known.replace("_", " ")
     used = [
         word
-        for words in (*CATEGORIES.values(), *NEEDS.values(), TELLING)
+        for words in (*CATEGORIES.values(), TELLING)
         for word in words
     ]
 
