@@ -86,7 +86,9 @@ def main(arguments: list[str] | None = None) -> int:
 
         # Read them first, so that a mistake in the file uses up nothing.
         groups = group_phrases(load_sentences(FINAL_SENTENCES), [])
-        times = note_final_use(f"{options.reader}: {options.final}")
+        times = note_final_use(
+            f"{options.reader}: {options.final}", FINAL_USES
+        )
         print(f"Times that the final sentences were scored: {times}\n")
 
     else:
@@ -134,11 +136,11 @@ def group_phrases(
     return {name: phrases for name, phrases in groups.items() if phrases}
 
 
-def note_final_use(reason: str) -> int:
-    data = json.loads(FINAL_USES.read_text("utf-8"))
+def note_final_use(reason: str, path: Path) -> int:
+    data = json.loads(path.read_text("utf-8"))
     day = datetime.now(timezone.utc).date().isoformat()
     data["uses"].append({"day": day, "reason": reason})
-    FINAL_USES.write_text(json.dumps(data, indent=2) + "\n", "utf-8")
+    path.write_text(json.dumps(data, indent=2) + "\n", "utf-8")
 
     return len(data["uses"])
 
