@@ -1,0 +1,10 @@
+# Only for the image of infra/needs. Installed without what they ask
+# for themselves, because downloading models is not needed.
+flatbuffers==25.12.19
+numpy==2.4.6
+# Since 1.29 it sends data about its use to Microsoft on Linux too. The
+# image also sets ORT_DISABLE_TELEMETRY, in case this is updated.
+onnxruntime==1.28.0
+packaging==26.4
+protobuf==7.36.2
+tokenizers==0.23.3

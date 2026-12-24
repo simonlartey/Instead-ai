@@ -4,6 +4,7 @@
 !migrations
 !config.py
 !requirements.txt
+!requirements-needs.txt
 !run.py
 **/__pycache__
 **/.DS_Store

@@ -1,4 +1,9 @@
 {
   "note": "The final sentences are scored only when everything is chosen, with python -m evaluation.reading --final and the reason. Nothing is tuned after that.",
-  "uses": []
+  "uses": [
+    {
+      "day": "2026-12-24",
+      "reason": "meaning: everything is chosen: averages of the tuning sentences and labels, rules vote 0.1, smallest lead 0.01"
+    }
+  ]
 }

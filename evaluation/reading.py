@@ -2,10 +2,14 @@
 
     python -m evaluation.reading
     python -m evaluation.reading --split choosing
+    python -m evaluation.reading --split choosing --reader meaning
+
+The reader by meaning works only in the image of infra/needs.
 """
 
 import argparse
 import json
+from collections.abc import Callable
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -14,6 +18,7 @@ from evaluation.reading_scores import (
     Reader,
     Scores,
     label_pair,
+    lead_over,
     score,
 )
 from simulation.chance import make_chance
@@ -26,7 +31,18 @@ from simulation.phrases import (
 from simulation.stories import Split
 
 
-READERS: dict[str, Reader] = {"rules": read_by_rules}
+def load_meaning_reader() -> Reader:
+    # The web app and most computers don't have the model.
+    from app.needs.meaning import MeaningReader
+    from app.needs.vectors import SentenceVectors
+
+    return MeaningReader(SentenceVectors())
+
+
+READERS: dict[str, Callable[[], Reader]] = {
+    "rules": lambda: read_by_rules,
+    "meaning": load_meaning_reader,
+}
 
 # When and why the final sentences were scored.
 FINAL_USES = Path(__file__).parent / "data" / "final_split.json"
@@ -46,8 +62,15 @@ def main(arguments: list[str] | None = None) -> int:
         metavar="REASON",
         help="score the final sentences, and write down why",
     )
+    parser.add_argument(
+        "--minimum",
+        type=float,
+        default=0,
+        help="fail if the macro-F1 of all sentences is lower",
+    )
     options = parser.parse_args(arguments)
     split = Split(options.split)
+    read = READERS[options.reader]()
 
     if options.final is not None:
         if not options.final.strip():
@@ -55,19 +78,22 @@ def main(arguments: list[str] | None = None) -> int:
 
         split = Split.FINAL
         times = note_final_use(f"{options.reader}: {options.final}")
-        print(f"The final sentences were scored {times} times so far.\n")
+        print(f"Times that the final sentences were scored: {times}\n")
 
-    read = READERS[options.reader]
     groups = list_groups(split)
 
     for name, phrases in groups.items():
         print_scores(name, score(phrases, read))
 
+    if options.reader != "rules":
+        lead, low, high = lead_over(groups["all"], read, read_by_rules)
+        print(f"Lead over the rules: {lead:.2f} ({low:.2f} to {high:.2f})\n")
+
     # Mistakes on the choosing sentences would help to tune to them.
     if split != Split.CHOOSING:
         print_mistakes(groups["all"], read)
 
-    return 0
+    return int(score(groups["all"], read).macro_f1 < options.minimum)
 
 
 def list_groups(split: Split) -> dict[str, list[Phrase]]:
