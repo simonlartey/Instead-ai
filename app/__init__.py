@@ -6,6 +6,7 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 
 from app.authentication import load_current_user
 from app.extensions import db, limiter, migrate
+from app.observability import set_up_observability
 from app.providers.assistant.conversation_decision_factory import (
     create_conversation_decision_provider,
 )
@@ -51,6 +52,7 @@ def create_app(config_class=Config):
 
     app.config.from_object(config_class)
     check_settings(app.config)
+    set_up_observability(app)
 
     @app.before_request
     def reject_invalid_google_oauth_callbacks():
