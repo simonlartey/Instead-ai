@@ -98,6 +98,7 @@ def test_provider_configures_default_client_timeout():
     openai.assert_called_once_with(
         api_key="test-key",
         timeout=20.0,
+        max_retries=1,
     )
     assert provider.client is client
 
