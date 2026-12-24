@@ -144,3 +144,15 @@ def test_student_deal_allows_missing_urls(app):
         assert stored_deal is not None
         assert stored_deal.business_url is None
         assert stored_deal.deal_url is None
+
+
+def test_student_deal_can_be_linked_to_a_place(app):
+    with app.app_context():
+        linked = build_student_deal(place_id="place-1")
+        unlinked = build_student_deal()
+
+        db.session.add_all([linked, unlinked])
+        db.session.commit()
+
+        assert linked.place_id == "place-1"
+        assert unlinked.place_id is None

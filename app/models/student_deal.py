@@ -149,6 +149,13 @@ class StudentDeal(db.Model):
         nullable=True,
     )
 
+    # Set by an admin to show the deal on that place.
+    place_id: Mapped[str | None] = mapped_column(
+        String(255),
+        nullable=True,
+        index=True,
+    )
+
     starts_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True),
         nullable=True,
