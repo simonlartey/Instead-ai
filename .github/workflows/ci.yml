@@ -72,6 +72,9 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
+      - name: Let only the owner read the files, as on some computers
+        run: chmod -R go= .
+
       - name: Build and start the demo
         run: docker compose -f infra/compose.demo.yaml up --build --detach --wait
 
@@ -159,6 +162,24 @@ jobs:
       - name: Run tests with the race detector
         # One package at a time, because they share a database.
         run: go test -race -p 1 -count=1 ./...
+
+      - name: Start the services and the worker as in development
+        working-directory: .
+        env:
+          DATABASE_URL: postgresql://instead:local-only@127.0.0.1:55432/instead
+          WORKER_DATABASE_PASSWORD: local-only
+        run: |
+          flask --app run.py db upgrade
+          flask --app run.py events set-up-role
+          flask --app run.py demand set-up-role
+          chmod -R go= app migrations config.py run.py
+          docker compose -f infra/compose.yaml up --build --detach --wait events events-relay worker
+          flask --app run.py demand check
+
+      - name: Show the logs
+        if: failure()
+        working-directory: .
+        run: docker compose -f infra/compose.yaml --profile events logs --no-color
 
   audit:
     name: Dependency audit

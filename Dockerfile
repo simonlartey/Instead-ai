@@ -8,6 +8,9 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir --disable-pip-version-check -r requirements.txt
 
 COPY . .
+# Files keep the permissions they have on the computer that builds the
+# image, and some may be readable only by their owner there.
+RUN chmod -R a+rX .
 
 RUN useradd --system --uid 10001 --no-create-home instead
 USER 10001
