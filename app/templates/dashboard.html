@@ -153,19 +153,6 @@
         <a
           href="#"
           class="sidebar-link nav-link"
-          aria-label="Community Picks"
-        >
-          <span
-            aria-hidden="true"
-            data-lucide="users"
-          ></span>
-
-            <span class="sidebar-link-label">Community Picks</span>
-        </a>
-
-        <a
-          href="#"
-          class="sidebar-link nav-link"
           aria-label="History"
         >
           <span
@@ -751,17 +738,6 @@
             </div>
 
             <div class="student-deals-hero-actions">
-              <div class="student-deals-location">
-                <span
-                  aria-hidden="true"
-                  data-lucide="map-pin"
-                ></span>
-
-                <span data-student-deals-location>
-                  Waterville, ME
-                </span>
-              </div>
-
               {% if is_deal_admin %}
                 <button
                   type="button"
@@ -939,7 +915,7 @@
               </h2>
 
               <p data-student-deals-state-message>
-                Checking for approved offers near you.
+                Checking for approved offers.
               </p>
             </div>
           </section>
@@ -1233,11 +1209,11 @@
                     </span>
 
                     <h2 id="deal-review-title">
-                      Review deal submissions
+                      Review submissions
                     </h2>
 
                     <p>
-                      Approve offers that are accurate and suitable
+                      Approve offers and tips that are accurate and suitable
                       for students, or reject submissions that should
                       not appear publicly.
                     </p>
@@ -1284,6 +1260,21 @@
                   data-deal-review-list
                   hidden
                 ></div>
+
+                <section
+                  class="tip-review"
+                  aria-labelledby="tip-review-title"
+                >
+                  <h3 id="tip-review-title">Student tips</h3>
+
+                  <p data-tip-review-message role="status"></p>
+
+                  <div
+                    class="deal-review-list"
+                    data-tip-review-list
+                    hidden
+                  ></div>
+                </section>
               </section>
             </div>
           {% endif %}
@@ -1560,6 +1551,64 @@
               <h3 id="place-match-reasons-title">Why this matches your request</h3>
 
               <ul data-place-reasons></ul>
+            </section>
+
+            <section
+              class="place-deals"
+              aria-labelledby="place-deals-title"
+              data-place-deals
+              hidden
+            >
+              <h3 id="place-deals-title">Student deals here</h3>
+              <div data-place-deals-list></div>
+            </section>
+
+            <section
+              class="place-tips"
+              aria-labelledby="place-tips-title"
+              data-place-tips
+              hidden
+            >
+              <h3 id="place-tips-title">From Colby students</h3>
+
+              <p
+                class="place-tips-message"
+                data-place-tips-message
+              ></p>
+
+              <ul data-place-tips-list></ul>
+
+              {% if can_submit_tips %}
+              <form class="place-tip-form" data-place-tip-form>
+                <label for="place-tip-text">Share a tip</label>
+
+                <textarea
+                  id="place-tip-text"
+                  name="text"
+                  rows="3"
+                  maxlength="280"
+                  placeholder="What should other students know?"
+                  aria-describedby="place-tip-hint"
+                  required
+                ></textarea>
+
+                <div class="place-tip-form-footer">
+                  <span data-place-tip-count>0/280</span>
+                  <button type="submit">Send for review</button>
+                </div>
+
+                <p id="place-tip-hint" class="place-tips-message">
+                  Reviewed before it appears. Your name is not shown.
+                  <a href="{{ url_for('main.privacy') }}#tips">How tips are stored</a>
+                </p>
+
+                <p
+                  class="place-tips-message"
+                  data-place-tip-status
+                  role="status"
+                ></p>
+              </form>
+              {% endif %}
             </section>
 
             <section class="place-detail-list" aria-labelledby="place-detail-list-title">

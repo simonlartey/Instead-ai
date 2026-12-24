@@ -3,14 +3,15 @@ from typing import Any
 from app.providers.places.base import PlacesProvider
 
 
+# Made-up places near Waterville, ME. None is a real business.
 MOCK_PLACES: list[dict[str, Any]] = [
     {
-        "id": "portland-fade-studio",
-        "name": "Portland Fade Studio",
+        "id": "sample-barber-one",
+        "name": "Sample Barber One",
         "category": "Barber shop",
-        "address": "123 Congress St, Portland, ME 04101",
-        "latitude": 43.6591,
-        "longitude": -70.2568,
+        "address": "1 Sample Street, Waterville, ME 04901",
+        "latitude": 44.5578,
+        "longitude": -69.6317,
         "rating": 4.9,
         "review_count": 527,
         "distance_miles": 0.4,
@@ -34,12 +35,12 @@ MOCK_PLACES: list[dict[str, Any]] = [
         ],
     },
     {
-        "id": "crown-and-co",
-        "name": "Crown & Co. Barbershop",
+        "id": "sample-barber-two",
+        "name": "Sample Barber Two",
         "category": "Barber shop",
-        "address": "75 Middle St, Portland, ME 04101",
-        "latitude": 43.6577,
-        "longitude": -70.2523,
+        "address": "2 Sample Street, Waterville, ME 04901",
+        "latitude": 44.552,
+        "longitude": -69.6459,
         "rating": 4.8,
         "review_count": 319,
         "distance_miles": 0.7,
@@ -63,12 +64,12 @@ MOCK_PLACES: list[dict[str, Any]] = [
         ],
     },
     {
-        "id": "elevate-cuts",
-        "name": "Elevate Cuts",
+        "id": "sample-barber-three",
+        "name": "Sample Barber Three",
         "category": "Barber shop",
-        "address": "210 Forest Ave, Portland, ME 04101",
-        "latitude": 43.6618,
-        "longitude": -70.2712,
+        "address": "3 Sample Street, Waterville, ME 04901",
+        "latitude": 44.565,
+        "longitude": -69.6445,
         "rating": 4.7,
         "review_count": 214,
         "distance_miles": 1.1,

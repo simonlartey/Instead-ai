@@ -1991,6 +1991,14 @@ svg {
   font-weight: 650;
 }
 
+.recommendation-tip-count {
+  margin-left: 6px;
+}
+
+.recommendation-tip-count[hidden] {
+  display: none;
+}
+
 .recommendation-actions {
   display: grid;
   align-content: center;
@@ -2462,6 +2470,97 @@ svg {
   color: var(--dashboard-accent);
 }
 
+.place-tips,
+.place-deals {
+  margin-top: 25px;
+}
+
+.place-deals .student-deal-card {
+  min-height: 0;
+  margin-top: 12px;
+}
+
+.place-deals h3,
+.place-tips h3 {
+  font-size: 0.83rem;
+}
+
+.place-tips-message {
+  margin-top: 8px;
+  color: var(--dashboard-muted);
+  font-size: 0.72rem;
+  line-height: 1.45;
+}
+
+.place-tips ul {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+  list-style: none;
+}
+
+.place-tips ul:empty {
+  display: none;
+}
+
+.place-tips li {
+  padding: 10px 12px;
+  overflow-wrap: anywhere;
+  color: #bdc7c3;
+  background: var(--dashboard-surface-soft);
+  border: 1px solid var(--dashboard-border);
+  border-radius: 10px;
+  font-size: 0.76rem;
+  line-height: 1.45;
+}
+
+.place-tip-form {
+  margin-top: 16px;
+}
+
+.place-tip-form label {
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.place-tip-form textarea {
+  width: 100%;
+  margin-top: 7px;
+  padding: 10px 12px;
+  color: var(--dashboard-text);
+  background: var(--dashboard-surface-soft);
+  border: 1px solid var(--dashboard-border);
+  border-radius: 10px;
+  font: inherit;
+  font-size: 0.76rem;
+  line-height: 1.45;
+  resize: vertical;
+}
+
+.place-tip-form-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 7px;
+  color: var(--dashboard-muted);
+  font-size: 0.7rem;
+}
+
+.place-tip-form button {
+  min-height: 36px;
+  padding: 0 14px;
+  color: #101412;
+  background: var(--dashboard-accent);
+  border: 0;
+  border-radius: 10px;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.place-tip-form button:disabled {
+  opacity: 0.5;
+}
+
 .place-detail-list {
   display: grid;
   gap: 10px;
@@ -2698,27 +2797,6 @@ svg {
   color: var(--dashboard-muted);
   font-size: 0.98rem;
   line-height: 1.65;
-}
-
-.student-deals-location {
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: center;
-  gap: 8px;
-  min-height: 42px;
-  padding: 0 15px;
-  color: var(--dashboard-text);
-  background: var(--dashboard-surface-raised);
-  border: 1px solid var(--dashboard-border);
-  border-radius: 999px;
-  font-size: 0.85rem;
-  font-weight: 700;
-}
-
-.student-deals-location svg {
-  width: 17px;
-  height: 17px;
-  color: var(--dashboard-accent);
 }
 
 .student-deals-summary {
@@ -3517,6 +3595,18 @@ svg {
   display: none;
 }
 
+.tip-review {
+  margin-top: 30px;
+  padding-top: 22px;
+  border-top: 1px solid var(--dashboard-border);
+}
+
+.tip-review > p {
+  margin-top: 8px;
+  color: var(--dashboard-muted);
+  font-size: 0.84rem;
+}
+
 .deal-review-card {
   padding: 22px;
   background: var(--dashboard-surface-soft);
@@ -3594,6 +3684,17 @@ svg {
   color: var(--dashboard-text);
   font-size: 0.8rem;
   line-height: 1.5;
+}
+
+.deal-place-button {
+  margin-top: 10px;
+  padding: 7px 12px;
+  color: var(--dashboard-text);
+  background: transparent;
+  border: 1px solid var(--dashboard-border);
+  border-radius: 9px;
+  font-size: 0.74rem;
+  font-weight: 700;
 }
 
 .deal-review-link {
@@ -3884,7 +3985,6 @@ body.deal-submission-open {
     align-items: stretch;
   }
 
-  .student-deals-location,
   .student-deals-submit-button {
     flex: 1;
   }
@@ -3942,10 +4042,6 @@ body.deal-submission-open {
   .student-deals-hero {
     display: grid;
     align-items: start;
-  }
-
-  .student-deals-location {
-    justify-self: start;
   }
 
   .student-deals-summary {

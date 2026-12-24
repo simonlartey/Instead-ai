@@ -116,12 +116,15 @@ class StudentDealService:
     def approve_deal(
         self,
         deal_id: int,
+        *,
+        place_id: str | None = None,
     ) -> StudentDeal:
-        """Approve a pending student deal."""
+        """Approve a pending deal and link it to a place, if given."""
 
         deal = self._get_pending_deal(deal_id)
 
         deal.status = DealStatus.APPROVED
+        deal.place_id = place_id
 
         db.session.commit()
 
@@ -141,10 +144,28 @@ class StudentDealService:
 
         return deal
 
-    @staticmethod
-    def _get_pending_deal(
+    def set_deal_place(
+        self,
         deal_id: int,
+        place_id: str | None,
     ) -> StudentDeal:
+        """Set or clear the place of an approved deal."""
+
+        deal = self._get_deal(deal_id)
+
+        if deal.status is not DealStatus.APPROVED:
+            raise InvalidDealStatusTransitionError(
+                "Only approved deals can be linked to a place."
+            )
+
+        deal.place_id = place_id
+
+        db.session.commit()
+
+        return deal
+
+    @staticmethod
+    def _get_deal(deal_id: int) -> StudentDeal:
         deal = db.session.get(
             StudentDeal,
             deal_id,
@@ -154,6 +175,15 @@ class StudentDealService:
             raise StudentDealNotFoundError(
                 f"Student deal {deal_id} was not found."
             )
+
+        return deal
+
+    @classmethod
+    def _get_pending_deal(
+        cls,
+        deal_id: int,
+    ) -> StudentDeal:
+        deal = cls._get_deal(deal_id)
 
         if deal.status is not DealStatus.PENDING:
             raise InvalidDealStatusTransitionError(

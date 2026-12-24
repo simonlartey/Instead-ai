@@ -94,8 +94,6 @@ const SELECTORS = {
     "[data-student-deals-search]",
   studentDealFilter:
     "[data-student-deal-filter]",
-  studentDealsLocation:
-    "[data-student-deals-location]",
   openDealSubmission:
     "[data-open-deal-submission]",
   closeDealSubmission:
@@ -157,6 +155,7 @@ const DEAL_MODERATION_ENDPOINT =
 let studentDeals = [];
 let activeStudentDealFilter = "all";
 let studentDealsLoaded = false;
+const pendingReviewCounts = { deals: 0, tips: 0 };
 
 const DISCOVERY_MOODS = Object.freeze([
   {
@@ -612,6 +611,9 @@ let mapsLibraryPromise = null;
 let placeMapMarkers = new Map();
 let selectedMapPlaceId = null;
 let latestHeroPhotoRequestId = 0;
+let placeTips = {};
+let placeTipsState = "loading";
+let latestTipsRequestId = 0;
 
 const updateLocationLabels = () => {
   document
@@ -1658,7 +1660,13 @@ const createRecommendationCard = (place, index) => {
   tag.textContent =
     place.tags?.[0] || place.category;
 
-  copy.append(heading, description, tag);
+  const tipCount = document.createElement("span");
+  tipCount.className =
+    "recommendation-tag recommendation-tip-count";
+  tipCount.dataset.tipCount = place.id;
+  tipCount.hidden = true;
+
+  copy.append(heading, description, tag, tipCount);
 
   const actions = document.createElement("div");
   actions.className = "recommendation-actions";
@@ -2697,7 +2705,28 @@ const getFilteredStudentDeals = () => {
   });
 };
 
+// The deals API returns only approved deals that are active now.
+const renderPlaceDeals = () => {
+  const section = document.querySelector("[data-place-deals]");
+
+  if (!section) {
+    return;
+  }
+
+  const place = getSelectedPlace();
+  const deals = place
+    ? studentDeals.filter((deal) => deal.place_id === place.id)
+    : [];
+
+  section
+    .querySelector("[data-place-deals-list]")
+    .replaceChildren(...deals.map(createStudentDealCard));
+  section.hidden = deals.length === 0;
+};
+
 const renderStudentDeals = () => {
+  renderPlaceDeals();
+
   const grid = document.querySelector(
     SELECTORS.studentDealsGrid
   );
@@ -2789,7 +2818,7 @@ const loadStudentDeals = async () => {
   setStudentDealsState({
     title: "Loading student deals",
     message:
-      "Checking for approved offers near you.",
+      "Checking for approved offers.",
     icon: "loader-circle",
   });
 
@@ -3123,7 +3152,11 @@ const formatDealReviewDate = (value) => {
   );
 };
 
-const setDealReviewCount = (count) => {
+const setDealReviewCount = (count, kind = "deals") => {
+  pendingReviewCounts[kind] = count;
+
+  const total =
+    pendingReviewCounts.deals + pendingReviewCounts.tips;
   const countElement = document.querySelector(
     SELECTORS.dealReviewCount
   );
@@ -3132,8 +3165,8 @@ const setDealReviewCount = (count) => {
     return;
   }
 
-  countElement.textContent = String(count);
-  countElement.hidden = count === 0;
+  countElement.textContent = String(total);
+  countElement.hidden = total === 0;
 };
 
 const setDealReviewState = ({
@@ -3244,6 +3277,7 @@ const moderateStudentDeal = async ({
   dealId,
   action,
   card,
+  placeId = null,
 }) => {
   card.classList.add(
     "deal-review-card--processing"
@@ -3256,7 +3290,9 @@ const moderateStudentDeal = async ({
         method: "POST",
         headers: {
           Accept: "application/json",
+          "Content-Type": "application/json",
         },
+        body: JSON.stringify({ place_id: placeId }),
       }
     );
 
@@ -3294,6 +3330,7 @@ const moderateStudentDeal = async ({
     }
 
     studentDealsLoaded = false;
+    void loadStudentDeals();
   } catch (error) {
     card.classList.remove(
       "deal-review-card--processing"
@@ -3305,6 +3342,55 @@ const moderateStudentDeal = async ({
         : "The deal could not be reviewed."
     );
   }
+};
+
+const getSelectedPlace = () =>
+  PLACES[
+    document.querySelector("[data-place-tips]")?.dataset
+      .tipsPlaceId
+  ] || null;
+
+// Lets the reviewer attach the place that is open in Explore.
+const createDealPlacePicker = () => {
+  const detail = createDealReviewDetail({
+    label: "Show on a place (optional)",
+    value: "No place chosen",
+    wide: true,
+  });
+  const value = detail.querySelector(
+    ".deal-review-detail-value"
+  );
+  const button = document.createElement("button");
+
+  button.type = "button";
+  button.className = "deal-place-button";
+  button.textContent = "Use selected place";
+  detail.append(button);
+
+  button.addEventListener("click", () => {
+    if (detail.dataset.placeId) {
+      delete detail.dataset.placeId;
+      value.textContent = "No place chosen";
+      button.textContent = "Use selected place";
+      return;
+    }
+
+    const place = getSelectedPlace();
+
+    if (!place) {
+      value.textContent =
+        "Search in Explore and open a place first.";
+      return;
+    }
+
+    detail.dataset.placeId = place.id;
+    value.textContent = [place.name, place.address]
+      .filter(Boolean)
+      .join(" · ");
+    button.textContent = "Clear place";
+  });
+
+  return detail;
 };
 
 const createDealReviewCard = (deal) => {
@@ -3416,6 +3502,9 @@ const createDealReviewCard = (deal) => {
     })
   );
 
+  const placePicker = createDealPlacePicker();
+  details.append(placePicker);
+
   const actions =
     document.createElement("footer");
 
@@ -3469,6 +3558,7 @@ const createDealReviewCard = (deal) => {
         dealId: deal.id,
         action: "approve",
         card,
+        placeId: placePicker.dataset.placeId || null,
       });
     }
   );
@@ -3568,6 +3658,128 @@ const loadPendingDealReviews = async () => {
   }
 };
 
+const showPendingTips = (cards) => {
+  const list = document.querySelector("[data-tip-review-list]");
+
+  list.replaceChildren(...cards);
+  list.hidden = cards.length === 0;
+  document.querySelector(
+    "[data-tip-review-message]"
+  ).textContent =
+    cards.length === 0 ? "No tips awaiting review." : "";
+  setDealReviewCount(cards.length, "tips");
+};
+
+const moderateTip = async (tipId, action, card) => {
+  card.classList.add("deal-review-card--processing");
+
+  try {
+    const response = await fetch(
+      `/api/v1/admin/tips/${tipId}/${action}`,
+      { method: "POST" }
+    );
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error?.message);
+    }
+
+    showPendingTips(
+      [...card.parentElement.children].filter(
+        (other) => other !== card
+      )
+    );
+  } catch (error) {
+    card.classList.remove("deal-review-card--processing");
+    window.alert(
+      error.message || "The tip could not be reviewed."
+    );
+  }
+};
+
+const createTipReviewCard = (tip) => {
+  const card = document.createElement("article");
+  card.className = "deal-review-card";
+
+  const details = document.createElement("div");
+  details.className = "deal-review-details";
+
+  // The writer sends the place name, so the link shows which place
+  // the tip is really about.
+  const placeUrl = new URL(
+    "https://www.google.com/maps/search/?api=1"
+  );
+  placeUrl.searchParams.set("query", tip.place_name);
+  placeUrl.searchParams.set("query_place_id", tip.place_id);
+
+  details.append(
+    createDealReviewDetail({
+      label: "Tip",
+      value: tip.text,
+      wide: true,
+    }),
+    createDealReviewDetail({
+      label: "Place name sent with the tip",
+      value: tip.place_name,
+    }),
+    createDealReviewDetail({
+      label: "Check the place",
+      url: placeUrl.href,
+      linkLabel: "Open in Google Maps",
+    }),
+    createDealReviewDetail({
+      label: "Submitted",
+      value: formatDealReviewDate(tip.created_at),
+      wide: true,
+    })
+  );
+
+  const actions = document.createElement("footer");
+  actions.className = "deal-review-actions";
+
+  [
+    ["Reject", "reject"],
+    ["Approve", "approve"],
+  ].forEach(([label, action]) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = `deal-review-${action}`;
+    button.textContent = label;
+    button.addEventListener("click", () => {
+      void moderateTip(tip.id, action, card);
+    });
+    actions.append(button);
+  });
+
+  card.append(details, actions);
+
+  return card;
+};
+
+const loadPendingTips = async () => {
+  const message = document.querySelector(
+    "[data-tip-review-message]"
+  );
+
+  message.textContent = "Loading tips…";
+
+  try {
+    const response = await fetch("/api/v1/admin/tips/pending");
+
+    if (!response.ok) {
+      throw new Error("Pending tips could not be loaded.");
+    }
+
+    const data = await response.json();
+
+    showPendingTips(data.tips.map(createTipReviewCard));
+    hydrateDashboardIcons();
+  } catch (error) {
+    console.warn(error);
+    message.textContent = "Pending tips could not be loaded.";
+  }
+};
+
 const openDealReview = () => {
   const overlay = document.querySelector(
     SELECTORS.dealReviewOverlay
@@ -3584,6 +3796,7 @@ const openDealReview = () => {
   );
 
   void loadPendingDealReviews();
+  void loadPendingTips();
 };
 
 const closeDealReview = () => {
@@ -3657,6 +3870,7 @@ const initializeDealReview = () => {
   );
 
   void loadPendingDealReviews();
+  void loadPendingTips();
 };
 
 const initializeStudentDeals = () => {
@@ -3777,16 +3991,6 @@ const setDashboardView = (viewName) => {
   }
 
   if (activeDashboardView === "deals") {
-    const locationLabel =
-      document.querySelector(
-        SELECTORS.studentDealsLocation
-      );
-
-    if (locationLabel) {
-      locationLabel.textContent =
-        selectedLocation.label;
-    }
-
     void loadStudentDeals();
   }
 
@@ -4654,6 +4858,192 @@ const renderSelectedPlacePhotos = (place) => {
   );
 };
 
+const renderTipCounts = () => {
+  document
+    .querySelectorAll("[data-tip-count]")
+    .forEach((badge) => {
+      const count =
+        placeTips[badge.dataset.tipCount]?.length || 0;
+
+      badge.hidden = count === 0;
+      badge.textContent =
+        count === 1 ? "1 student tip" : `${count} student tips`;
+    });
+};
+
+const renderPlaceTips = () => {
+  const section = document.querySelector("[data-place-tips]");
+
+  if (!section || section.hidden) {
+    return;
+  }
+
+  const tips = placeTips[section.dataset.tipsPlaceId] || [];
+  const message = section.querySelector(
+    "[data-place-tips-message]"
+  );
+
+  message.textContent = {
+    loading: "Loading tips…",
+    failed: "Tips are unavailable right now.",
+    ready: "No tips yet.",
+  }[placeTipsState];
+  message.hidden = tips.length > 0;
+
+  section
+    .querySelector("[data-place-tips-list]")
+    .replaceChildren(
+      ...tips.map((tip) => {
+        const item = document.createElement("li");
+        item.textContent = tip.text;
+        return item;
+      })
+    );
+};
+
+const showPlaceTips = (placeId) => {
+  const section = document.querySelector("[data-place-tips]");
+
+  if (!section) {
+    return;
+  }
+
+  // A draft belongs to one place, so it is cleared when that changes.
+  if (section.dataset.tipsPlaceId !== (placeId || "")) {
+    section.dataset.tipsPlaceId = placeId || "";
+    resetPlaceTipForm();
+  }
+
+  section.hidden = !placeId;
+  renderPlaceTips();
+  renderPlaceDeals();
+};
+
+const loadPlaceTips = async (places) => {
+  latestTipsRequestId += 1;
+
+  const requestId = latestTipsRequestId;
+  const placeIds = places
+    .slice(0, 20)
+    .map((place) => place.id);
+
+  placeTips = {};
+  placeTipsState = "loading";
+
+  if (placeIds.length === 0) {
+    return;
+  }
+
+  let tips = {};
+  let state = "failed";
+
+  // Search results stay usable when tips cannot be loaded.
+  try {
+    const response = await fetch("/api/v1/tips/lookup", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ place_ids: placeIds }),
+    });
+
+    if (response.ok) {
+      tips = (await response.json()).tips;
+      state = "ready";
+    }
+  } catch (error) {
+    console.warn("Tips could not be loaded.", error);
+  }
+
+  if (requestId !== latestTipsRequestId) {
+    return;
+  }
+
+  placeTips = tips;
+  placeTipsState = state;
+  renderTipCounts();
+  renderPlaceTips();
+};
+
+const updateTipCharacterCount = (form) => {
+  form.querySelector("[data-place-tip-count]").textContent =
+    `${form.elements.text.value.length}/280`;
+};
+
+const resetPlaceTipForm = () => {
+  const form = document.querySelector("[data-place-tip-form]");
+
+  if (!form) {
+    return;
+  }
+
+  form.reset();
+  form.querySelector("[data-place-tip-status]").textContent = "";
+  updateTipCharacterCount(form);
+};
+
+const submitPlaceTip = async (form) => {
+  const section = form.closest("[data-place-tips]");
+  const button = form.querySelector("button");
+  const place = PLACES[section.dataset.tipsPlaceId];
+
+  if (!place || button.disabled) {
+    return;
+  }
+
+  let message = "Your tip could not be sent. Please try again.";
+  let sent = false;
+
+  button.disabled = true;
+
+  try {
+    const response = await fetch("/api/v1/tips", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        place_id: place.id,
+        place_name: String(place.name).slice(0, 200),
+        text: form.elements.text.value,
+      }),
+    });
+    const data = await response.json();
+
+    sent = response.ok;
+    message = data.message || data.error?.message || message;
+  } catch (error) {
+    console.warn("The tip could not be sent.", error);
+  } finally {
+    button.disabled = false;
+  }
+
+  // The person may have opened another place in the meantime.
+  if (section.dataset.tipsPlaceId !== place.id) {
+    return;
+  }
+
+  if (sent) {
+    resetPlaceTipForm();
+  }
+
+  form.querySelector("[data-place-tip-status]").textContent =
+    message;
+};
+
+const initializePlaceTipForm = () => {
+  const form = document.querySelector("[data-place-tip-form]");
+
+  form?.addEventListener("input", () => {
+    updateTipCharacterCount(form);
+  });
+
+  form?.addEventListener("submit", (event) => {
+    event.preventDefault();
+    void submitPlaceTip(form);
+  });
+};
+
 const updatePlaceDetails = (placeId) => {
   const place = PLACES[placeId];
 
@@ -4781,11 +5171,13 @@ const updatePlaceDetails = (placeId) => {
     })
   );
 
+  showPlaceTips(place.id);
   hydrateDashboardIcons();
 };
 
 const clearSelectedPlaceDetails = () => {
   latestHeroPhotoRequestId += 1;
+  showPlaceTips(null);
 
   const name = document.querySelector("[data-place-name]");
   const rating = document.querySelector("[data-place-rating]");
@@ -5785,6 +6177,8 @@ const applySearchResults = (places) => {
 
   renderRecommendationCards(normalizedPlaces);
   renderInspectorResults(normalizedPlaces);
+  void loadPlaceTips(normalizedPlaces);
+  void loadStudentDeals();
 
   if (normalizedPlaces.length > 0) {
     void renderMapMarkers(
@@ -6459,6 +6853,7 @@ const initializeDashboard = () => {
   initializeSavedPlaces();
   initializeUsageCounts();
   initializeSearchTextSharing();
+  initializePlaceTipForm();
   initializeDashboardNavigation();
   initializeDiscoveryHub();
   initializeStudentDeals();

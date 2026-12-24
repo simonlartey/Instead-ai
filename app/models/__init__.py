@@ -1,3 +1,4 @@
+from app.models.place_tip import PlaceTip, TipStatus
 from app.models.student_deal import (
     DealCategory,
     DealSource,
@@ -17,8 +18,10 @@ __all__ = [
     "DealCategory",
     "DealSource",
     "DealStatus",
+    "PlaceTip",
     "SearchSample",
     "StudentDeal",
+    "TipStatus",
     "UsageAction",
     "User",
     "WeeklyPlaceUsage",

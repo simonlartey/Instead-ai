@@ -30,6 +30,7 @@ def _serialize_public_deal(
         "category": deal.category.value,
         "discount_text": deal.discount_text,
         "location_name": deal.location_name,
+        "place_id": deal.place_id,
         "redemption_instructions": (
             deal.redemption_instructions
         ),

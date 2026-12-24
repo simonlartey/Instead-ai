@@ -322,3 +322,31 @@ def test_list_deals_prioritizes_featured_deals(
         "Featured deal",
         "Regular deal",
     ]
+
+
+def test_list_deals_includes_the_linked_place(app, client):
+    with app.app_context():
+        db.session.add(build_deal(place_id="place-1"))
+        db.session.commit()
+
+    deal = client.get("/api/v1/deals").get_json()["deals"][0]
+
+    assert deal["place_id"] == "place-1"
+
+
+def test_dashboard_has_a_hidden_section_for_place_deals(
+    signed_in_client,
+):
+    html = signed_in_client.get("/dashboard").text
+    section = html.split("data-place-deals\n", 1)[1].split(">", 1)[0]
+
+    assert "Student deals here" in html
+    assert "hidden" in section
+
+
+def test_deals_page_does_not_name_a_town(signed_in_client):
+    html = signed_in_client.get("/dashboard").text
+    script = signed_in_client.get("/static/js/dashboard.js").text
+
+    assert "student-deals-location" not in html + script
+    assert "approved offers near you" not in html + script
