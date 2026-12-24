@@ -1580,18 +1580,7 @@ const updateCurrentPlaces = (places) => {
   return normalizedPlaces;
 };
 
-const createRecommendationCard = (place, index) => {
-  const card = document.createElement("article");
-
-  card.className = "recommendation-card";
-  card.dataset.recommendationCard = "";
-  card.dataset.placeId = place.id;
-  card.tabIndex = 0;
-
-  if (index === 0) {
-    card.classList.add("recommendation-card--selected");
-  }
-
+const createRecommendationImage = (place, index) => {
   const image = document.createElement("div");
   image.className =
     `recommendation-image ${getRecommendationImageClass(index)}`;
@@ -1650,6 +1639,23 @@ const createRecommendationCard = (place, index) => {
   imageLabel.textContent = `${place.name} preview`;
 
   image.append(rank, imageLabel);
+
+  return image;
+};
+
+const createRecommendationCard = (place, index) => {
+  const card = document.createElement("article");
+
+  card.className = "recommendation-card";
+  card.dataset.recommendationCard = "";
+  card.dataset.placeId = place.id;
+  card.tabIndex = 0;
+
+  if (index === 0) {
+    card.classList.add("recommendation-card--selected");
+  }
+
+  const image = createRecommendationImage(place, index);
 
   const copy = document.createElement("div");
   copy.className = "recommendation-copy";
@@ -1819,16 +1825,25 @@ const createInspectorResult = (place, index) => {
   return result;
 };
 
-const createSavedPlaceCard = (placeId) => {
+const createSavedPlaceCard = (placeId, index) => {
   const place = savedPlaceDetails.get(placeId);
   const card = document.createElement("article");
+  const image = createRecommendationImage(
+    {
+      name: place?.name || "Place",
+      primaryPhoto: place?.photos?.[0],
+    },
+    index
+  );
+  const copy = document.createElement("div");
   const heading = document.createElement("div");
   const name = document.createElement("h2");
   const description = document.createElement("p");
   const saveButton = document.createElement("button");
   const saveIcon = document.createElement("span");
 
-  card.className = "saved-place-card";
+  card.className = "recommendation-card saved-place-card";
+  copy.className = "recommendation-copy";
   heading.className = "recommendation-heading";
   description.className = "recommendation-description";
 
@@ -1847,7 +1862,8 @@ const createSavedPlaceCard = (placeId) => {
   saveButton.append(saveIcon);
 
   heading.append(name, saveButton);
-  card.append(heading, description);
+  copy.append(heading, description);
+  card.append(image, copy);
 
   if (!place) {
     return card;
@@ -1873,7 +1889,8 @@ const createSavedPlaceCard = (placeId) => {
     })
   );
 
-  card.append(tag, actions);
+  copy.append(tag);
+  card.append(actions);
 
   return card;
 };

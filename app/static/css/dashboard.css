@@ -795,17 +795,16 @@ svg {
 }
 
 .saved-place-card {
-  min-width: 0;
-  padding: 20px;
-  background: var(--dashboard-surface-raised);
-  border: 1px solid var(--dashboard-border);
-  border-radius: var(--dashboard-radius-lg);
   overflow-wrap: anywhere;
 }
 
+/* A place that cannot be loaded has no actions beside its text. */
+.saved-place-card .recommendation-copy:last-child {
+  grid-column: 2 / -1;
+}
+
 .saved-place-card .saved-place-actions {
-  grid-template-columns: minmax(0, 180px);
-  margin-top: 14px;
+  grid-template-columns: minmax(0, 1fr);
 }
 
 .saved-places-status {
