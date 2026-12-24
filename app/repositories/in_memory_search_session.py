@@ -29,7 +29,11 @@ class InMemorySearchSessionRepository(SearchSessionRepository):
             self._remove_idle_sessions()
             self._store(session)
 
-    def get(self, session_id: str) -> SearchSession | None:
+    def get(
+        self,
+        session_id: str,
+        owner_id: int,
+    ) -> SearchSession | None:
         with self._lock:
             self._remove_idle_sessions()
             entry = self._sessions.get(session_id)
@@ -38,6 +42,11 @@ class InMemorySearchSessionRepository(SearchSessionRepository):
                 return None
 
             _, session = entry
+
+            # Checked before the session counts as used.
+            if session.owner_id != owner_id:
+                return None
+
             self._store(session)
 
             return session

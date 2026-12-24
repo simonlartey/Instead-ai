@@ -12,6 +12,14 @@ class SearchSessionRepository(ABC):
         raise NotImplementedError
 
     @abstractmethod
-    def get(self, session_id: str) -> SearchSession | None:
-        """Return a session by ID, or None when it does not exist."""
+    def get(
+        self,
+        session_id: str,
+        owner_id: int,
+    ) -> SearchSession | None:
+        """
+        Return a user's session, or None when it does not exist.
+
+        Another user's session is treated as missing.
+        """
         raise NotImplementedError

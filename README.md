@@ -375,7 +375,7 @@ Configuration is loaded from environment variables through `config.py`. Never co
 
 | Variable | Required | Default | Purpose |
 |---|---:|---|---|
-| `SECRET_KEY` | Production | Development fallback | Signs Flask session data. Use a strong random value in production. |
+| `SECRET_KEY` | Production | Development fallback | Signs Flask session data. Use a strong random value in production, where the app does not start without one. |
 | `DATABASE_URL` | Production | Local SQLite database | SQLAlchemy database connection string. |
 | `GOOGLE_OAUTH_CLIENT_ID` | For Google login | None | Google OAuth client ID. |
 | `GOOGLE_OAUTH_CLIENT_SECRET` | For Google login | None | Google OAuth client secret. |
@@ -395,7 +395,7 @@ Configuration is loaded from environment variables through `config.py`. Never co
 | `USAGE_VIEWER_EMAILS` | For the usage dashboard | None | Comma-separated accounts that may open `/admin/usage`. Their own activity is not counted. |
 | `USAGE_TIME_ZONE` | No | `America/New_York` | Time zone for daily and weekly counts. |
 | `ADMIN_EMAILS` | For moderation access | None | Comma-separated list of authorized administrator email addresses when supported by the active configuration. |
-| `FLASK_ENV` | No | Development behavior | Set to `production` to enable production cookie behavior. |
+| `FLASK_ENV` | No | Development behavior | Set to `production` to send cookies only over HTTPS and require a `SECRET_KEY`. The `Procfile` sets it. |
 | `OAUTHLIB_INSECURE_TRANSPORT` | Local OAuth only | Disabled | Allows OAuth over local HTTP. Never enable in production. |
 
 A local development configuration can use:
@@ -731,12 +731,12 @@ The release process applies database migrations before the web process starts.
 
 Before deploying, configure at minimum:
 
-- a strong `SECRET_KEY`;
+- a strong `SECRET_KEY`, for example from `python -c "import secrets; print(secrets.token_hex(32))"`;
 - `DATABASE_URL` for PostgreSQL;
 - live provider credentials when live providers are enabled;
 - Google OAuth credentials when authentication is enabled;
 - administrative access settings;
-- `FLASK_ENV=production` or the platform’s equivalent production configuration.
+- `FLASK_ENV=production`, if the app is not started from the `Procfile`.
 
 ### Deployment verification
 

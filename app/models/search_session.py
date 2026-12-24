@@ -15,6 +15,7 @@ from app.schemas.search import (
 
 @dataclass
 class SearchSession:
+    owner_id: int
     original_query: str
     intent: SearchIntent
     location: SearchLocation | None = None

@@ -1,3 +1,5 @@
+from unittest.mock import Mock
+
 import pytest
 
 from app import create_app
@@ -127,3 +129,56 @@ def test_photo_limit_does_not_stop_collections(limited_app):
     ]
 
     assert statuses == [200, 429, 200]
+
+
+def request_chat(client, action, chat_id):
+    if action == "read":
+        return client.get(f"/api/v1/search/{chat_id}")
+
+    return client.post(
+        f"/api/v1/search/{chat_id}/continue",
+        json={"message": "Which one is cheaper?"},
+    )
+
+
+@pytest.mark.parametrize("action", ("read", "continue"))
+def test_only_the_owner_can_open_a_chat(app, action):
+    owner = sign_in(app, "owner@example.com")
+    other = sign_in(app, "other@example.com")
+    chat_id = owner.post("/api/v1/search", json=SEARCH).get_json()[
+        "search_id"
+    ]
+    before = owner.get(f"/api/v1/search/{chat_id}").get_json()
+    providers = {
+        name: app.extensions[name]
+        for name in (
+            "assistant_provider",
+            "conversation_orchestrator",
+            "places_provider",
+        )
+    }
+    unused = {name: Mock() for name in providers}
+    app.extensions.update(unused)
+
+    response = request_chat(other, action, chat_id)
+    missing = request_chat(other, action, "missing")
+
+    assert response.status_code == missing.status_code == 404
+    assert response.get_json() == missing.get_json()
+    assert all(not mock.mock_calls for mock in unused.values())
+
+    app.extensions.update(providers)
+
+    assert owner.get(f"/api/v1/search/{chat_id}").get_json() == before
+    assert request_chat(owner, action, chat_id).status_code == 200
+
+
+def test_signed_out_users_cannot_open_a_chat(app):
+    owner = sign_in(app, "owner@example.com")
+    chat_id = owner.post("/api/v1/search", json=SEARCH).get_json()[
+        "search_id"
+    ]
+    visitor = app.test_client()
+
+    for action in ("read", "continue"):
+        assert request_chat(visitor, action, chat_id).status_code == 401

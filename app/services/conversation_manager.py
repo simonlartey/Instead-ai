@@ -21,6 +21,7 @@ class ConversationManager:
 
     def start_session(
         self,
+        owner_id: int,
         original_query: str,
         intent: SearchIntent,
         places: list[dict[str, Any]],
@@ -30,6 +31,7 @@ class ConversationManager:
         assistant_response: str | None = None,
     ) -> SearchSession:
         session = SearchSession(
+            owner_id=owner_id,
             original_query=original_query,
             intent=intent,
             location=location,
@@ -56,16 +58,18 @@ class ConversationManager:
     def get_session(
         self,
         session_id: str,
+        owner_id: int,
     ) -> SearchSession | None:
-        return self.session_repository.get(session_id)
+        return self.session_repository.get(session_id, owner_id)
 
     def continue_session(
         self,
         session_id: str,
+        owner_id: int,
         user_message: str,
         assistant_response: str,
     ) -> SearchSession | None:
-        session = self.get_session(session_id)
+        session = self.get_session(session_id, owner_id)
 
         if session is None:
             return None
@@ -87,6 +91,7 @@ class ConversationManager:
     def replace_search_state(
         self,
         session_id: str,
+        owner_id: int,
         original_query: str,
         intent: SearchIntent,
         places: list[dict[str, Any]],
@@ -97,7 +102,7 @@ class ConversationManager:
     ) -> SearchSession | None:
         """Replace search results while preserving the conversation session."""
 
-        session = self.get_session(session_id)
+        session = self.get_session(session_id, owner_id)
 
         if session is None:
             return None
@@ -127,8 +132,9 @@ class ConversationManager:
     def get_conversation_history(
         self,
         session_id: str,
+        owner_id: int,
     ) -> list[dict[str, str]] | None:
-        session = self.get_session(session_id)
+        session = self.get_session(session_id, owner_id)
 
         if session is None:
             return None
@@ -144,8 +150,9 @@ class ConversationManager:
     def get_session_details(
         self,
         session_id: str,
+        owner_id: int,
     ) -> dict[str, Any] | None:
-        session = self.get_session(session_id)
+        session = self.get_session(session_id, owner_id)
 
         if session is None:
             return None

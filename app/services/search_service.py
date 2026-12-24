@@ -1,3 +1,4 @@
+import logging
 from uuid import uuid4
 
 from app.models.search_execution_result import (
@@ -14,6 +15,9 @@ from app.services.place_filter import PlaceFilter
 from app.services.place_relevance_ranker import (
     PlaceRelevanceRanker,
 )
+
+
+logger = logging.getLogger(__name__)
 
 
 class SearchService:
@@ -35,13 +39,18 @@ class SearchService:
         )
         self.place_filter = place_filter or PlaceFilter()
 
-    def search(self, search_request: SearchRequest) -> dict:
+    def search(
+        self,
+        search_request: SearchRequest,
+        owner_id: int | None = None,
+    ) -> dict:
         execution = self.execute(search_request)
 
         session = None
 
         if self.conversation_manager is not None:
             session = self.conversation_manager.start_session(
+                owner_id=owner_id,
                 original_query=search_request.query,
                 intent=execution.intent,
                 location=search_request.location,
@@ -153,8 +162,8 @@ class SearchService:
         if self.assistant_provider is not None:
             try:
                 return self.assistant_provider.parse_search_intent(query)
-            except Exception:
-                pass
+            except Exception as error:
+                self._log_failure("Reading a request", error)
 
         return SearchIntent(
             original_query=query,
@@ -174,5 +183,17 @@ class SearchService:
                 query=query,
                 places=places,
             )
-        except Exception:
+        except Exception as error:
+            self._log_failure("Writing an answer", error)
+
             return None
+
+    @staticmethod
+    def _log_failure(task: str, error: Exception) -> None:
+        """Log the kind of error only. Its message may quote the user."""
+
+        logger.warning(
+            "%s failed with %s. Search continued without it.",
+            task,
+            type(error).__name__,
+        )

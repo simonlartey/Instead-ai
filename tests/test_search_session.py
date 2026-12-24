@@ -49,6 +49,7 @@ def test_search_session_stores_search_state():
     ]
 
     session = SearchSession(
+        owner_id=1,
         original_query="Find a quiet cafe",
         intent=intent,
         location=location,
@@ -68,11 +69,13 @@ def test_search_session_stores_search_state():
 
 def test_search_session_generates_unique_ids():
     first_session = SearchSession(
+        owner_id=1,
         original_query="coffee",
         intent=create_intent(),
     )
 
     second_session = SearchSession(
+        owner_id=1,
         original_query="coffee",
         intent=create_intent(),
     )
@@ -84,6 +87,7 @@ def test_search_session_generates_unique_ids():
 
 def test_search_session_adds_conversation_messages():
     session = SearchSession(
+        owner_id=1,
         original_query="Find a quiet cafe",
         intent=create_intent(),
     )
@@ -112,11 +116,13 @@ def test_search_session_adds_conversation_messages():
 
 def test_search_sessions_do_not_share_mutable_defaults():
     first_session = SearchSession(
+        owner_id=1,
         original_query="coffee",
         intent=create_intent(),
     )
 
     second_session = SearchSession(
+        owner_id=1,
         original_query="coffee",
         intent=create_intent(),
     )

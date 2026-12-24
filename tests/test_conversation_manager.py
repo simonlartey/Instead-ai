@@ -13,6 +13,9 @@ from app.schemas.search import (
 from app.services.conversation_manager import ConversationManager
 
 
+OWNER_ID = 1
+
+
 def create_intent() -> SearchIntent:
     return SearchIntent(
         original_query="Find a quiet cafe",
@@ -51,6 +54,7 @@ def test_start_session_stores_search_state():
     ]
 
     session = manager.start_session(
+        owner_id=OWNER_ID,
         original_query="Find a quiet cafe",
         intent=create_intent(),
         location=location,
@@ -65,7 +69,7 @@ def test_start_session_stores_search_state():
     assert session.filters == filters
     assert session.places == places
     assert session.ranked_places == ranked_places
-    assert repository.get(session.session_id) is session
+    assert repository.get(session.session_id, OWNER_ID) is session
 
 
 def test_start_session_records_opening_user_message():
@@ -74,6 +78,7 @@ def test_start_session_records_opening_user_message():
     )
 
     session = manager.start_session(
+        owner_id=OWNER_ID,
         original_query="Find a quiet cafe",
         intent=create_intent(),
         places=[],
@@ -93,13 +98,14 @@ def test_get_session_returns_stored_session():
     manager = ConversationManager(repository)
 
     session = manager.start_session(
+        owner_id=OWNER_ID,
         original_query="Find a quiet cafe",
         intent=create_intent(),
         places=[],
         ranked_places=[],
     )
 
-    assert manager.get_session(session.session_id) is session
+    assert manager.get_session(session.session_id, OWNER_ID) is session
 
 
 def test_get_session_returns_none_for_unknown_id():
@@ -107,7 +113,7 @@ def test_get_session_returns_none_for_unknown_id():
         InMemorySearchSessionRepository()
     )
 
-    assert manager.get_session("missing-session") is None
+    assert manager.get_session("missing-session", OWNER_ID) is None
 
 
 def test_start_session_records_assistant_response():
@@ -116,6 +122,7 @@ def test_start_session_records_assistant_response():
     )
 
     session = manager.start_session(
+        owner_id=OWNER_ID,
         original_query="Find a quiet cafe",
         intent=create_intent(),
         places=[],
@@ -141,6 +148,7 @@ def test_get_session_details_returns_serialized_session():
     manager = ConversationManager(repository)
 
     session = manager.start_session(
+        owner_id=OWNER_ID,
         original_query="Find a quiet cafe",
         intent=create_intent(),
         places=[
@@ -159,7 +167,8 @@ def test_get_session_details_returns_serialized_session():
     )
 
     details = manager.get_session_details(
-        session.session_id
+        session.session_id,
+        OWNER_ID,
     )
 
     assert details["session_id"] == session.session_id
@@ -194,6 +203,7 @@ def test_continue_session_adds_messages():
     manager = ConversationManager(repository)
 
     session = manager.start_session(
+        owner_id=OWNER_ID,
         original_query="Find a quiet cafe",
         intent=create_intent(),
         places=[],
@@ -211,6 +221,7 @@ def test_continue_session_adds_messages():
 
     updated_session = manager.continue_session(
         session_id=session.session_id,
+        owner_id=OWNER_ID,
         user_message="Which one is cheaper?",
         assistant_response="Campus Cafe is typically cheaper.",
     )
@@ -233,6 +244,7 @@ def test_replace_search_state_updates_existing_session():
     manager = ConversationManager(repository)
 
     session = manager.start_session(
+        owner_id=OWNER_ID,
         original_query="Find a quiet cafe",
         intent=create_intent(),
         places=[
@@ -266,6 +278,7 @@ def test_replace_search_state_updates_existing_session():
 
     updated_session = manager.replace_search_state(
         session_id=session.session_id,
+        owner_id=OWNER_ID,
         original_query="Find a barber instead",
         intent=new_intent,
         places=[
@@ -314,7 +327,7 @@ def test_replace_search_state_updates_existing_session():
         "Campus Cuts is the strongest match."
     )
 
-    assert repository.get(session.session_id) is session
+    assert repository.get(session.session_id, OWNER_ID) is session
 
 
 def test_replace_search_state_preserves_filters_when_not_supplied():
@@ -326,6 +339,7 @@ def test_replace_search_state_preserves_filters_when_not_supplied():
     )
 
     session = manager.start_session(
+        owner_id=OWNER_ID,
         original_query="Find a quiet cafe",
         intent=create_intent(),
         filters=original_filters,
@@ -336,6 +350,7 @@ def test_replace_search_state_preserves_filters_when_not_supplied():
 
     manager.replace_search_state(
         session_id=session.session_id,
+        owner_id=OWNER_ID,
         original_query="Find a barber",
         intent=SearchIntent(
             original_query="Find a barber",
@@ -356,6 +371,7 @@ def test_replace_search_state_returns_none_for_missing_session():
 
     result = manager.replace_search_state(
         session_id="missing-session",
+        owner_id=OWNER_ID,
         original_query="Find a barber",
         intent=create_intent(),
         places=[],
@@ -373,6 +389,7 @@ def test_get_conversation_history_returns_serialized_messages():
     )
 
     session = manager.start_session(
+        owner_id=OWNER_ID,
         original_query="Find a quiet cafe",
         intent=create_intent(),
         places=[],
@@ -382,12 +399,14 @@ def test_get_conversation_history_returns_serialized_messages():
 
     manager.continue_session(
         session_id=session.session_id,
+        owner_id=OWNER_ID,
         user_message="Which one is cheaper?",
         assistant_response="Campus Cafe is typically cheaper.",
     )
 
     history = manager.get_conversation_history(
-        session.session_id
+        session.session_id,
+        OWNER_ID,
     )
 
     assert history == [
