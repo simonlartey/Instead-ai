@@ -31,3 +31,5 @@ RUN chmod -R a+rX . /srv/model
 
 RUN useradd --system --uid 10001 --no-create-home instead
 USER 10001
+
+CMD ["python", "-m", "app.needs.worker"]

@@ -107,6 +107,31 @@ services:
     stop_grace_period: 30s
     mem_limit: 256m
 
+  # Reads what invented sentences ask for. It needs only the database:
+  #   docker compose -f infra/compose.yaml up --build --detach --wait needs
+  needs:
+    build:
+      context: ..
+      dockerfile: infra/needs/Dockerfile
+    image: instead-needs
+    profiles: [needs]
+    environment:
+      DATABASE_URL: postgresql://instead_reader:local-only@postgres:5432/instead
+    healthcheck:
+      test: ["CMD-SHELL", "find /tmp/needs-alive -mmin -2 | grep -q ."]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    read_only: true
+    tmpfs: /tmp
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    stop_grace_period: 30s
+    mem_limit: 384m
+    # The other containers go first.
+    cpus: 0.5
+    cpu_shares: 64
+
 configs:
   create-test-database:
     # Runs once, when the volume is first created.
