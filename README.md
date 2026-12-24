@@ -655,7 +655,11 @@ A place is graded 2 if it meets every need, 1 if it meets every firm need, and 0
 
 CI runs `python -m evaluation --check`, which fails if a score is below `evaluation/baseline.json`. After an intended change, run `python -m evaluation --save-baseline`.
 
-Ten questions are held out. Use `--held-out` only to confirm a finished change, so that search is not tuned to them.
+Ten questions are held out, but they have been used before. Thirteen newer ones are sealed. Score them only to confirm a finished change, so that search is not tuned to them. The command writes each use into `evaluation/data/sealed.json`:
+
+```bash
+python -m evaluation --sealed "what was changed"
+```
 
 Limits:
 

@@ -3,11 +3,19 @@ from collections import Counter
 import pytest
 
 from evaluation.needs import grade, meets
-from evaluation.town import load_places, load_questions, load_tips
+from evaluation import town
+from evaluation.town import (
+    load_places,
+    load_questions,
+    load_sealed,
+    load_tips,
+    note_opening,
+)
 
 
 PLACES = load_places()
 QUESTIONS = load_questions()
+SEALED = load_sealed()
 
 
 def place(place_id):
@@ -25,6 +33,28 @@ def test_test_set_has_the_expected_size():
     }
 
 
+def test_sealed_questions_are_new_and_each_use_is_noted(
+    monkeypatch, tmp_path
+):
+    assert len(SEALED) >= 10
+    assert all(question.held_out for question in SEALED)
+    assert not {q.text for q in SEALED} & {q.text for q in QUESTIONS}
+    assert not {q.id for q in SEALED} & {q.id for q in QUESTIONS}
+
+    copy = tmp_path / "sealed.json"
+    copy.write_text(
+        town.SEALED.read_text("utf-8").replace(
+            town.SEALED.read_text("utf-8").split("\n")[2], '  "opened": [],'
+        ),
+        "utf-8",
+    )
+    monkeypatch.setattr(town, "SEALED", copy)
+
+    assert note_opening("new ranking", "2027-01-02") == 1
+    assert note_opening('a "second" one', "2027-01-03") == 2
+    assert load_sealed() == SEALED
+
+
 def test_tips_are_about_known_places_and_do_not_disagree():
     known = {p.id: p for p in PLACES}
 
@@ -33,7 +63,7 @@ def test_tips_are_about_known_places_and_do_not_disagree():
         assert not known[tip["place_id"]].facts & set(tip["denies"])
 
 
-@pytest.mark.parametrize("question", QUESTIONS, ids=lambda q: q.id)
+@pytest.mark.parametrize("question", QUESTIONS + SEALED, ids=lambda q: q.id)
 def test_grades_follow_from_the_needs(question):
     expected = {
         p.id: grade(

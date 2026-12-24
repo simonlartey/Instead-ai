@@ -8,6 +8,7 @@ from app.providers.places.google_provider import GooglePlacesProvider
 
 
 DATA = Path(__file__).parent / "data"
+SEALED = DATA / "sealed.json"
 DAYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
 DAY_MINUTES = 24 * 60
 
@@ -117,3 +118,23 @@ def load_places() -> list[Place]:
 
 def load_questions() -> list[Question]:
     return [Question(**question) for question in _load("questions")]
+
+
+def load_sealed() -> list[Question]:
+    data = json.loads(SEALED.read_text("utf-8"))
+
+    return [Question(**question) for question in data["questions"]]
+
+
+def note_opening(reason: str, day: str) -> int:
+    """Write down that the sealed questions are used, and how often."""
+
+    text = SEALED.read_text("utf-8")
+    opened = json.loads(text)["opened"]
+    before = f'"opened": {json.dumps(opened)}'
+    opened.append({"day": day, "reason": reason})
+    SEALED.write_text(
+        text.replace(before, f'"opened": {json.dumps(opened)}', 1), "utf-8"
+    )
+
+    return len(opened)
