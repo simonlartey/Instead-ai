@@ -13,6 +13,8 @@ from app.models import (
 from app.services.usage_service import (
     UsageService,
     clean_search_text,
+    local_today,
+    week_of,
 )
 
 
@@ -191,3 +193,52 @@ def test_expired_data_is_deleted(app, signed_in_client):
         assert db.session.scalars(
             db.select(DailyUsage.day)
         ).all() == [today]
+
+
+def test_dashboard_is_hidden_from_other_users(
+    client,
+    signed_in_client,
+):
+    assert client.get("/admin/usage").status_code == 302
+    assert signed_in_client.get("/admin/usage").status_code == 404
+
+
+def test_owner_sees_totals_and_is_not_counted(
+    app,
+    signed_in_client,
+):
+    app.config["USAGE_VIEWER_EMAILS"] = {"student@example.com"}
+    signed_in_client.post("/api/v1/search", json=SEARCH)
+
+    assert daily_counts(app) == {}
+
+    with app.app_context():
+        today = local_today()
+        other = User(email="other@example.com", display_name="Other")
+        db.session.add(other)
+        db.session.flush()
+
+        for day in (today, week_of(today) - timedelta(days=7)):
+            db.session.add(
+                DailyUsage(
+                    user_id=other.id,
+                    day=day,
+                    action=UsageAction.SEARCH,
+                    count=3,
+                )
+            )
+
+        db.session.commit()
+        report = app.extensions["usage_service"].build_report()
+
+    assert report["people"] == 1
+    assert report["came_back"] == 1
+    assert report["weeks"][0]["people"] == 1
+    assert report["weeks"][0]["returning"] == 1
+    assert report["weeks"][0]["searches"] == 3
+    assert report["weeks"][1]["returning"] == 0
+
+    page = signed_in_client.get("/admin/usage")
+
+    assert page.status_code == 200
+    assert b"other@example.com" not in page.data

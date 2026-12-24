@@ -256,6 +256,15 @@
               How your data is used
             </a>
 
+            {% if can_view_usage %}
+            <a
+              class="profile-menu-link"
+              href="{{ url_for('main.usage') }}"
+            >
+              Usage dashboard
+            </a>
+            {% endif %}
+
             <div
               class="profile-menu-divider"
               aria-hidden="true"

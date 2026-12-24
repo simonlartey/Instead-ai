@@ -1,11 +1,12 @@
 import re
+from collections import Counter, defaultdict
 from datetime import date, datetime, timedelta
 from threading import Lock
 from typing import Any
 from zoneinfo import ZoneInfo
 
 from flask import current_app, g
-from sqlalchemy import delete
+from sqlalchemy import delete, func, select
 from sqlalchemy.dialects import postgresql, sqlite
 from sqlalchemy.exc import SQLAlchemyError
 
@@ -22,6 +23,7 @@ from app.models.user import User
 SEARCH_TEXT_RETENTION = timedelta(days=30)
 COUNT_RETENTION = timedelta(days=365)
 MAX_TEXT_LENGTH = 200
+REPORT_WEEKS = 8
 
 PLACE_ACTIONS = frozenset(
     {
@@ -206,6 +208,100 @@ class UsageService:
             )
         )
         db.session.commit()
+
+    def build_report(self) -> dict[str, Any]:
+        """Summarize usage without showing who did what."""
+
+        this_week = week_of(local_today())
+        weeks = [
+            this_week - timedelta(weeks=offset)
+            for offset in range(REPORT_WEEKS)
+        ]
+        rows = db.session.scalars(
+            select(DailyUsage).where(DailyUsage.day >= weeks[-1])
+        ).all()
+        first_used = dict(
+            db.session.execute(
+                select(
+                    DailyUsage.user_id,
+                    func.min(DailyUsage.day),
+                ).group_by(DailyUsage.user_id)
+            ).all()
+        )
+
+        days_used: dict[int, set[date]] = defaultdict(set)
+        people: dict[date, set[int]] = defaultdict(set)
+        totals: dict[date, Counter] = defaultdict(Counter)
+
+        for row in rows:
+            week = week_of(row.day)
+            days_used[row.user_id].add(row.day)
+            people[week].add(row.user_id)
+            totals[week][row.action] += row.count
+
+        return {
+            "account_count": db.session.scalar(
+                select(func.count()).select_from(User)
+            ),
+            "people": len(days_used),
+            "came_back": sum(
+                len(days) > 1 for days in days_used.values()
+            ),
+            "weeks": [
+                {
+                    "start": week,
+                    "people": len(people[week]),
+                    "returning": sum(
+                        first_used[user_id] < week
+                        for user_id in people[week]
+                    ),
+                    "searches": totals[week][UsageAction.SEARCH],
+                    "without_match": totals[week][
+                        UsageAction.SEARCH_WITHOUT_MATCH
+                    ],
+                    "follow_ups": totals[week][
+                        UsageAction.FOLLOW_UP
+                    ],
+                    "place_actions": sum(
+                        totals[week][action]
+                        for action in PLACE_ACTIONS
+                    ),
+                }
+                for week in weeks
+            ],
+            "places": self._top_places(weeks[-1]),
+            "samples": db.session.execute(
+                select(
+                    func.lower(SearchSample.text).label("text"),
+                    func.count().label("times"),
+                )
+                .group_by(func.lower(SearchSample.text))
+                .order_by(
+                    func.count().desc(),
+                    func.lower(SearchSample.text),
+                )
+                .limit(100)
+            ).all(),
+        }
+
+    @staticmethod
+    def _top_places(since: date) -> list[dict[str, Any]]:
+        places: dict[str, Counter] = defaultdict(Counter)
+
+        for row in db.session.scalars(
+            select(WeeklyPlaceUsage).where(
+                WeeklyPlaceUsage.week >= since
+            )
+        ):
+            places[row.place_id][row.action.value] += row.count
+
+        return [
+            {"place_id": place_id, "actions": actions}
+            for place_id, actions in sorted(
+                places.items(),
+                key=lambda item: (-item[1].total(), item[0]),
+            )[:20]
+        ]
 
 
 def _add_one(model, **key: Any) -> None:
