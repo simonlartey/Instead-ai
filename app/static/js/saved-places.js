@@ -138,13 +138,16 @@ const groupSavedPlacesByCity = (entries) => {
   );
 };
 
-const isSavedCityOpen = ({ city, miles }, index) => {
-  if (
+const hasSavedPlacesFilter = () =>
+  Boolean(
     savedPlacesView.search.trim() ||
-    savedPlacesView.city ||
-    savedPlacesView.category ||
-    savedPlacesView.openNow
-  ) {
+      savedPlacesView.city ||
+      savedPlacesView.category ||
+      savedPlacesView.openNow
+  );
+
+const isSavedCityOpen = ({ city, miles }, index) => {
+  if (hasSavedPlacesFilter()) {
     return true;
   }
 
@@ -613,7 +616,10 @@ const drawSavedPlaces = () => {
   list.hidden = entries.length === 0;
   document.querySelector(
     "[data-saved-places-tools]"
-  ).hidden = entries.length < 2;
+  ).hidden =
+    entries.length === 0 ||
+    // A filter that is on must stay in reach.
+    (entries.length === 1 && !hasSavedPlacesFilter());
   document.querySelector(
     "[data-saved-places-no-match]"
   ).hidden =
