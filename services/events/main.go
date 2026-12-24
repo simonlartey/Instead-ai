@@ -1,5 +1,6 @@
-// The events service relays saved events.
+// The events service receives measurements and relays saved events.
 //
+//	events serve    answers POST /internal/events
 //	events relay    sends the IDs of saved events to Redis
 //	events resend   makes events that were sent in a time range wait again
 //	events check    asks the health check of a running command
@@ -34,6 +35,7 @@ func main() {
 	}
 
 	commands := map[string]func(context.Context, *slog.Logger) error{
+		"serve":  runServe,
 		"relay":  runRelay,
 		"resend": runResend,
 		"check":  runCheck,
@@ -41,7 +43,7 @@ func main() {
 
 	command, found := commands[name]
 	if !found {
-		fmt.Fprintln(os.Stderr, "Use one of: relay, resend, check.")
+		fmt.Fprintln(os.Stderr, "Use one of: serve, relay, resend, check.")
 		os.Exit(2)
 	}
 
