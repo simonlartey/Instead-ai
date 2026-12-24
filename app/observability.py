@@ -56,7 +56,7 @@ class JsonHandler(logging.StreamHandler):
 
 
 def set_up_observability(app: Flask) -> None:
-    _set_up_logging()
+    set_up_logging()
 
     app.before_request(_start_request)
     app.after_request(_finish_request)
@@ -67,7 +67,7 @@ def set_up_observability(app: Flask) -> None:
     )
 
 
-def _set_up_logging() -> None:
+def set_up_logging() -> None:
     root = logging.getLogger()
 
     if not any(isinstance(handler, JsonHandler) for handler in root.handlers):

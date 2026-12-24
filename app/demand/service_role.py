@@ -1,13 +1,13 @@
-"""The database role of the Go events service."""
+"""The database roles of the Go events service and the worker."""
 
 from psycopg2 import sql
 
 from app.extensions import db
 
 
-# Only what its SQL needs. It can't read who a person is, delete or
-# change an event, or change a table.
-GRANTS = (
+# Only what their SQL needs. Neither can read who a person is, change
+# an event, or change a table.
+EVENTS_SERVICE_GRANTS = (
     "SELECT (id, is_synthetic) ON communities",
     "SELECT ON demand_person_codes",
     "INSERT, SELECT (id, schema_version, received_at) ON demand_events",
@@ -15,9 +15,22 @@ GRANTS = (
     "UPDATE (attempts, next_attempt_at, leased_until, sent_at) "
     "ON event_outbox",
 )
+WORKER_GRANTS = (
+    "SELECT (id, is_synthetic, time_zone, minimum_group_size, "
+    "counted_from), UPDATE (counted_from) ON communities",
+    # It deletes events that are 30 days old.
+    "SELECT, DELETE ON demand_events",
+    "SELECT, UPDATE (attempts, next_attempt_at, leased_until, sent_at) "
+    "ON event_outbox",
+    "SELECT, INSERT ON processing_receipts",
+    "SELECT, INSERT, UPDATE, DELETE ON failed_events",
+    "SELECT, INSERT, UPDATE, DELETE ON demand_aggregates",
+)
 
 
-def set_up_service_role(name: str, password: str) -> None:
+def set_up_service_role(
+    name: str, password: str, grants: tuple[str, ...]
+) -> None:
     """Create the role, or bring its password and rights up to date."""
 
     role = sql.Identifier(name)
@@ -50,7 +63,7 @@ def set_up_service_role(name: str, password: str) -> None:
                 ).format(role)
             )
 
-            for grant in GRANTS:
+            for grant in grants:
                 cursor.execute(
                     sql.SQL("GRANT " + grant + " TO {}").format(role)
                 )

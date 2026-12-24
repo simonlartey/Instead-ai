@@ -1,9 +1,16 @@
+from datetime import timedelta
+
 import pytest
 from sqlalchemy import create_engine, make_url, text
 from sqlalchemy.exc import ProgrammingError
 
+from app import create_app
+from app.demand.handling import give_up, handle_event, send_again
+from app.demand.totals import close_old_days
 from app.extensions import db
-from tests.conftest import TEST_DATABASE_URL
+from tests.conftest import TEST_DATABASE_URL, TestConfig
+from tests.demand_helpers import add_demand
+from tests.test_demand_api import add_community
 
 
 # Not the usual name, because roles belong to the whole server.
@@ -51,6 +58,50 @@ def test_the_service_gets_only_the_rights_it_needs(app, remove_role):
             connection.rollback()
 
     engine.dispose()
+
+
+def test_the_worker_can_do_its_work_and_nothing_else(app, remove_role):
+    result = app.test_cli_runner().invoke(
+        args=["demand", "set-up-role", "--name", NAME],
+        env={"WORKER_DATABASE_PASSWORD": "secret"},
+    )
+    assert result.exit_code == 0, result.output
+
+    with app.app_context():
+        area = add_community()
+        ids = add_demand(area, 1, 2)
+        [unknown] = add_demand(area, 3, schema_version=2)
+
+    class WorkerConfig(TestConfig):
+        SQLALCHEMY_DATABASE_URI = make_url(TEST_DATABASE_URL).set(
+            username=NAME, password="secret"
+        ).render_as_string(hide_password=False)
+
+    worker = create_app(WorkerConfig)
+
+    with worker.app_context():
+        assert {handle_event(item, "test") for item in ids} == {"handled"}
+        give_up(unknown, "test")
+        assert send_again(timedelta(0)) == 0
+        close_old_days()
+
+        for statement in (
+            "SELECT email FROM users",
+            "SELECT * FROM consumer_requests",
+            "SELECT * FROM consent_records",
+            "SELECT * FROM demand_person_codes",
+            "SELECT latitude FROM communities",
+            "UPDATE demand_events SET category = 'other'",
+            "DELETE FROM processing_receipts",
+            "DELETE FROM event_outbox",
+            "DROP TABLE demand_aggregates",
+        ):
+            with pytest.raises(ProgrammingError, match="denied|must be owner"):
+                db.session.execute(text(statement))
+            db.session.rollback()
+
+        db.session.remove()
+        db.engine.dispose()
 
 
 def test_an_owner_does_not_become_a_service_role(app):

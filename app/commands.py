@@ -7,7 +7,11 @@ from flask.cli import AppGroup, with_appcontext
 from sqlalchemy.exc import IntegrityError
 
 from app.demand.handling import replay_failed
-from app.demand.service_role import set_up_service_role
+from app.demand.service_role import (
+    EVENTS_SERVICE_GRANTS,
+    WORKER_GRANTS,
+    set_up_service_role,
+)
 from app.demand.totals import find_wrong_totals, recount
 from app.extensions import db
 from app.models import Community
@@ -141,12 +145,16 @@ events_commands = AppGroup("events", help="Set up the events service.")
 def set_up_role(name: str, password: str) -> None:
     """Give the Go service its own database role. Safe to repeat."""
 
+    _set_up_role(name, password, EVENTS_SERVICE_GRANTS)
+
+
+def _set_up_role(name: str, password: str, grants: tuple[str, ...]) -> None:
     if not password.strip():
         raise click.ClickException("The password is empty.")
 
     try:
         check_database(current_app._get_current_object())
-        set_up_service_role(name, password)
+        set_up_service_role(name, password, grants)
     except (StartupError, ValueError) as error:
         raise click.ClickException(str(error)) from error
 
@@ -154,6 +162,21 @@ def set_up_role(name: str, password: str) -> None:
 
 
 demand_commands = AppGroup("demand", help="Look after the totals.")
+
+
+@demand_commands.command("set-up-role")
+@click.option("--name", default="instead_worker", show_default=True)
+@click.option(
+    "--password",
+    envvar="WORKER_DATABASE_PASSWORD",
+    prompt=True,
+    hide_input=True,
+    help="Read from WORKER_DATABASE_PASSWORD if it is set.",
+)
+def set_up_worker_role(name: str, password: str) -> None:
+    """Give the worker its own database role. Safe to repeat."""
+
+    _set_up_role(name, password, WORKER_GRANTS)
 
 
 @demand_commands.command("check")
