@@ -13,19 +13,20 @@ from app.demand.events import (
 from app.demand.models import (
     Community,
     ConsumerRequest,
-    DemandEvent,
     EventType,
     Outcome,
     RequestStatus,
 )
+from app.demand.totals import close_old_days
 from app.extensions import db
 from app.models.user import User
 
 
 MAX_OPEN_REQUESTS = 20
 
-# A request ends when its event is deleted, so both say the same.
-EVENT_RETENTION = timedelta(days=30)
+# The event of a request is deleted with its whole day, so up to a day
+# earlier than this.
+REQUEST_LIFETIME = timedelta(days=30)
 REQUEST_RETENTION = timedelta(days=180)
 
 
@@ -213,15 +214,11 @@ def save_feedback(
 
 
 def delete_expired_demand() -> None:
-    """Delete old events and requests."""
+    """Delete old events, totals and requests."""
 
+    close_old_days()
     now = datetime.now(timezone.utc)
     _end_old_requests()
-    db.session.execute(
-        delete(DemandEvent).where(
-            DemandEvent.occurred_at <= now - EVENT_RETENTION
-        )
-    )
     db.session.execute(
         delete(ConsumerRequest).where(
             ConsumerRequest.created_at <= now - REQUEST_RETENTION
@@ -234,7 +231,7 @@ def _end_old_requests(user_id: int | None = None) -> None:
     ended = update(ConsumerRequest).where(
         ConsumerRequest.status == RequestStatus.OPEN,
         ConsumerRequest.created_at
-        <= datetime.now(timezone.utc) - EVENT_RETENTION,
+        <= datetime.now(timezone.utc) - REQUEST_LIFETIME,
     )
 
     if user_id is not None:

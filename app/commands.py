@@ -6,7 +6,9 @@ from flask import current_app
 from flask.cli import AppGroup, with_appcontext
 from sqlalchemy.exc import IntegrityError
 
+from app.demand.handling import replay_failed
 from app.demand.service_role import set_up_service_role
+from app.demand.totals import find_wrong_totals, recount
 from app.extensions import db
 from app.models import Community
 from app.services.demo_service import (
@@ -149,6 +151,38 @@ def set_up_role(name: str, password: str) -> None:
         raise click.ClickException(str(error)) from error
 
     click.echo(f"The role {name} is ready.")
+
+
+demand_commands = AppGroup("demand", help="Look after the totals.")
+
+
+@demand_commands.command("check")
+@click.option("--fix", is_flag=True, help="Count the wrong ones again.")
+def check_totals(fix: bool) -> None:
+    """Compare the totals with a direct count of the events."""
+
+    expected, wrong = find_wrong_totals()
+
+    if wrong and fix:
+        recount(wrong)
+        db.session.commit()
+        click.echo(f"Counted again: {len(wrong)}.")
+        expected, wrong = find_wrong_totals()
+
+    if wrong:
+        raise click.ClickException(
+            f"{len(wrong)} totals differ from the events. If events are "
+            "still waiting, try again later."
+        )
+
+    click.echo(f"All {expected} totals equal a direct count of the events.")
+
+
+@demand_commands.command("replay")
+def replay() -> None:
+    """Send every event on the failed list again."""
+
+    click.echo(f"Events that will be tried again: {replay_failed()}.")
 
 
 @click.command("import-sqlite")
