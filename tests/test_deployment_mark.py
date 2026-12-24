@@ -24,6 +24,7 @@ def run(command, address, environment="demo"):
             "APP_ENV": environment,
             "FLASK_ENV": "",
             "SECRET_KEY": "a-long-random-value",
+            "DEMAND_CODE_KEY": "another-long-random-value",
             "DATABASE_URL": address,
             "PLACES_PROVIDER": "mock",
             "ASSISTANT_PROVIDER": "fake",

@@ -1,0 +1,93 @@
+<section
+  id="my-requests"
+  class="requests-view"
+  data-dashboard-view="requests"
+  aria-labelledby="requests-title"
+  hidden
+>
+  <div class="saved-places-content">
+    <header class="saved-places-heading">
+      <div>
+        <span class="saved-places-eyebrow">Missing near you</span>
+        <h1 id="requests-title">My Requests</h1>
+        <p>
+          Couldn’t find what you need? Say what is missing. Only you can
+          see your requests.
+        </p>
+      </div>
+    </header>
+
+    <p class="requests-notice" data-requests-area role="status"></p>
+
+    <form class="requests-form" data-request-form hidden>
+      <label class="requests-field">
+        <span>What do you need?</span>
+        <select name="category" required>
+          <option value="">Choose one</option>
+          {% for value, label in demand_choices.categories.items() %}
+          <option value="{{ value }}">{{ label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+
+      <label class="requests-field">
+        <span>Most you would pay</span>
+        <select name="budget_cents">
+          <option value="">No preference</option>
+          {% for value, label in demand_choices.budgets.items() %}
+          <option value="{{ value }}">{{ label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+
+      <label class="requests-field">
+        <span>When?</span>
+        <select name="time_window">
+          <option value="">Any time</option>
+          {% for value, label in demand_choices.time_windows.items() %}
+          <option value="{{ value }}">{{ label }}</option>
+          {% endfor %}
+        </select>
+      </label>
+
+      <fieldset class="requests-needs">
+        <legend>What matters to you? (optional)</legend>
+        {% for value, label in demand_choices.needs.items() %}
+        <label>
+          <input type="checkbox" name="needs" value="{{ value }}" />
+          <span>{{ label }}</span>
+        </label>
+        {% endfor %}
+      </fieldset>
+
+      <label class="requests-sharing">
+        <input
+          type="checkbox"
+          data-demand-sharing
+          {% if shares_demand %}checked{% endif %}
+        />
+        <span>
+          Count my requests in local demand
+          <small>
+            Adds your new requests, and your answers to “Did you find what
+            you need?”, to totals for your area. We never show a total for
+            fewer than <span data-minimum-group>11</span> people. Turn
+            this off at any time to delete what you added.
+            <a href="{{ url_for('main.privacy') }}#requests">Learn more</a>
+          </small>
+        </span>
+      </label>
+
+      <button type="submit" class="saved-places-explore-button">
+        Save request
+      </button>
+    </form>
+
+    <p class="requests-message" data-requests-message role="status"></p>
+
+    <h2 class="requests-list-title" data-requests-list-title hidden>
+      Your requests
+    </h2>
+    <ul class="requests-list" data-requests-list></ul>
+  </div>
+</section>

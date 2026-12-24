@@ -14,6 +14,7 @@ def build(environment, turned_on=True, marked=False):
         ENVIRONMENT = environment
         DEMO_SIGN_IN = turned_on
         SECRET_KEY = "a-long-random-value"
+        DEMAND_CODE_KEY = "another-long-random-value"
 
     app = create_app(DemoConfig)
 

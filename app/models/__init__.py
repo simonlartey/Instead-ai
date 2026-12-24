@@ -1,3 +1,10 @@
+from app.demand.models import (
+    Community,
+    ConsentRecord,
+    ConsumerRequest,
+    DemandEvent,
+    OutboxEntry,
+)
 from app.models.deployment_mark import DeploymentMark
 from app.models.place_tip import PlaceTip, TipStatus
 from app.models.saved_list import SavedList, SavedListPlace
@@ -17,11 +24,16 @@ from app.models.usage import (
 from app.models.user import User
 
 __all__ = [
+    "Community",
+    "ConsentRecord",
+    "ConsumerRequest",
     "DailyUsage",
     "DealCategory",
     "DealSource",
     "DealStatus",
+    "DemandEvent",
     "DeploymentMark",
+    "OutboxEntry",
     "PlaceTip",
     "SavedList",
     "SavedListPlace",

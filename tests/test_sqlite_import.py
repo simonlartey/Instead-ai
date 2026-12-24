@@ -89,6 +89,7 @@ def build(environment):
     class ImportConfig(TestConfig):
         ENVIRONMENT = environment
         SECRET_KEY = "a-long-random-value"
+        DEMAND_CODE_KEY = "another-long-random-value"
 
     return create_app(ImportConfig)
 

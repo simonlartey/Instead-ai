@@ -1,12 +1,12 @@
 """Checks that stop the app from starting with unsafe settings."""
 
 from flask import Flask, current_app
-from sqlalchemy import inspect, select
+from sqlalchemy import exists, inspect, select
 from sqlalchemy.exc import OperationalError, SQLAlchemyError
 
 from app.extensions import db
-from app.models import DeploymentMark
-from config import DEVELOPMENT_SECRET_KEY
+from app.models import Community, DeploymentMark
+from config import DEVELOPMENT_DEMAND_CODE_KEY, DEVELOPMENT_SECRET_KEY
 
 
 START_DATABASE = (
@@ -40,7 +40,7 @@ def check_settings(config) -> None:
     _require_known_environment(config)
     _require_postgresql(config)
     _require_redis_address(config)
-    _require_secret_key(config)
+    _require_secret_keys(config)
     _require_no_outside_calls_in_demo(config)
 
 
@@ -86,25 +86,33 @@ def _require_redis_address(config) -> None:
         raise StartupError("REDIS_URL must start with redis:// or rediss://.")
 
 
-def _require_secret_key(config) -> None:
-    """Stop a public start with a key that others could know."""
+def _require_secret_keys(config) -> None:
+    """Stop a public start with keys that others could know."""
 
     environment = config.get("ENVIRONMENT")
 
     if environment not in ("demo", "production"):
         return
 
-    key = (config.get("SECRET_KEY") or "").strip()
+    keys = {
+        name: (config.get(name) or "").strip()
+        for name in ("SECRET_KEY", "DEMAND_CODE_KEY")
+    }
 
-    # The example files use values that start with "replace-with-".
-    if (
-        not key
-        or key == DEVELOPMENT_SECRET_KEY
-        or key.startswith("replace-with-")
-    ):
+    for name, key in keys.items():
+        # The example files use values that start with "replace-with-".
+        if (
+            not key
+            or key in (DEVELOPMENT_SECRET_KEY, DEVELOPMENT_DEMAND_CODE_KEY)
+            or key.startswith("replace-with-")
+        ):
+            raise StartupError(
+                f"Set {name} to a long random value in {environment}."
+            )
+
+    if keys["SECRET_KEY"] == keys["DEMAND_CODE_KEY"]:
         raise StartupError(
-            "Set SECRET_KEY to a long random value in "
-            f"{environment}."
+            "SECRET_KEY and DEMAND_CODE_KEY must be different."
         )
 
 
@@ -144,6 +152,15 @@ def check_database(app: Flask) -> None:
             is_marked = inspect(connection).has_table(
                 DeploymentMark.__tablename__
             ) and bool(connection.scalar(select(DeploymentMark.mark)))
+            has_live_community = (
+                is_marked
+                and inspect(connection).has_table(Community.__tablename__)
+                and connection.scalar(
+                    select(
+                        exists().where(Community.is_synthetic.is_(False))
+                    )
+                )
+            )
     except OperationalError as error:
         raise StartupError(
             "The database can't be reached. Start a local one with:\n"
@@ -162,6 +179,9 @@ def check_database(app: Flask) -> None:
         raise StartupError(
             "This database belongs to the demo. Use another one."
         )
+
+    if has_live_community:
+        raise StartupError("A demo can't hold a live community.")
 
     app.extensions["database_is_checked"] = True
 

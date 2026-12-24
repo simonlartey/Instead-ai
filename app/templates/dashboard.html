@@ -24,6 +24,11 @@
     rel="stylesheet"
     href="{{ url_for('static', filename='css/dashboard.css') }}"
   />
+
+  <link
+    rel="stylesheet"
+    href="{{ url_for('static', filename='css/requests.css') }}"
+  />
 </head>
 
 <body>
@@ -151,6 +156,20 @@
         </a>
 
         <a
+          href="#my-requests"
+          class="sidebar-link nav-link"
+          aria-label="My Requests"
+          data-dashboard-navigation="requests"
+        >
+          <span
+            aria-hidden="true"
+            data-lucide="megaphone"
+          ></span>
+
+            <span class="sidebar-link-label">My Requests</span>
+        </a>
+
+        <a
           href="#"
           class="sidebar-link nav-link"
           aria-label="History"
@@ -232,6 +251,21 @@
                 <small>
                   Helps improve results. Kept for up to 30 days and not
                   linked to your account.
+                </small>
+              </span>
+            </label>
+
+            <label class="profile-menu-sharing">
+              <input
+                type="checkbox"
+                data-demand-sharing
+                {% if shares_demand %}checked{% endif %}
+              />
+              <span>
+                Count my requests in local demand
+                <small>
+                  Adds them to totals for your area. Turn this off to
+                  delete what you added.
                 </small>
               </span>
             </label>
@@ -575,8 +609,23 @@
             class="recommendation-list"
             aria-label="Recommended businesses"
           ></section>
+
+          <section
+            class="search-feedback"
+            aria-label="Search feedback"
+            data-search-feedback
+            hidden
+          >
+            <p role="status"></p>
+            <button type="button" data-search-found="true">Yes</button>
+            <button type="button" data-search-found="false">
+              No, ask for it
+            </button>
+          </section>
         </div>
       </section>
+
+      {% include "demand_requests.html" %}
 
       <section
         class="saved-places-view"
@@ -1874,6 +1923,11 @@
   <script
     defer
     src="{{ url_for('static', filename='js/saved-places.js') }}"
+  ></script>
+
+  <script
+    defer
+    src="{{ url_for('static', filename='js/requests.js') }}"
   ></script>
 
   <script

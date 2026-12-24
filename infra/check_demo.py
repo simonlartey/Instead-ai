@@ -65,5 +65,23 @@ try:
         "a search finds invented places",
         bool(names) and all(name.startswith("Sample ") for name in names),
     )
+
+    _, body = load("/api/v1/communities")
+    areas = json.loads(body)["communities"]
+    check(
+        "requests are possible only in invented areas",
+        bool(areas) and all(area["is_synthetic"] for area in areas),
+    )
+
+    _, body = load(
+        "/api/v1/needs",
+        json.dumps(
+            {"community_id": areas[0]["id"], "category": "meals"}
+        ).encode(),
+    )
+    check(
+        "a request can be saved",
+        json.loads(body)["request"]["status"] == "open",
+    )
 except (urllib.error.URLError, OSError) as error:
     check(f"the demo answers ({error})", False)

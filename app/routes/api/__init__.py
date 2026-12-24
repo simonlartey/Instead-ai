@@ -2,6 +2,7 @@ from app.routes.api.deal_moderation import (
     deal_moderation_api_bp,
 )
 from app.routes.api.deals import deals_api_bp
+from app.routes.api.demand import demand_api_bp
 from app.routes.api.saved_lists import saved_lists_api_bp
 from app.routes.api.saved_places import saved_places_api_bp
 from app.routes.api.search import search_api_bp
@@ -14,6 +15,7 @@ from app.routes.api.usage import usage_api_bp
 __all__ = [
     "deal_moderation_api_bp",
     "deals_api_bp",
+    "demand_api_bp",
     "saved_lists_api_bp",
     "saved_places_api_bp",
     "search_api_bp",

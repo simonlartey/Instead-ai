@@ -752,6 +752,12 @@ const setSelectedLocation = ({
     drawSavedPlaces();
   }
 
+  if (activeDashboardView === "requests") {
+    void renderRequestsView();
+  }
+
+  void showSearchFeedback(null);
+
   if (dashboardMap) {
     dashboardMap.setCenter({
       lat: latitude,
@@ -3877,6 +3883,7 @@ const setDashboardView = (viewName) => {
     "saved",
     "categories",
     "deals",
+    "requests",
   ]);
 
   activeDashboardView = supportedViews.has(viewName)
@@ -3935,6 +3942,10 @@ const setDashboardView = (viewName) => {
 
   if (activeDashboardView === "deals") {
     void loadStudentDeals();
+  }
+
+  if (activeDashboardView === "requests") {
+    void renderRequestsView();
   }
 
   hydrateDashboardIcons();
@@ -6266,6 +6277,7 @@ const initializeDashboardSearch = () => {
       status.textContent =
         "Continuing the current conversation.";
     } else {
+      void showSearchFeedback(null);
       currentSearchQuery = query;
       lastAppliedFilterSignature =
         buildFilterSignature(
@@ -6464,6 +6476,10 @@ const initializeDashboardSearch = () => {
 
       if (requestId !== latestSearchRequestId) {
         return;
+      }
+
+      if (!searchFailed) {
+        void showSearchFeedback(activeSearchSessionId);
       }
 
       if (!isFollowUp) {
@@ -6766,6 +6782,7 @@ const initializeNewChat = () => {
     latestSearchRequestId += 1;
 
     clearSearchResults();
+    void showSearchFeedback(null);
     conversation.replaceChildren();
 
     initializeConversation();
@@ -6852,6 +6869,7 @@ const initializeDashboard = () => {
   initializeSavedPlaces();
   initializeUsageCounts();
   initializeSearchTextSharing();
+  initializeRequests();
   initializePlaceTipForm();
   initializeDashboardNavigation();
   initializeDiscoveryHub();

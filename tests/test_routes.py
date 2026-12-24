@@ -2,6 +2,14 @@ from pathlib import Path
 
 import pytest
 
+from app.demand.choices import (
+    CATEGORY_LABELS,
+    NEED_LABELS,
+    TIME_WINDOW_LABELS,
+    Category,
+    Need,
+    TimeWindow,
+)
 from app.extensions import db
 from app.models import User
 
@@ -889,6 +897,56 @@ def test_dashboard_starts_at_waterville_coordinates(client):
     assert 'label: "Waterville, ME"' in default_location
     assert "latitude: 44.552," in default_location
     assert "longitude: -69.6317," in default_location
+
+
+def test_dashboard_has_a_page_for_requests(client, app):
+    authenticate_client(client, app)
+
+    page = client.get("/dashboard").get_data(as_text=True)
+
+    assert 'data-dashboard-navigation="requests"' in page
+    assert 'data-dashboard-view="requests"' in page
+    assert "js/requests.js" in page
+    assert '<option value="meals">Food and meals</option>' in page
+    assert '<option value="2000">Up to $20</option>' in page
+    # The form has only fixed choices.
+    form = page.split("data-request-form")[1].split("</form>")[0]
+    assert "<textarea" not in form
+    assert 'type="text"' not in form
+
+
+def test_demand_sharing_switches_show_the_saved_choice(client, app):
+    authenticate_client(client, app)
+
+    def switches():
+        page = client.get("/dashboard").get_data(as_text=True)
+
+        return [
+            part.split("/>")[0].strip()
+            for part in page.split("data-demand-sharing")[1:]
+        ]
+
+    assert switches() == ["", ""]
+
+    client.put("/api/v1/me/consents", json={"demand_sharing": True})
+
+    assert switches() == ["checked", "checked"]
+
+
+def test_privacy_page_explains_requests(client):
+    page = client.get("/privacy").get_data(as_text=True)
+
+    assert 'id="requests"' in page
+    assert "Count my requests in" in page
+
+
+def test_every_choice_has_a_label():
+    for choices, labels in (
+        (Category, CATEGORY_LABELS),
+        (TimeWindow, TIME_WINDOW_LABELS),
+        (Need, NEED_LABELS),
+    ):
+        assert set(choices) == set(labels)
 
 
 def test_the_logo_is_the_gold_diamond(client):

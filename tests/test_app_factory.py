@@ -152,6 +152,7 @@ def start_app(**environment):
         env={
             **os.environ,
             "DATABASE_URL": TEST_DATABASE_URL,
+            "DEMAND_CODE_KEY": "another-long-random-value",
             "APP_ENV": "",
             "FLASK_ENV": "",
             "PLACES_PROVIDER": "mock",
@@ -179,6 +180,25 @@ def test_production_does_not_start_with_an_unsafe_secret_key(key):
         SECRET_KEY = key
 
     with pytest.raises(RuntimeError, match="SECRET_KEY"):
+        create_app(ProductionConfig)
+
+
+@pytest.mark.parametrize(
+    ("key", "message"),
+    (
+        (None, "Set DEMAND_CODE_KEY"),
+        ("dev-only-demand-code-key", "Set DEMAND_CODE_KEY"),
+        ("replace-with-another-secret", "Set DEMAND_CODE_KEY"),
+        ("a-long-random-value", "must be different"),
+    ),
+)
+def test_production_needs_its_own_demand_code_key(key, message):
+    class ProductionConfig(MockProviderConfig):
+        ENVIRONMENT = "production"
+        SECRET_KEY = "a-long-random-value"
+        DEMAND_CODE_KEY = key
+
+    with pytest.raises(RuntimeError, match=message):
         create_app(ProductionConfig)
 
 
