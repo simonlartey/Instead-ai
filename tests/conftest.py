@@ -1,3 +1,5 @@
+import os
+
 import pytest
 
 from app import create_app
@@ -7,7 +9,10 @@ from app.extensions import db
 class TestConfig:
     TESTING = True
     SECRET_KEY = "test-secret-key"
-    SQLALCHEMY_DATABASE_URI = "sqlite:///:memory:"
+    SQLALCHEMY_DATABASE_URI = os.environ.get(
+        "TEST_DATABASE_URL",
+        "sqlite:///:memory:",
+    )
     SQLALCHEMY_TRACK_MODIFICATIONS = False
 
 
