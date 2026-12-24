@@ -647,8 +647,10 @@ The included `Procfile` is compatible with Heroku-style deployments:
 
 ```procfile
 release: flask --app run.py db upgrade
-web: gunicorn run:app
+web: gunicorn run:app --workers 1 --threads 8 --timeout 60
 ```
+
+Run one worker process. Search sessions are held in process memory, so a second worker would not see them.
 
 The release process applies database migrations before the web process starts.
 
