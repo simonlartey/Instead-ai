@@ -16,6 +16,7 @@ from app.models.search_intent import SearchIntent
 from app.providers.assistant.conversation_decision_provider import (
     ConversationDecisionProvider,
 )
+from app.providers.assistant.json_reply import load_json_reply
 
 
 class OpenAIConversationDecisionProvider(
@@ -103,7 +104,7 @@ class OpenAIConversationDecisionProvider(
             response
         )
 
-        payload = json.loads(output_text)
+        payload = load_json_reply(output_text)
 
         if not isinstance(payload, dict):
             raise ValueError(

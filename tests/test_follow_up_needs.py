@@ -126,7 +126,7 @@ class Assistant(FakeAssistantProvider):
 
 
 class Places:
-    def search(self, query, latitude=None, longitude=None):
+    def search(self, query, **kwargs):
         return [
             {
                 "id": f"{level}-{distance}-{is_open}",

@@ -24,6 +24,7 @@ class DiscoveryTestPlacesProvider(PlacesProvider):
         query: str,
         latitude: float | None = None,
         longitude: float | None = None,
+        radius_meters: int | None = None,
     ) -> list[dict[str, Any]]:
         return [
             {

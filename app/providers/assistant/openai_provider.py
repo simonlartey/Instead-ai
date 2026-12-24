@@ -6,6 +6,7 @@ from openai import OpenAI
 from app.models.search_intent import SearchIntent
 from app.models.soft_needs import SOFT_NEEDS
 from app.providers.assistant.base import AssistantProvider
+from app.providers.assistant.json_reply import load_json_reply
 from app.schemas.search_intent import (
     PRICE_LEVELS,
     build_search_intent,
@@ -87,7 +88,7 @@ class OpenAIAssistantProvider(AssistantProvider):
         )
 
         output_text = self._extract_output_text(response)
-        payload = json.loads(output_text)
+        payload = load_json_reply(output_text)
 
         return build_search_intent(query, payload)
 

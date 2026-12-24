@@ -95,7 +95,7 @@ def test_orchestrator_returns_provider_decision(
         message="Show me something else",
     )
 
-    assert result is decision
+    assert result == decision
 
 
 def test_orchestrator_passes_session_context_to_provider():
