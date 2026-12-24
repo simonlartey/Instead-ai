@@ -1,6 +1,7 @@
 from typing import Any
 
 from app.providers.places.base import PlacesProvider
+from app.providers.places.errors import PlacesProviderError
 from app.schemas.discovery import DiscoveryRequest
 from app.schemas.search import SearchLocation
 from app.services.discovery_service import (
@@ -9,6 +10,9 @@ from app.services.discovery_service import (
 
 
 class DiscoveryTestPlacesProvider(PlacesProvider):
+    def get_place(self, place_id: str) -> dict[str, Any]:
+        raise PlacesProviderError("Not used in these tests.")
+
     def search(
         self,
         query: str,

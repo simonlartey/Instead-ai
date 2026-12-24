@@ -1,6 +1,7 @@
 from typing import Any
 
 from app.providers.places.base import PlacesProvider
+from app.providers.places.errors import PlacesProviderError
 
 
 # Made-up places near Waterville, ME. None is a real business.
@@ -108,3 +109,18 @@ class MockPlacesProvider(PlacesProvider):
             return []
 
         return [place.copy() for place in MOCK_PLACES]
+
+    def get_place(self, place_id: str) -> dict[str, Any]:
+        for place in MOCK_PLACES:
+            if place["id"] == place_id:
+                return {
+                    "id": place_id,
+                    "name": place["name"],
+                    "category": place["category"],
+                    "address": place["address"],
+                    "latitude": place["latitude"],
+                    "longitude": place["longitude"],
+                    "permanently_closed": False,
+                }
+
+        raise PlacesProviderError("The sample place does not exist.")

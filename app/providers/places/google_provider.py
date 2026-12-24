@@ -14,6 +14,7 @@ class GooglePlacesProvider(PlacesProvider):
 
     SEARCH_URL = "https://places.googleapis.com/v1/places:searchText"
     PHOTO_BASE_URL = "https://places.googleapis.com/v1"
+    DETAILS_URL = "https://places.googleapis.com/v1/places"
 
     FIELD_MASK = ",".join(
         (
@@ -34,6 +35,19 @@ class GooglePlacesProvider(PlacesProvider):
             "places.websiteUri",
             "places.googleMapsUri",
             "places.photos",
+        )
+    )
+
+    # Ratings, hours and contact details would make each lookup
+    # cost more.
+    DETAILS_FIELD_MASK = ",".join(
+        (
+            "id",
+            "displayName",
+            "formattedAddress",
+            "location",
+            "primaryTypeDisplayName",
+            "businessStatus",
         )
     )
 
@@ -125,6 +139,49 @@ class GooglePlacesProvider(PlacesProvider):
             for place in places
             if isinstance(place, dict)
         ]
+
+    def get_place(self, place_id: str) -> dict[str, Any]:
+        try:
+            response = self.session.get(
+                f"{self.DETAILS_URL}/{quote(place_id, safe='')}",
+                headers={
+                    "X-Goog-Api-Key": self.api_key,
+                    "X-Goog-FieldMask": self.DETAILS_FIELD_MASK,
+                },
+                timeout=self.timeout_seconds,
+            )
+            response.raise_for_status()
+        except requests.RequestException as error:
+            raise PlacesProviderError(
+                "Google Places details request failed."
+            ) from error
+
+        try:
+            place = response.json()
+        except ValueError as error:
+            raise PlacesProviderError(
+                "Google Places returned invalid place details."
+            ) from error
+
+        if not isinstance(place, dict) or not place.get("id"):
+            raise PlacesProviderError(
+                "Google Places returned invalid place details."
+            )
+
+        details = self._normalize_place(place)
+
+        return {
+            # Google may answer with a newer ID than the saved one.
+            "id": place_id,
+            "name": details["name"],
+            "category": details["category"],
+            "address": details["address"],
+            "latitude": details["latitude"],
+            "longitude": details["longitude"],
+            "permanently_closed": (
+                place.get("businessStatus") == "CLOSED_PERMANENTLY"
+            ),
+        }
 
     def get_photo_url(
         self,
