@@ -11,6 +11,7 @@ from pathlib import Path
 from random import Random
 from typing import NamedTuple
 
+from app.demand.choices import Category, Need, TimeWindow
 from simulation.stories import CASES, Split
 
 
@@ -33,10 +34,14 @@ class Phrase(NamedTuple):
     group: str
 
 
-@cache
-def _read(name: str) -> tuple[dict[str, str], ...]:
-    with (FOLDER / f"{name}.txt").open(encoding="utf-8", newline="") as file:
+def _read(path: Path) -> tuple[dict[str, str], ...]:
+    with path.open(encoding="utf-8", newline="") as file:
         return tuple(csv.DictReader(file, delimiter="|"))
+
+
+@cache
+def _read_templates(split: Split) -> tuple[dict[str, str], ...]:
+    return _read(FOLDER / f"{split}_templates.txt")
 
 
 @cache
@@ -51,21 +56,40 @@ def _list(value: str) -> tuple[str, ...]:
 def list_sentences(split: Split) -> list[Phrase]:
     """Return the sentences that were written one by one."""
 
-    return [
-        Phrase(
-            text=row["text"],
-            category=row["category"] or None,
-            max_price_cents=(
-                int(row["dollars"]) * 100 if row["dollars"] else None
-            ),
-            time_window=row["time_window"] or None,
-            days=row["days"] or None,
-            needs=_list(row["needs"]),
-            excluded=_list(row["excluded"]),
-            group=row["subject"],
-        )
-        for row in _read(f"{split}_sentences")
-    ]
+    return load_sentences(FOLDER / f"{split}_sentences.txt")
+
+
+def load_sentences(path: Path) -> list[Phrase]:
+    """Read a file with one sentence in each line, and check its values."""
+
+    return [_to_phrase(row) for row in _read(path)]
+
+
+def _to_phrase(row: dict[str, str]) -> Phrase:
+    phrase = Phrase(
+        text=row["text"],
+        category=row["category"] or None,
+        max_price_cents=(
+            int(row["dollars"]) * 100 if row["dollars"] else None
+        ),
+        time_window=row["time_window"] or None,
+        days=row["days"] or None,
+        needs=_list(row["needs"]),
+        excluded=_list(row["excluded"]),
+        group=row["subject"],
+    )
+    is_known = (
+        phrase.text.strip()
+        and phrase.category in {None, *Category}
+        and phrase.time_window in {None, *TimeWindow}
+        and phrase.days in {None, "today", "weekend"}
+        and set(phrase.needs) <= set(Need)
+    )
+
+    if not is_known:
+        raise ValueError(f"A value is not known in: {'|'.join(row.values())}")
+
+    return phrase
 
 
 def fill_template(
@@ -82,7 +106,7 @@ def fill_template(
     row = chance.choice(
         [
             row
-            for row in _read(f"{split}_templates")
+            for row in _read_templates(split)
             if row["subject"] == subject
         ]
     )
@@ -129,7 +153,7 @@ def list_filled(split: Split) -> list[Phrase]:
     words = _words()[split]
     filled = []
 
-    for number, row in enumerate(_read(f"{split}_templates")):
+    for number, row in enumerate(_read_templates(split)):
         case = next(
             case for case in CASES if case.subject == row["subject"]
         )
@@ -158,7 +182,7 @@ def list_examples(split: Split) -> list[str]:
             price=words["price"][number % len(words["price"])].format(12),
             time=words["evening"][number % len(words["evening"])],
         )
-        for number, row in enumerate(_read(f"{split}_templates"))
+        for number, row in enumerate(_read_templates(split))
     ]
 
 
