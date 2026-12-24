@@ -76,6 +76,8 @@ Instead preserves the active search session and classifies follow-up messages in
 - `run_new_search` — search for a different kind of place while preserving relevant session context;
 - `clarify` — ask a focused question when the follow-up is too ambiguous to act on safely.
 
+A follow-up that only says "closer" or "cheaper" is handled without AI. In any follow-up that refines the results, these words always make the current limit stricter, and the other needs stay.
+
 ### Structured, server-side filters
 
 The backend validates and enforces structured filters for:
@@ -91,13 +93,13 @@ The dashboard supports multi-select filters and synchronizes visible filter stat
 
 A request is read as a set of needs, and each place is checked against them:
 
-- **Firm needs** are price, distance, minimum rating and open now. Price, distance and open now are read from the request. All four can be set with the dashboard filters or a follow-up, and a filter wins over the request. Places known to miss one are left out.
+- **Firm needs** are price, distance, minimum rating and open now. Price, distance and open now are read from the request by the assistant, and plain wording such as "within a mile" is also read without it, so these needs hold when the assistant fails. All four can be set with the dashboard filters or a follow-up, and a filter wins over the request. Places known to miss one are left out.
 - **Soft needs** come from a fixed list, such as `quiet`, `outlets`, `vegan` and `late_night` (`app/models/soft_needs.py`). They never rule a place out.
 - Each need is **met**, **not met** or **unknown**. An unknown detail never counts as met, and does not rule a place out.
 
-Places are ranked by the firm needs they meet and by being the right kind of place, then by matching words and soft needs, distance, and a rating that takes the number of reviews into account. Closed places come last when the user wants to go now. When no place meets every firm need, the closest ones are returned with a message that says what was missed.
+Places are ranked by the firm needs they meet and by being the right kind of place, then by how far they are past a distance limit, by matching words and soft needs, distance, and a rating that takes the number of reviews into account. Closed places come last when the user wants to go now. When no place meets every firm need, the closest ones are returned with a message that says what was missed.
 
-Each result explains how it compares with every need, including the ones that are not confirmed. These reasons are built from the place's details, not written by AI. Google's place details do not cover needs such as quiet or outlets, so these are shown as not confirmed. Student tips are not used in ranking.
+Each result explains how it compares with every need, including the ones that are not confirmed. These reasons, and the answer above the results, are built from the place's details in the order shown, not written by AI. Google's place details do not cover needs such as quiet or outlets, so these are shown as not confirmed. Student tips are not used in ranking.
 
 ### Search-session continuity
 
