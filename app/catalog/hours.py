@@ -179,4 +179,7 @@ def load_hours(location_ids: Iterable[int]) -> dict[int, Hours]:
 
 
 def _span_of(row: OpeningInterval | OpeningException) -> Span:
-    return None if row.opens is None else (row.opens, row.closes)
+    if row.opens is None or row.closes is None:
+        return None
+
+    return row.opens, row.closes

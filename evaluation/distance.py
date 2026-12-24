@@ -10,7 +10,7 @@ docs/adr/0007-catalog.md.
 import os
 import statistics
 
-from sqlalchemy import create_engine, text
+from sqlalchemy import Connection, create_engine, text
 
 
 CENTER = {"latitude": 44.552, "longitude": -69.6317}
@@ -49,7 +49,7 @@ def main() -> None:
             connection.rollback()
 
 
-def _add_points(connection, size: int) -> None:
+def _add_points(connection: Connection, size: int) -> None:
     connection.execute(
         text(
             "CREATE TEMP TABLE places "
@@ -71,7 +71,7 @@ def _add_points(connection, size: int) -> None:
     connection.execute(text("ANALYZE places"))
 
 
-def _compare_distances(connection) -> None:
+def _compare_distances(connection: Connection) -> None:
     worst_meters, worst_share, average_share = connection.execute(
         text(
             "SELECT max(abs(a - b)), max(abs(a - b) / a), "
@@ -86,7 +86,7 @@ def _compare_distances(connection) -> None:
     )
 
 
-def _compare_speed(connection, size: int, meters: int) -> None:
+def _compare_speed(connection: Connection, size: int, meters: int) -> None:
     for name, query in QUERIES.items():
         times = []
 

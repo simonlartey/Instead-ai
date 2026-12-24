@@ -2,7 +2,9 @@ import hashlib
 from dataclasses import dataclass
 from statistics import mean, median
 from time import perf_counter
-from typing import Any
+from typing import Any, cast
+
+import requests
 
 from app.models.search_intent import SearchIntent
 from app.providers.assistant.base import AssistantProvider
@@ -15,7 +17,7 @@ from evaluation.needs import meets
 from evaluation.town import CAMPUS, Place, Question
 
 
-PRICE_LEVELS = {
+PRICE_LEVELS: dict[int | None, str] = {
     1: "PRICE_LEVEL_INEXPENSIVE",
     2: "PRICE_LEVEL_MODERATE",
     3: "PRICE_LEVEL_EXPENSIVE",
@@ -27,7 +29,7 @@ TIMED_RUNS = 5
 CAFE_TYPES = ("cafe", "food")
 MEAL_TYPES = ("restaurant", "food")
 SHOP_TYPES = ("store",)
-BROADER_TYPES = {
+BROADER_TYPES: dict[str, tuple[str, ...]] = {
     "bakery": ("food", "store"),
     "coffee_shop": CAFE_TYPES,
     "dessert_shop": ("food",),
@@ -50,6 +52,8 @@ BROADER_TYPES = {
 
 
 def google_types(place_type: str) -> list[str]:
+    broader: tuple[str, ...]
+
     if place_type.endswith("_restaurant"):
         broader = MEAL_TYPES
     else:
@@ -79,7 +83,7 @@ class TownSession:
             for place in ordered
         ]
 
-    def post(self, *args, **kwargs) -> "TownSession":
+    def post(self, *args: Any, **kwargs: Any) -> "TownSession":
         return self
 
     def raise_for_status(self) -> None:
@@ -125,10 +129,17 @@ class PreparedAssistant(AssistantProvider):
     def parse_search_intent(self, query: str) -> SearchIntent:
         return self.intent
 
-    def generate_search_response(self, query, places) -> str:
+    def generate_search_response(
+        self, query: str, places: list[dict[str, Any]]
+    ) -> str:
         return ""
 
-    def continue_conversation(self, history, message, places) -> str:
+    def continue_conversation(
+        self,
+        history: list[dict[str, str]],
+        message: str,
+        places: list[dict[str, Any]],
+    ) -> str:
         return ""
 
 
@@ -147,7 +158,9 @@ def score_question(question: Question, places: list[Place]) -> Score:
     service = SearchService(
         places_provider=GooglePlacesProvider(
             api_key="not-used",
-            session=TownSession(places, question.asked_at),
+            session=cast(
+                requests.Session, TownSession(places, question.asked_at)
+            ),
         ),
         assistant_provider=PreparedAssistant(question),
     )

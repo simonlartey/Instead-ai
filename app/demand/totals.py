@@ -9,10 +9,12 @@ To avoid deadlocks, everyone locks events first and days after that.
 """
 
 from collections.abc import Iterable
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from typing import NamedTuple
+from uuid import UUID
 
 from sqlalchemy import (
+    ColumnElement,
     Date,
     DateTime,
     case,
@@ -88,7 +90,7 @@ _PEOPLE = func.count(DemandEvent.person_code.distinct())
 _COUNTS = DemandEvent.schema_version.in_(EVENT_VERSIONS)
 
 
-def cell_of(event_id) -> tuple[int, Cell] | None:
+def cell_of(event_id: UUID) -> tuple[int, Cell] | None:
     """Return an event's version and cell, or None if it is gone."""
 
     row = db.session.execute(
@@ -131,11 +133,11 @@ def _read_counted_from() -> dict[int, date | None]:
     return dict(
         db.session.execute(
             select(Community.id, Community.counted_from)
-        ).all()
+        ).tuples().all()
     )
 
 
-def _start_of(day) -> object:
+def _start_of(day: date | ColumnElement[date]) -> ColumnElement[datetime]:
     """Return the moment when a day starts in the area."""
 
     return func.timezone(Community.time_zone, cast(day, DateTime))
@@ -180,7 +182,7 @@ def _recount_cell(cell: Cell) -> None:
     )
 
 
-def delete_events(*conditions) -> None:
+def delete_events(*conditions: ColumnElement[bool]) -> None:
     """Delete events and count their totals again. The caller commits."""
 
     # Many can delete at once, but not while old days are closed.

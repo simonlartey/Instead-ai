@@ -2,9 +2,10 @@
 
 from datetime import datetime, timedelta
 from enum import StrEnum
+from typing import Any, cast
 from uuid import UUID
 
-from sqlalchemy import delete, exists, func, update
+from sqlalchemy import CursorResult, delete, exists, func, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 
@@ -100,13 +101,15 @@ def send_again(sent_before: datetime | timedelta) -> int:
     the database compares with its own clock.
     """
 
-    if isinstance(sent_before, timedelta):
-        sent_before = func.now() - sent_before
-
+    limit = (
+        func.now() - sent_before
+        if isinstance(sent_before, timedelta)
+        else sent_before
+    )
     result = db.session.execute(
         update(OutboxEntry)
         .where(
-            OutboxEntry.sent_at < sent_before,
+            OutboxEntry.sent_at < limit,
             ~exists().where(
                 ProcessingReceipt.event_id == OutboxEntry.event_id
             ),
@@ -117,7 +120,7 @@ def send_again(sent_before: datetime | timedelta) -> int:
     )
     db.session.commit()
 
-    return result.rowcount
+    return cast(CursorResult[Any], result).rowcount
 
 
 def replay_failed() -> int:
@@ -134,7 +137,7 @@ def replay_failed() -> int:
     )
     db.session.commit()
 
-    return result.rowcount
+    return cast(CursorResult[Any], result).rowcount
 
 
 _WAITING = {

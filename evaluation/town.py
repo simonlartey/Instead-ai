@@ -1,4 +1,5 @@
 import json
+from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -45,7 +46,7 @@ class Place:
     facts: frozenset[str]
 
     @classmethod
-    def from_dict(cls, data: dict[str, Any], facts) -> "Place":
+    def from_dict(cls, data: dict[str, Any], facts: Iterable[str]) -> "Place":
         return cls(
             **{**data, "hours": tuple(data["hours"])},
             facts=frozenset(facts),
@@ -53,11 +54,14 @@ class Place:
 
     @property
     def miles(self) -> float:
-        return GooglePlacesProvider._calculate_distance_miles(
+        miles = GooglePlacesProvider._calculate_distance_miles(
             *CAMPUS,
             self.latitude,
             self.longitude,
         )
+        assert miles is not None
+
+        return miles
 
     def is_open(self, time: str) -> bool:
         """Closing times after midnight are written as 25:00 and up."""
