@@ -33,7 +33,7 @@ def _look_up_place_names(tips: list[PlaceTip]) -> dict[str, str]:
         if PLACE_ID_PATTERN.fullmatch(place_id)
     ]
     places = look_up_places(
-        current_app.extensions["places_provider"],
+        current_app.extensions["places_provider"].get_place,
         place_ids[:MAX_PLACE_NAMES],
     )
 

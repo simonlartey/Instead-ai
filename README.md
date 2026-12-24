@@ -393,7 +393,8 @@ Configuration is loaded from environment variables through `config.py`. Never co
 | `DISCOVERY_RATE_LIMIT` | No | `30 per hour` | Discovery collections each user may load. One collection makes 1 to 3 Google searches. |
 | `DISCOVERY_PHOTO_RATE_LIMIT` | No | `20 per hour` | Times each user may load the photos on the four Discover cards. Each time makes 4 Google searches. Past the limit, the cards show icons only. |
 | `PHOTO_RATE_LIMIT` | No | `300 per hour` | Place-photo requests allowed per user. |
-| `SAVED_PLACES_RATE_LIMIT` | No | `30 per hour` | Requests for saved place details allowed per user. Each request looks up at most 10 places with Google. |
+| `SAVED_PLACES_RATE_LIMIT` | No | `30 per hour` | Requests for the names and addresses of saved places allowed per user. Each request looks up at most 25 places with Google. |
+| `SAVED_PLACES_LIVE_RATE_LIMIT` | No | `90 per hour` | Requests for the ratings and hours of saved places allowed per user. Each request looks up at most 25 places with Google, at a higher price. |
 | `USAGE_VIEWER_EMAILS` | For the usage dashboard | None | Comma-separated accounts that may open `/admin/usage`. Their own activity is not counted. |
 | `USAGE_TIME_ZONE` | No | `America/New_York` | Time zone for daily and weekly counts. |
 | `ADMIN_EMAILS` | For moderation access | None | Comma-separated list of authorized administrator email addresses when supported by the active configuration. |

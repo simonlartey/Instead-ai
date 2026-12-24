@@ -24,6 +24,9 @@ class RecordingProvider:
 
         return {"id": place_id, "name": f"Name of {place_id}"}
 
+    def get_live_details(self, place_id):
+        return {**self.get_place(place_id), "rating": 4.5}
+
 
 def load(client, *place_ids):
     return client.post(
@@ -69,17 +72,49 @@ def test_places_that_are_not_saved_are_not_looked_up(
     assert provider.requested == []
 
 
-def test_details_are_limited_to_ten_places(signed_in_client):
+def test_details_are_limited_to_25_places(signed_in_client):
     response = load(
         signed_in_client,
-        *(f"place-{n}" for n in range(11)),
+        *(f"place-{n}" for n in range(26)),
     )
 
     assert response.status_code == 400
 
 
-def test_details_require_sign_in(client):
-    assert load(client, "place-1").status_code == 401
+def test_live_details_are_loaded_only_for_saved_places(
+    app,
+    signed_in_client,
+):
+    provider = RecordingProvider()
+    app.extensions["places_provider"] = provider
+    signed_in_client.post(SAVE_URL, json={"place_ids": ["place-1"]})
+
+    response = signed_in_client.post(
+        f"{SAVE_URL}/live-details",
+        json={"place_ids": ["place-1", "place-2"]},
+    )
+
+    assert response.get_json() == {
+        "places": [
+            {
+                "id": "place-1",
+                "name": "Name of place-1",
+                "rating": 4.5,
+            }
+        ],
+        "unavailable": [],
+    }
+    assert provider.requested == ["place-1"]
+
+
+@pytest.mark.parametrize("path", ("details", "live-details"))
+def test_details_require_sign_in(client, path):
+    response = client.post(
+        f"{SAVE_URL}/{path}",
+        json={"place_ids": ["place-1"]},
+    )
+
+    assert response.status_code == 401
 
 
 @pytest.fixture()

@@ -16,6 +16,9 @@ from app.services.discovery_service import (
 
 
 class DiscoveryTestPlacesProvider(PlacesProvider):
+    def get_live_details(self, place_id):
+        raise NotImplementedError
+
     def get_place(self, place_id: str) -> dict[str, Any]:
         raise PlacesProviderError("Not used in these tests.")
 

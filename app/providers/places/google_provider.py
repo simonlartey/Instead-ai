@@ -5,7 +5,7 @@ from urllib.parse import quote, urlparse
 
 import requests
 
-from app.providers.places.base import PlacesProvider
+from app.providers.places.base import LIVE_DETAILS, PlacesProvider
 from app.providers.places.errors import PlacesProviderError
 
 
@@ -51,6 +51,21 @@ class GooglePlacesProvider(PlacesProvider):
             "location",
             "primaryTypeDisplayName",
             "businessStatus",
+        )
+    )
+
+    # Google charges more for these, so they are loaded only for the
+    # places on screen.
+    LIVE_FIELD_MASK = ",".join(
+        (
+            "id",
+            "rating",
+            "userRatingCount",
+            "priceLevel",
+            "currentOpeningHours.openNow",
+            "nationalPhoneNumber",
+            "websiteUri",
+            "googleMapsUri",
         )
     )
 
@@ -158,12 +173,51 @@ class GooglePlacesProvider(PlacesProvider):
         ]
 
     def get_place(self, place_id: str) -> dict[str, Any]:
+        place = self._fetch_place(place_id, self.DETAILS_FIELD_MASK)
+        details = self._normalize_place(place)
+
+        return {
+            "id": place_id,
+            "name": details["name"],
+            "category": details["category"],
+            "address": details["address"],
+            "city": details["city"],
+            "latitude": details["latitude"],
+            "longitude": details["longitude"],
+            "permanently_closed": (
+                place.get("businessStatus") == "CLOSED_PERMANENTLY"
+            ),
+            "photos": details["photos"][:1],
+        }
+
+    def get_live_details(self, place_id: str) -> dict[str, Any]:
+        details = self._normalize_place(
+            self._fetch_place(place_id, self.LIVE_FIELD_MASK)
+        )
+
+        return {
+            **{name: details[name] for name in LIVE_DETAILS},
+            "id": place_id,
+        }
+
+    def _fetch_place(
+        self,
+        place_id: str,
+        field_mask: str,
+    ) -> dict[str, Any]:
+        """
+        Look up one place.
+
+        Google may answer with a newer ID than the saved one, so
+        callers return the ID that was asked for.
+        """
+
         try:
             response = self.session.get(
                 f"{self.DETAILS_URL}/{quote(place_id, safe='')}",
                 headers={
                     "X-Goog-Api-Key": self.api_key,
-                    "X-Goog-FieldMask": self.DETAILS_FIELD_MASK,
+                    "X-Goog-FieldMask": field_mask,
                 },
                 timeout=self.timeout_seconds,
             )
@@ -185,22 +239,7 @@ class GooglePlacesProvider(PlacesProvider):
                 "Google Places returned invalid place details."
             )
 
-        details = self._normalize_place(place)
-
-        return {
-            # Google may answer with a newer ID than the saved one.
-            "id": place_id,
-            "name": details["name"],
-            "category": details["category"],
-            "address": details["address"],
-            "city": details["city"],
-            "latitude": details["latitude"],
-            "longitude": details["longitude"],
-            "permanently_closed": (
-                place.get("businessStatus") == "CLOSED_PERMANENTLY"
-            ),
-            "photos": details["photos"][:1],
-        }
+        return place
 
     def get_photo_url(
         self,

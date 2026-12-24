@@ -85,6 +85,37 @@ def test_google_place_is_looked_up_with_few_fields(
     )
 
 
+def test_live_details_ask_only_for_what_costs_more(provider, session):
+    session.get.return_value.json.return_value = {
+        "id": "newer-id",
+        "rating": 4.5,
+        "userRatingCount": 120,
+        "priceLevel": "PRICE_LEVEL_MODERATE",
+        "currentOpeningHours": {"openNow": True},
+        "nationalPhoneNumber": "(555) 010-0100",
+        "websiteUri": "https://example.com",
+        "googleMapsUri": "https://maps.google.com/?cid=1",
+    }
+
+    assert provider.get_live_details("place-1") == {
+        "id": "place-1",
+        "rating": 4.5,
+        "review_count": 120,
+        "price_level": 2,
+        "open_now": True,
+        "phone": "(555) 010-0100",
+        "website": "https://example.com",
+        "maps_url": "https://maps.google.com/?cid=1",
+    }
+    assert session.get.call_args.kwargs["headers"][
+        "X-Goog-FieldMask"
+    ] == (
+        "id,rating,userRatingCount,priceLevel,"
+        "currentOpeningHours.openNow,nationalPhoneNumber,websiteUri,"
+        "googleMapsUri"
+    )
+
+
 @pytest.mark.parametrize(
     ("components", "city"),
     (
