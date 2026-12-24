@@ -65,6 +65,11 @@ warn_redundant_casts = true
 warn_unused_ignores = true
 
 [[tool.mypy.overrides]]
+# Only in the image of infra/needs.
+module = ["numpy", "onnxruntime", "tokenizers"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
 # Flask-SQLAlchemy makes db.Model at run time, so mypy can't find it.
 # Ruff still finds undefined names here.
 module = ["app.catalog.models", "app.demand.models"]

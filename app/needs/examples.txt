@@ -1,0 +1,80 @@
+category|text
+meals|lunch for ten dollars or less
+meals|veggie burger near me
+meals|dinner with no meat in it
+meals|table for twelve at 7 pm
+meals|noodles that are not spicy
+meals|have dinner delivered, fifteen dollars at most
+meals|eat lunch in the sun
+coffee|cafe where I can plug in and get online
+coffee|a cup of tea for less than $5
+coffee|tea house, I don't drink coffee
+coffee|caffeine before my 8 am exam
+groceries|rice and beans in bulk
+groceries|a week of groceries for $25
+groceries|buy cereal at 11:30 pm
+groceries|food store I can walk to from the dorms
+shopping|warm coat before it snows
+shopping|boots for $40 or less
+shopping|secondhand textbooks, not new ones
+shopping|birthday present for my roommate
+personal_care|back massage after the marathon
+personal_care|massage under sixty dollars
+personal_care|facial on my free afternoon
+repairs|my watch stopped, who fixes those
+repairs|new watch strap and battery for $30
+repairs|guitar neck is bent
+repairs|fix my phone, don't replace it
+study_space|room with a whiteboard for our group project
+study_space|library that stays open past midnight
+study_space|desk with a power socket
+study_space|place to work together that isn't the library
+sports|pool with lanes for swimming
+sports|swim at 6 am
+sports|badminton court for $10
+sports|exercise class, anything except running
+entertainment|a band playing this weekend
+entertainment|concert for twenty bucks
+entertainment|something fun with friends, no bars
+entertainment|board games for six at 8 pm
+transport|which bus goes to the mall
+transport|airport transfer for at most $50
+transport|way home at 2 am when buses have stopped
+transport|get downtown, but not by taxi
+other|statistics tutor for my midterm
+other|somebody to feed my cat over break
+other|two people to carry a sofa for $30
+other|wash and fold my laundry
+nothing|my roommate ate all the pizza again
+nothing|the coffee in the library was cold today
+nothing|asdf test test
+nothing|who won the game last night
+nothing|thanks, that worked
+nothing|is it going to rain tomorrow
+meals|anywhere to eat after midnight for under $10
+meals|which kitchens are still serving at 1 am
+meals|starving after my shift, what is open late at night
+meals|warm meal after midnight, less than $18 please
+meals|food at 1 am but not pizza
+meals|something hot to eat late at night, not expensive
+meals|everything closes so early here, where do people get dinner after midnight
+coffee|good espresso early in the morning
+coffee|grab a latte before 9 am for under $8
+coffee|cappuccino on my way to class
+coffee|coffee shop that is not a chain
+coffee|coffee with a table outside early in the morning
+study_space|quiet spot to study at 7 pm
+study_space|silent room where I can read my notes
+study_space|quiet study area with wifi at 7 pm
+study_space|quiet place for homework, not a cafe
+study_space|where can I revise at 7 pm without noise
+entertainment|what movies are playing in the evening
+entertainment|cinema tickets for under $12
+entertainment|a film in the evening, no horror
+entertainment|movie night for a group of eight
+entertainment|is there a cinema showing old films
+sports|gym that opens before 9 am
+sports|lift weights early in the morning
+sports|day pass for a gym, under $18
+sports|gym with a student discount
+sports|treadmill and weights without a yearly contract

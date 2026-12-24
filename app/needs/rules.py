@@ -113,16 +113,28 @@ _KNOWN_WORDS = {
 def read_by_rules(text: str) -> Reading:
     """Return what a sentence says plainly."""
 
-    text = _correct(" ".join(text.lower().replace("’", "'").split()))
+    return Reading(Asks.NOTHING) if only_tells(text) else read_details(text)
+
+
+def only_tells(text: str) -> bool:
+    """Say whether a sentence tells something and asks for nothing."""
+
+    text = _normalize(text)
+
+    for found in _read_excluded(text):
+        text = text.replace(found.source, " ")
+
+    return _TELLING.search(text) is not None
+
+
+def read_details(text: str) -> Reading:
+    text = _normalize(text)
     excluded = _read_excluded(text)
     # A word after "not" says nothing about what someone wants.
     wanted = text
 
     for found in excluded:
         wanted = wanted.replace(found.source, " ")
-
-    if _TELLING.search(wanted):
-        return Reading(Asks.NOTHING)
 
     category = _read_category(wanted)
 
@@ -137,8 +149,10 @@ def read_by_rules(text: str) -> Reading:
     )
 
 
-def _correct(text: str) -> str:
-    """Put two swapped letters back, if that makes one known word."""
+def _normalize(text: str) -> str:
+    """Also put swapped letters back, if that makes one known word."""
+
+    text = " ".join(text.lower().replace("’", "'").split())
 
     return re.sub(r"[a-z]{5,}", lambda match: _correct_word(match[0]), text)
 

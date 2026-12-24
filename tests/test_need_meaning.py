@@ -1,0 +1,78 @@
+"""The reader by meaning, with invented vectors and not the model."""
+
+from math import hypot
+
+import pytest
+
+from app.demand.choices import CATEGORY_LABELS, Category
+from app.needs import meaning
+from app.needs.reading import Asks
+from simulation.phrases import list_filled, list_sentences
+from simulation.stories import Split
+
+
+DIRECTIONS = {"food": 0, "books": 1, "chat": 2}
+EXAMPLES = [
+    (Category.MEALS, "food"),
+    (Category.STUDY_SPACE, "books"),
+    (None, "chat"),
+]
+
+
+def encode(text):
+    vector = [0.01, 0.01, 0.01]
+
+    for word in text.split():
+        if word in DIRECTIONS:
+            vector[DIRECTIONS[word]] += 1
+
+    return [value / hypot(*vector) for value in vector]
+
+
+@pytest.fixture
+def read():
+    return meaning.MeaningReader(encode, EXAMPLES)
+
+
+def test_the_closest_group_of_examples_wins(read):
+    reading = read("food for under $12")
+
+    assert reading.asks == Asks.SOMETHING
+    assert reading.category.value == Category.MEALS
+    assert 0 < reading.category.sureness <= 1
+    assert reading.max_price_cents.value == 1200
+
+
+def test_two_equal_categories_are_not_sure(read):
+    reading = read("something for $9")
+
+    assert reading.asks == Asks.NOT_SURE
+    assert reading.category is None
+    assert reading.max_price_cents.value == 900
+    assert read(" ").asks == Asks.NOT_SURE
+
+
+def test_the_rules_have_a_small_vote(read):
+    # The vectors alone see no difference here.
+    assert read("lunch").category.value == Category.MEALS
+    # A clear meaning is stronger than one known word.
+    assert read("books books lunch").category.value == Category.STUDY_SPACE
+
+
+def test_a_sentence_that_asks_for_nothing_has_no_details(read):
+    reading = read("chat about $5")
+
+    assert reading.asks == Asks.NOTHING
+    assert reading.max_price_cents is None
+
+
+def test_the_examples_are_the_tuning_sentences_and_the_labels():
+    sentences = [
+        *list_sentences(Split.TUNING),
+        *list_filled(Split.TUNING),
+    ]
+
+    assert meaning.load_examples() == [
+        *((phrase.category, phrase.text) for phrase in sentences),
+        *CATEGORY_LABELS.items(),
+    ]
