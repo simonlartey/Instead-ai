@@ -1,11 +1,11 @@
 """Checks that stop the app from starting with unsafe settings."""
 
 from flask import Flask, current_app
-from sqlalchemy import inspect, select
+from sqlalchemy import exists, inspect, select
 from sqlalchemy.exc import OperationalError, SQLAlchemyError
 
 from app.extensions import db
-from app.models import DeploymentMark
+from app.models import Community, DeploymentMark
 from config import DEVELOPMENT_SECRET_KEY
 
 
@@ -144,6 +144,15 @@ def check_database(app: Flask) -> None:
             is_marked = inspect(connection).has_table(
                 DeploymentMark.__tablename__
             ) and bool(connection.scalar(select(DeploymentMark.mark)))
+            has_live_community = (
+                is_marked
+                and inspect(connection).has_table(Community.__tablename__)
+                and connection.scalar(
+                    select(
+                        exists().where(Community.is_synthetic.is_(False))
+                    )
+                )
+            )
     except OperationalError as error:
         raise StartupError(
             "The database can't be reached. Start a local one with:\n"
@@ -162,6 +171,9 @@ def check_database(app: Flask) -> None:
         raise StartupError(
             "This database belongs to the demo. Use another one."
         )
+
+    if has_live_community:
+        raise StartupError("A demo can't hold a live community.")
 
     app.extensions["database_is_checked"] = True
 

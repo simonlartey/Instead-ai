@@ -1,11 +1,16 @@
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import click
 from flask import current_app
 from flask.cli import AppGroup, with_appcontext
+from sqlalchemy.exc import IntegrityError
 
+from app.extensions import db
+from app.models import Community
 from app.services.demo_service import (
     DemoError,
+    add_demo_community,
     add_demo_people,
     mark_database_as_demo,
 )
@@ -37,7 +42,7 @@ def mark() -> None:
 
 @demo_commands.command("seed")
 def seed() -> None:
-    """Add a few invented people. Safe to repeat."""
+    """Add invented people and their community. Safe to repeat."""
 
     if current_app.config.get("ENVIRONMENT") not in DEMO_ENVIRONMENTS:
         raise click.ClickException(
@@ -47,10 +52,75 @@ def seed() -> None:
     try:
         check_database(current_app._get_current_object())
         added = add_demo_people()
+        add_demo_community()
     except (DemoError, StartupError) as error:
         raise click.ClickException(str(error)) from error
 
     click.echo(f"Demo people added: {added}.")
+
+
+community_commands = AppGroup(
+    "community", help="Set up areas where people can ask for things."
+)
+
+
+@community_commands.command("add")
+@click.argument("name")
+@click.option("--latitude", type=click.FloatRange(-90, 90), required=True)
+@click.option("--longitude", type=click.FloatRange(-180, 180), required=True)
+@click.option("--radius-km", type=click.IntRange(1, 100), default=15)
+@click.option("--time-zone", default="America/New_York")
+@click.option(
+    "--minimum-group",
+    type=click.IntRange(11, 1000),
+    default=11,
+    help="Totals about fewer people are never shown.",
+)
+def add_community(
+    name: str,
+    latitude: float,
+    longitude: float,
+    radius_km: int,
+    time_zone: str,
+    minimum_group: int,
+) -> None:
+    """Add an area for real people, such as "Waterville, ME"."""
+
+    if current_app.config.get("ENVIRONMENT") == "demo":
+        raise click.ClickException("A demo holds only invented areas.")
+
+    name = " ".join(name.split())
+
+    if not 0 < len(name) <= 80:
+        raise click.ClickException("Give a name of 1 to 80 characters.")
+
+    try:
+        ZoneInfo(time_zone)
+    except (KeyError, ValueError, OSError) as error:
+        raise click.ClickException("The time zone is not known.") from error
+
+    try:
+        check_database(current_app._get_current_object())
+        db.session.add(
+            Community(
+                name=name,
+                latitude=latitude,
+                longitude=longitude,
+                radius_km=radius_km,
+                time_zone=time_zone,
+                minimum_group_size=minimum_group,
+                is_synthetic=False,
+            )
+        )
+        db.session.commit()
+    except IntegrityError as error:
+        raise click.ClickException(
+            "An area with this name already exists."
+        ) from error
+    except StartupError as error:
+        raise click.ClickException(str(error)) from error
+
+    click.echo(f"Area added: {name}.")
 
 
 @click.command("import-sqlite")

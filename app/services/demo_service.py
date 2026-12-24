@@ -1,7 +1,7 @@
 from sqlalchemy import exists, select
 
 from app.extensions import db
-from app.models import DeploymentMark, User
+from app.models import Community, DeploymentMark, User
 
 
 # The .invalid ending can never belong to a real mailbox.
@@ -10,6 +10,16 @@ DEMO_PEOPLE = (
     ("ben.sample@demo.invalid", "Ben Sample"),
     ("cleo.demo@demo.invalid", "Cleo Demo"),
 )
+
+# Around the location that the dashboard starts with.
+DEMO_COMMUNITY = {
+    "name": "Waterville, ME (invented data)",
+    "latitude": 44.552,
+    "longitude": -69.6317,
+    "radius_km": 15,
+    "time_zone": "America/New_York",
+    "minimum_group_size": 5,
+}
 
 
 class DemoError(ValueError):
@@ -58,6 +68,22 @@ def add_demo_people() -> int:
     db.session.commit()
 
     return len(missing)
+
+
+def add_demo_community() -> bool:
+    """Add the invented community. Return False if it exists."""
+
+    community = db.session.scalar(
+        select(Community).filter_by(name=DEMO_COMMUNITY["name"])
+    )
+
+    if community is not None:
+        return False
+
+    db.session.add(Community(**DEMO_COMMUNITY, is_synthetic=True))
+    db.session.commit()
+
+    return True
 
 
 def list_demo_people() -> list[User]:
