@@ -75,6 +75,35 @@ There are 157 hand-written sentences and 71 templates. Two sentences are compare
 
 A test fails at 0.45. `python -m simulation similar` shows more. This compares letters and not meaning, and each split has sentences about every category.
 
+## Reading a sentence
+
+`app/needs` reads the category, the highest price, the time, the days, the needs and what is left out. It can also answer "asks for nothing" or "not sure". It gets only the text, and never an answer.
+
+```bash
+python -m evaluation.reading --split choosing
+```
+
+How it is scored:
+
+- Each different sentence counts once, however often the towns use it. A template is filled once. Hand-written sentences are also shown alone.
+- The category is scored with macro-F1, the mean of F1 for each of the 11 categories and "nothing". "Not sure" counts as a miss. The goal is 0.80 for all sentences of the final split.
+- The sets are small, so the score has an interval. It shows how much the score moves if other such sentences were picked.
+- The final sentences are scored once, when everything is chosen. `--final` writes each use into `evaluation/data/final_split.json`.
+
+### Rules only
+
+The rules use word lists and patterns. Their words come only from the lists of the app and from the tuning sentences, and a test checks that.
+
+| Sentences | Number | Macro-F1 | Interval | Not sure |
+|---|---|---|---|---|
+| Tuning | 79 | 1.00 | | 0 |
+| Choosing | 79 | 0.40 | 0.27 to 0.48 | 46 |
+| Choosing, by hand only | 52 | 0.38 | 0.23 to 0.47 | 31 |
+
+The tuning score means nothing, because the lists were made from these sentences. With new sentences the rules mostly don't know the words. Prices (18 of 18) and times (13 of 14) are read well, because there are few ways to write them.
+
+**A limit:** the sentences of all splits and these rules have the same author. Nothing was added because of a choosing or final sentence, but an author can't forget them. This can make the scores better than they would be with sentences of other people.
+
 ## In a database
 
 ```bash
