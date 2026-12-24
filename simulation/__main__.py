@@ -10,7 +10,7 @@ from simulation.profiles import PROFILES
 def main(arguments: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="python -m simulation",
-        description="Invented towns to test and show the system.",
+        description="Invented towns with known answers.",
     )
     commands = parser.add_subparsers(dest="command", required=True)
 

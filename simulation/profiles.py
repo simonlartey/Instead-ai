@@ -4,13 +4,17 @@ Times are local and belong to a fixed calendar that ends on a Sunday.
 """
 
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime, time, timedelta
 
 
 # Raise this when the same seed would give something else.
-VERSION = 1
+VERSION = 2
 
 LAST_DAY = date(2027, 2, 28)
+END = datetime.combine(LAST_DAY + timedelta(days=1), time())
+# Events are kept for less than 30 days, so answers about people cover
+# only the last weeks.
+RECENT_DAYS = 21
 
 MINIMUM_GROUP = 5
 
