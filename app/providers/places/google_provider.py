@@ -39,10 +39,11 @@ class GooglePlacesProvider(PlacesProvider):
     )
 
     # Ratings, hours and contact details would make each lookup
-    # cost more.
+    # cost more. Photos do not.
     DETAILS_FIELD_MASK = ",".join(
         (
             "id",
+            "photos",
             "displayName",
             "formattedAddress",
             "location",
@@ -181,6 +182,7 @@ class GooglePlacesProvider(PlacesProvider):
             "permanently_closed": (
                 place.get("businessStatus") == "CLOSED_PERMANENTLY"
             ),
+            "photos": details["photos"][:1],
         }
 
     def get_photo_url(

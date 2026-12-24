@@ -692,7 +692,7 @@ Saved places belong to the signed-in account, up to 100 per person. Only the Goo
 - `GET /api/v1/saved-places` returns the saved IDs, newest first.
 - `POST /api/v1/saved-places` saves places. Repeating a request is safe.
 - `POST /api/v1/saved-places/remove` removes places.
-- `POST /api/v1/saved-places/details` looks up at most 10 saved places. Places that cannot be loaded are listed under `unavailable`. With the Google provider, each place is one paid request.
+- `POST /api/v1/saved-places/details` looks up at most 10 saved places. Places that cannot be loaded are listed under `unavailable`. With the Google provider, each place is one paid request. A place comes with at most one photo reference, which the dashboard loads through the place-photo proxy.
 
 ### Usage counts
 

@@ -121,6 +121,7 @@ class MockPlacesProvider(PlacesProvider):
                     "latitude": place["latitude"],
                     "longitude": place["longitude"],
                     "permanently_closed": False,
+                    "photos": [],
                 }
 
         raise PlacesProviderError("The sample place does not exist.")
