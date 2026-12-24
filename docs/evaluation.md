@@ -130,6 +130,36 @@ docker run --rm --network none --memory 512m \
 - ONNX Runtime stays at 1.28, because newer versions send data about their use to Microsoft by default. `ORT_DISABLE_TELEMETRY` is also set.
 - The model file is made for Intel and AMD processors. It was not tried on ARM.
 
+### Final result
+
+**The goal of 0.80 is missed: the macro-F1 on the final sentences is 0.52 (0.39 to 0.61).** They were scored once, on December 24, 2026, after everything was chosen. Nothing was changed after that.
+
+| Final sentences | Number | Rules | Meaning | Interval | Not sure |
+|---|---|---|---|---|---|
+| All | 70 | 0.16 | 0.52 | 0.39 to 0.61 | 8 |
+| By hand only | 53 | | 0.51 | 0.37 to 0.62 | 7 |
+| All, with a typing mistake | 70 | | 0.41 | 0.26 to 0.51 | 9 |
+
+39 of 70 categories are right, 23 are wrong and 8 are "not sure". F1 is best for sports (0.86), coffee, repairs and transport (0.75 each), and 0 for groceries and "something else".
+
+| Value | Found | Wrong or made up |
+|---|---|---|
+| Highest price | 12 of 13 | 1 |
+| Time | 14 of 14 | 0 |
+| Days | 9 of 11 | 0 |
+| Needs | 3 of 11 | 0 |
+| Left out | 11 of 15 | 2 |
+
+The kinds of mistakes:
+
+- **Close categories:** "farmers market at 8 am" is groceries and was read as meals. All four mistakes with groceries are like this.
+- **A thing and what is done with it:** "case for an old phone" is shopping and was read as repairs, like "belt that isn't leather".
+- **Something else:** "have a letter translated" and "post office at 4:30 pm" have little in common, so their average says little. None of the four was found.
+- **Asks for nothing:** "the bus driver was so kind to me" was read as transport. Five of six such sentences were missed.
+- **Needs in other words:** "plant based" and "for our whole club" are not in the word lists.
+
+So a category from a sentence can be wrong almost half of the time, and whatever uses it has to allow for that. More tuning sentences, best written by other people, would probably help most. The final sentences are known now, so a later version needs new ones.
+
 **A limit:** the sentences of all splits and these rules have the same author. Nothing was added because of a choosing or final sentence, but an author can't forget them. This can make the scores better than they would be with sentences of other people.
 
 ## In a database

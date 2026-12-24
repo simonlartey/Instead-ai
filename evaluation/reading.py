@@ -78,7 +78,7 @@ def main(arguments: list[str] | None = None) -> int:
 
         split = Split.FINAL
         times = note_final_use(f"{options.reader}: {options.final}")
-        print(f"The final sentences were scored {times} times so far.\n")
+        print(f"Times that the final sentences were scored: {times}\n")
 
     groups = list_groups(split)
 
