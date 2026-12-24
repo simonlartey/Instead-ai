@@ -3609,6 +3609,18 @@ svg {
   display: none;
 }
 
+.tip-review {
+  margin-top: 30px;
+  padding-top: 22px;
+  border-top: 1px solid var(--dashboard-border);
+}
+
+.tip-review > p {
+  margin-top: 8px;
+  color: var(--dashboard-muted);
+  font-size: 0.84rem;
+}
+
 .deal-review-card {
   padding: 22px;
   background: var(--dashboard-surface-soft);

@@ -157,6 +157,7 @@ const DEAL_MODERATION_ENDPOINT =
 let studentDeals = [];
 let activeStudentDealFilter = "all";
 let studentDealsLoaded = false;
+const pendingReviewCounts = { deals: 0, tips: 0 };
 
 const DISCOVERY_MOODS = Object.freeze([
   {
@@ -3132,7 +3133,11 @@ const formatDealReviewDate = (value) => {
   );
 };
 
-const setDealReviewCount = (count) => {
+const setDealReviewCount = (count, kind = "deals") => {
+  pendingReviewCounts[kind] = count;
+
+  const total =
+    pendingReviewCounts.deals + pendingReviewCounts.tips;
   const countElement = document.querySelector(
     SELECTORS.dealReviewCount
   );
@@ -3141,8 +3146,8 @@ const setDealReviewCount = (count) => {
     return;
   }
 
-  countElement.textContent = String(count);
-  countElement.hidden = count === 0;
+  countElement.textContent = String(total);
+  countElement.hidden = total === 0;
 };
 
 const setDealReviewState = ({
@@ -3577,6 +3582,128 @@ const loadPendingDealReviews = async () => {
   }
 };
 
+const showPendingTips = (cards) => {
+  const list = document.querySelector("[data-tip-review-list]");
+
+  list.replaceChildren(...cards);
+  list.hidden = cards.length === 0;
+  document.querySelector(
+    "[data-tip-review-message]"
+  ).textContent =
+    cards.length === 0 ? "No tips awaiting review." : "";
+  setDealReviewCount(cards.length, "tips");
+};
+
+const moderateTip = async (tipId, action, card) => {
+  card.classList.add("deal-review-card--processing");
+
+  try {
+    const response = await fetch(
+      `/api/v1/admin/tips/${tipId}/${action}`,
+      { method: "POST" }
+    );
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error?.message);
+    }
+
+    showPendingTips(
+      [...card.parentElement.children].filter(
+        (other) => other !== card
+      )
+    );
+  } catch (error) {
+    card.classList.remove("deal-review-card--processing");
+    window.alert(
+      error.message || "The tip could not be reviewed."
+    );
+  }
+};
+
+const createTipReviewCard = (tip) => {
+  const card = document.createElement("article");
+  card.className = "deal-review-card";
+
+  const details = document.createElement("div");
+  details.className = "deal-review-details";
+
+  // The writer sends the place name, so the link shows which place
+  // the tip is really about.
+  const placeUrl = new URL(
+    "https://www.google.com/maps/search/?api=1"
+  );
+  placeUrl.searchParams.set("query", tip.place_name);
+  placeUrl.searchParams.set("query_place_id", tip.place_id);
+
+  details.append(
+    createDealReviewDetail({
+      label: "Tip",
+      value: tip.text,
+      wide: true,
+    }),
+    createDealReviewDetail({
+      label: "Place name sent with the tip",
+      value: tip.place_name,
+    }),
+    createDealReviewDetail({
+      label: "Check the place",
+      url: placeUrl.href,
+      linkLabel: "Open in Google Maps",
+    }),
+    createDealReviewDetail({
+      label: "Submitted",
+      value: formatDealReviewDate(tip.created_at),
+      wide: true,
+    })
+  );
+
+  const actions = document.createElement("footer");
+  actions.className = "deal-review-actions";
+
+  [
+    ["Reject", "reject"],
+    ["Approve", "approve"],
+  ].forEach(([label, action]) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = `deal-review-${action}`;
+    button.textContent = label;
+    button.addEventListener("click", () => {
+      void moderateTip(tip.id, action, card);
+    });
+    actions.append(button);
+  });
+
+  card.append(details, actions);
+
+  return card;
+};
+
+const loadPendingTips = async () => {
+  const message = document.querySelector(
+    "[data-tip-review-message]"
+  );
+
+  message.textContent = "Loading tips…";
+
+  try {
+    const response = await fetch("/api/v1/admin/tips/pending");
+
+    if (!response.ok) {
+      throw new Error("Pending tips could not be loaded.");
+    }
+
+    const data = await response.json();
+
+    showPendingTips(data.tips.map(createTipReviewCard));
+    hydrateDashboardIcons();
+  } catch (error) {
+    console.warn(error);
+    message.textContent = "Pending tips could not be loaded.";
+  }
+};
+
 const openDealReview = () => {
   const overlay = document.querySelector(
     SELECTORS.dealReviewOverlay
@@ -3593,6 +3720,7 @@ const openDealReview = () => {
   );
 
   void loadPendingDealReviews();
+  void loadPendingTips();
 };
 
 const closeDealReview = () => {
@@ -3666,6 +3794,7 @@ const initializeDealReview = () => {
   );
 
   void loadPendingDealReviews();
+  void loadPendingTips();
 };
 
 const initializeStudentDeals = () => {

@@ -1,3 +1,5 @@
+from datetime import datetime
+
 import pytest
 
 from app.extensions import db
@@ -82,6 +84,9 @@ def test_pending_tips_are_listed_oldest_first_without_the_author(
         "text",
         "created_at",
     }
+    assert datetime.fromisoformat(
+        data["tips"][0]["created_at"]
+    ).tzinfo is not None
     assert "writer@colby.edu" not in response.text
     assert "Secret Writer" not in response.text
 
@@ -152,3 +157,18 @@ def test_moderation_is_for_admins_only(
     sign_in(client, author_id)
 
     assert send(f"/api/v1/admin/tips/{path}").status_code == 403
+
+
+def test_dashboard_shows_the_tip_review_only_to_admins(
+    app,
+    client,
+    author_id,
+):
+    app.config["ADMIN_EMAILS"] = {ADMIN_EMAIL}
+    sign_in(client, author_id)
+
+    assert "data-tip-review-list" not in client.get("/dashboard").text
+
+    sign_in(client, add_user(app, ADMIN_EMAIL))
+
+    assert "data-tip-review-list" in client.get("/dashboard").text
