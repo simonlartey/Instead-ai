@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"net/url"
 	"strings"
 	"sync"
 	"testing"
@@ -128,13 +129,15 @@ func TestARelayThatStopsAfterSendingLosesNothing(t *testing.T) {
 
 func TestRedisStopsAndStartsAgain(t *testing.T) {
 	owner, client := testkit.Database(t), testkit.Redis(t)
-	options, err := redis.ParseURL(testkit.RedisURL(t))
+	address, err := url.Parse(testkit.RedisURL(t))
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	proxy := testkit.NewProxy(t, options.Addr)
-	stream := openStream(t, "redis://"+proxy.Address, 1000)
+	// Only the host changes, so that both use the same database.
+	proxy := testkit.NewProxy(t, address.Host)
+	address.Host = proxy.Address
+	stream := openStream(t, address.String(), 1000)
 	relay := newRelay(quick, testkit.Store(t), stream)
 
 	testkit.AddWaiting(t, owner, 1)
