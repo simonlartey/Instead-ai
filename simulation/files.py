@@ -18,6 +18,10 @@ PHRASES = "phrases.jsonl"
 MANIFEST = "manifest.json"
 
 
+class DataError(ValueError):
+    """Raised when a folder does not hold what its manifest says."""
+
+
 def make_files(profile: str, seed: int, folder: Path) -> dict:
     """Write one set of towns with its answers, and return the manifest."""
 
@@ -90,3 +94,32 @@ def _checksum(files: dict[str, str]) -> str:
     return hashlib.sha256(
         json.dumps(files, sort_keys=True).encode()
     ).hexdigest()
+
+
+def read_world(folder: Path) -> tuple[World, dict]:
+    """Read the towns, and refuse files that were changed."""
+
+    try:
+        manifest = json.loads((folder / MANIFEST).read_text("utf-8"))
+        contents = {
+            name: (folder / name).read_bytes()
+            for name in (TOWNS, ARRIVALS, PHRASES)
+        }
+    except (OSError, ValueError) as error:
+        raise DataError(f"{folder} does not hold any towns.") from error
+
+    if manifest.get("version") != VERSION:
+        raise DataError("Another version made these files. Make them again.")
+
+    if manifest.get("files") != {
+        name: hashlib.sha256(content).hexdigest()
+        for name, content in contents.items()
+    }:
+        raise DataError("These files were changed. Make them again.")
+
+    towns, arrivals, phrases = (
+        [json.loads(line) for line in content.splitlines()]
+        for content in contents.values()
+    )
+
+    return World(towns, arrivals, phrases), manifest
