@@ -1,14 +1,25 @@
+from datetime import datetime, timezone
+
 from flask import current_app
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
 from app.extensions import db
-from app.models.place_tip import PlaceTip
+from app.models.place_tip import PlaceTip, TipStatus
 from app.models.user import User
 from app.schemas.place_tip import PlaceTipSubmission
 
 
 class DuplicateTipError(ValueError):
     """Raised when someone already has an open tip for a place."""
+
+
+class TipNotFoundError(LookupError):
+    """Raised when a tip cannot be found."""
+
+
+class InvalidTipStatusTransitionError(ValueError):
+    """Raised when a tip cannot move to the requested status."""
 
 
 def can_submit_tips(user: User | None) -> bool:
@@ -57,5 +68,70 @@ class PlaceTipService:
             raise DuplicateTipError(
                 "You already have a tip for this place."
             ) from error
+
+        return tip
+
+    def list_pending_tips(self) -> list[PlaceTip]:
+        """Return pending tips in review order."""
+
+        statement = (
+            select(PlaceTip)
+            .where(PlaceTip.status == TipStatus.PENDING)
+            .order_by(
+                PlaceTip.created_at.asc(),
+                PlaceTip.id.asc(),
+            )
+        )
+
+        return list(db.session.scalars(statement).all())
+
+    def approve_tip(self, tip_id: int) -> PlaceTip:
+        """Approve a pending tip."""
+
+        return self._change_status(
+            tip_id,
+            current=TipStatus.PENDING,
+            new=TipStatus.APPROVED,
+        )
+
+    def reject_tip(self, tip_id: int) -> PlaceTip:
+        """Reject a pending tip."""
+
+        return self._change_status(
+            tip_id,
+            current=TipStatus.PENDING,
+            new=TipStatus.REJECTED,
+        )
+
+    def remove_tip(self, tip_id: int) -> PlaceTip:
+        """Stop showing an approved tip."""
+
+        return self._change_status(
+            tip_id,
+            current=TipStatus.APPROVED,
+            new=TipStatus.REMOVED,
+        )
+
+    @staticmethod
+    def _change_status(
+        tip_id: int,
+        *,
+        current: TipStatus,
+        new: TipStatus,
+    ) -> PlaceTip:
+        tip = db.session.get(PlaceTip, tip_id)
+
+        if tip is None:
+            raise TipNotFoundError(f"Tip {tip_id} was not found.")
+
+        if tip.status is not current:
+            raise InvalidTipStatusTransitionError(
+                f"Only {current.value} tips can be {new.value}."
+            )
+
+        tip.status = new
+        tip.reviewed_at = datetime.now(timezone.utc)
+
+        db.session.commit()
 
         return tip
