@@ -794,6 +794,57 @@ svg {
   gap: 14px;
 }
 
+.saved-place-card {
+  min-width: 0;
+  padding: 20px;
+  background: var(--dashboard-surface-raised);
+  border: 1px solid var(--dashboard-border);
+  border-radius: var(--dashboard-radius-lg);
+  overflow-wrap: anywhere;
+}
+
+.saved-place-card .saved-place-actions {
+  grid-template-columns: minmax(0, 180px);
+  margin-top: 14px;
+}
+
+.saved-places-status {
+  color: var(--dashboard-muted);
+  line-height: 1.55;
+}
+
+.saved-places-status:not(:empty) {
+  margin: 18px 0;
+}
+
+.saved-places-list + .saved-places-status + button {
+  margin-top: 14px;
+}
+
+.saved-places-explore-button[hidden] {
+  display: none;
+}
+
+.saved-places-message {
+  position: fixed;
+  z-index: 1300;
+  right: 16px;
+  bottom: 16px;
+  left: 16px;
+  width: fit-content;
+  max-width: 460px;
+  margin: 0 auto;
+  padding: 14px 18px;
+  color: white;
+  background: #3b2a1a;
+  border-radius: 12px;
+  line-height: 1.45;
+}
+
+.saved-places-message[hidden] {
+  display: none;
+}
+
 .categories-view {
   min-height: 0;
   overflow: auto;

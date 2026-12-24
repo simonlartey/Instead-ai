@@ -694,7 +694,7 @@ def test_dashboard_uses_discovery_focused_sidebar(client, app):
     assert 'data-lucide="history"' in html
 
 
-def test_dashboard_supports_local_saved_places(client, app):
+def test_dashboard_supports_saved_places(client, app):
     authenticate_client(client, app)
 
     dashboard_response = client.get("/dashboard")
@@ -721,12 +721,9 @@ def test_dashboard_supports_local_saved_places(client, app):
     assert 'data-place-save-label' in html
     assert 'aria-pressed="false"' in html
 
-    assert (
-        '"cityguide:saved-place-ids"'
-        in javascript
-    )
-    assert "loadSavedPlaceIds" in javascript
-    assert "persistSavedPlaceIds" in javascript
+    assert "data-saved-places-message" in html
+    assert '"/api/v1/saved-places"' in javascript
+    assert "importBrowserSavedPlaces" in javascript
     assert "toggleSavedPlace" in javascript
     assert "updateSavedPlaceButtons" in javascript
     assert "initializeSavedPlaces" in javascript
@@ -775,11 +772,9 @@ def test_dashboard_contains_saved_places_view(client, app):
     assert 'data-saved-places-empty' in html
     assert "No saved places yet" in html
 
-    assert (
-        '"cityguide:saved-places"'
-        in javascript
-    )
-    assert "createSavedPlaceRecord" in javascript
+    assert "data-saved-places-status" in html
+    assert "data-saved-places-more" in html
+    assert "loadSavedPlaceDetails" in javascript
     assert "renderSavedPlacesView" in javascript
     assert "setDashboardView" in javascript
     assert (
