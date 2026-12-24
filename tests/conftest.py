@@ -23,6 +23,7 @@ if "test" not in (make_url(TEST_DATABASE_URL).database or ""):
 
 class TestConfig:
     TESTING = True
+    ENVIRONMENT = "test"
     SECRET_KEY = "test-secret-key"
     SQLALCHEMY_DATABASE_URI = TEST_DATABASE_URL
     SQLALCHEMY_TRACK_MODIFICATIONS = False

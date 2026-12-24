@@ -26,6 +26,7 @@ from app.services.conversation_manager import ConversationManager
 from app.services.conversation_orchestrator import (
     ConversationOrchestrator,
 )
+from app.startup import OUTSIDE_KEYS, StartupError
 from tests.conftest import TEST_DATABASE_URL, TestConfig
 
 
@@ -151,6 +152,8 @@ def start_app(**environment):
         env={
             **os.environ,
             "DATABASE_URL": TEST_DATABASE_URL,
+            "APP_ENV": "",
+            "FLASK_ENV": "",
             "PLACES_PROVIDER": "mock",
             "ASSISTANT_PROVIDER": "fake",
             **environment,
@@ -172,7 +175,7 @@ def start_app(**environment):
 )
 def test_production_does_not_start_with_an_unsafe_secret_key(key):
     class ProductionConfig(MockProviderConfig):
-        IS_PRODUCTION = True
+        ENVIRONMENT = "production"
         SECRET_KEY = key
 
     with pytest.raises(RuntimeError, match="SECRET_KEY"):
@@ -211,6 +214,55 @@ def test_app_stops_without_a_postgresql_address(address, message):
     assert result.returncode == 3
     assert message in result.stderr
     assert "Traceback" not in result.stderr
+
+
+@pytest.mark.parametrize(
+    ("environment", "message"),
+    (
+        ({"APP_ENV": "staging"}, "Set APP_ENV to one of"),
+        ({"FLASK_ENV": "staging"}, "Set APP_ENV to one of"),
+        (
+            {"APP_ENV": "demo", "FLASK_ENV": "production"},
+            "APP_ENV and FLASK_ENV disagree",
+        ),
+    ),
+)
+def test_app_stops_in_an_unclear_environment(environment, message):
+    result = start_app(SECRET_KEY="a-long-random-value", **environment)
+
+    assert result.returncode == 3
+    assert message in result.stderr
+
+
+@pytest.mark.parametrize("name", OUTSIDE_KEYS)
+def test_demo_does_not_start_with_an_outside_key(name):
+    class DemoConfig(MockProviderConfig):
+        ENVIRONMENT = "demo"
+
+    setattr(DemoConfig, name, "outside-key-value")
+
+    with pytest.raises(StartupError, match=name) as error:
+        create_app(DemoConfig)
+
+    assert "outside-key-value" not in str(error.value)
+
+
+def test_demo_does_not_start_with_outside_providers():
+    class DemoConfig(OpenAIProviderConfig):
+        ENVIRONMENT = "demo"
+        OPENAI_API_KEY = None
+
+    with pytest.raises(StartupError, match="ASSISTANT_PROVIDER=fake"):
+        create_app(DemoConfig)
+
+
+def test_demo_needs_its_own_secret_key():
+    class DemoConfig(MockProviderConfig):
+        ENVIRONMENT = "demo"
+        SECRET_KEY = "replace-with-a-secure-secret"
+
+    with pytest.raises(StartupError, match="SECRET_KEY"):
+        create_app(DemoConfig)
 
 
 def test_old_database_addresses_are_accepted():

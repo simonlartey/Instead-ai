@@ -14,10 +14,10 @@ DEVELOPMENT_SECRET_KEY = "dev-only-change-before-production"
 class Config:
     """Base application configuration."""
 
-    IS_PRODUCTION = (
-        os.environ.get("FLASK_ENV", "").strip().lower()
-        == "production"
-    )
+    # development, test, demo or production. FLASK_ENV still works.
+    APP_ENV = os.environ.get("APP_ENV", "").strip().lower()
+    FLASK_ENV = os.environ.get("FLASK_ENV", "").strip().lower()
+    ENVIRONMENT = APP_ENV or FLASK_ENV or None
 
     SECRET_KEY = os.environ.get(
         "SECRET_KEY",
@@ -108,7 +108,11 @@ class Config:
 
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"
-    SESSION_COOKIE_SECURE = IS_PRODUCTION
+    # A demo on this computer has no HTTPS, so it can opt out.
+    SESSION_COOKIE_SECURE = ENVIRONMENT == "production" or (
+        ENVIRONMENT == "demo"
+        and os.environ.get("DEMO_OVER_HTTP") != "1"
+    )
 
     # Accounts that may open the usage dashboard. Kept separate from
     # ADMIN_EMAILS so deal moderators cannot see usage data.
