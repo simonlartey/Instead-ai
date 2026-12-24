@@ -1,0 +1,61 @@
+# PostgreSQL and Redis for local development. Flask runs outside:
+#   docker compose -f infra/compose.yaml up --build --detach --wait
+#
+# The passwords are for local use only. Ports open on this computer only.
+name: instead-dev
+
+services:
+  postgres:
+    build: ./postgres
+    image: instead-postgres:16
+    environment:
+      POSTGRES_USER: instead
+      POSTGRES_PASSWORD: local-only
+      POSTGRES_DB: instead
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    configs:
+      - source: create-test-database
+        target: /docker-entrypoint-initdb.d/create-test-database.sql
+    healthcheck:
+      # Over TCP, because the first start briefly listens on a socket only.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "instead"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    mem_limit: 512m
+
+  redis:
+    image: redis:7.4.12@sha256:19f8c410eb398a34e767a57c9fd37cb9fb6e8c7b34439db8e8b856d861c10669
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+      - --maxmemory
+      - 128mb
+      - --maxmemory-policy
+      - noeviction
+    ports:
+      - "127.0.0.1:56379:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    mem_limit: 256m
+
+configs:
+  create-test-database:
+    # Runs once, when the volume is first created.
+    content: CREATE DATABASE instead_test;
+
+# Fixed names, so another project name can't point at other data.
+volumes:
+  postgres-data:
+    name: instead-dev-postgres
+  redis-data:
+    name: instead-dev-redis
