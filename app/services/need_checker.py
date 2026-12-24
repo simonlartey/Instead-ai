@@ -28,8 +28,12 @@ SOFT_NEED_TYPES = {
         "state_park",
     },
 }
-CLOSING_TIME = re.compile(r"(\d{1,2}):\d{2}\s*([AP])M\s*$")
-LATE_HOUR = 23
+# Google leaves out the first AM or PM when both are the same.
+LAST_OPENING = re.compile(
+    r"(\d{1,2}):(\d{2})\s*([AP]M)?\s*[–-]\s*"
+    r"(\d{1,2}):(\d{2})\s*([AP]M)\s*$"
+)
+LATE_MINUTES = 23 * 60
 
 
 class NeedStatus(Enum):
@@ -121,19 +125,27 @@ def _closes_late(hours_text: Any) -> NeedStatus:
     if hours_text.endswith("Closed"):
         return NeedStatus.NOT_MET
 
-    closing_time = CLOSING_TIME.search(hours_text)
+    match = LAST_OPENING.search(hours_text)
 
-    if closing_time is None:
+    if match is None:
         return NeedStatus.UNKNOWN
 
-    hour = int(closing_time[1]) % 12
-    is_late = (
-        hour + 12 >= LATE_HOUR
-        if closing_time[2] == "P"
-        else hour < 6
-    )
+    opens = _minutes(match[1], match[2], match[3] or match[6])
+    closes = _minutes(match[4], match[5], match[6])
 
-    return NeedStatus.MET if is_late else NeedStatus.NOT_MET
+    # Closing before it opens means closing after midnight.
+    if closes <= opens or closes >= LATE_MINUTES:
+        return NeedStatus.MET
+
+    return NeedStatus.NOT_MET
+
+
+def _minutes(hour: str, minute: str, half: str) -> int:
+    return (
+        int(hour) % 12 * 60
+        + int(minute)
+        + (12 * 60 if half == "PM" else 0)
+    )
 
 
 def _check(value, meets_need) -> NeedStatus:
