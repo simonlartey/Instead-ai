@@ -72,6 +72,11 @@ class Config:
         "30 per hour",
     )
 
+    DISCOVERY_PHOTO_RATE_LIMIT = os.environ.get(
+        "DISCOVERY_PHOTO_RATE_LIMIT",
+        "20 per hour",
+    )
+
     PHOTO_RATE_LIMIT = os.environ.get(
         "PHOTO_RATE_LIMIT",
         "300 per hour",

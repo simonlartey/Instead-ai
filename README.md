@@ -379,6 +379,7 @@ Configuration is loaded from environment variables through `config.py`. Never co
 | `ASSISTANT_MODEL` | For OpenAI mode | None | OpenAI model used by assistant providers. |
 | `SEARCH_RATE_LIMIT` | No | `10 per minute;100 per day` | Searches and follow-ups allowed per user. |
 | `DISCOVERY_RATE_LIMIT` | No | `30 per hour` | Discovery collections each user may load. One collection makes 1 to 3 Google searches. |
+| `DISCOVERY_PHOTO_RATE_LIMIT` | No | `20 per hour` | Times each user may load the photos on the four Discover cards. Each time makes 4 Google searches. Past the limit, the cards show icons only. |
 | `PHOTO_RATE_LIMIT` | No | `300 per hour` | Place-photo requests allowed per user. |
 | `SAVED_PLACES_RATE_LIMIT` | No | `30 per hour` | Requests for saved place details allowed per user. Each request looks up at most 10 places with Google. |
 | `USAGE_VIEWER_EMAILS` | For the usage dashboard | None | Comma-separated accounts that may open `/admin/usage`. Their own activity is not counted. |
@@ -662,6 +663,8 @@ Returns one collection (`trending`, `students` or `hidden-gems`) for a location:
 ```
 
 The dashboard requests each collection when it scrolls into view. Results are not stored on the server, because Google does not allow its place details to be kept.
+
+`POST /api/v1/discovery/photos` takes the same `location` and returns a photo reference for each card at the top of the page (`eat`, `relax`, `explore` and `shop`), or `null` when no photo is found. The dashboard requests them when Discover is opened.
 
 ### Place-photo proxy
 

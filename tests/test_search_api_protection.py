@@ -16,6 +16,7 @@ SEARCH = {"query": "Quiet cafe near campus"}
         ("get", "/api/v1/search/example"),
         ("post", "/api/v1/search/example/continue"),
         ("post", "/api/v1/discovery"),
+        ("post", "/api/v1/discovery/photos"),
         ("get", "/api/v1/place-photo"),
     ),
 )
@@ -46,6 +47,7 @@ def test_signed_out_search_does_not_call_provider(app, client):
 def limited_app():
     class LimitedConfig(TestConfig):
         SEARCH_RATE_LIMIT = "2 per minute"
+        DISCOVERY_PHOTO_RATE_LIMIT = "1 per hour"
 
     app = create_app(LimitedConfig)
 
@@ -106,3 +108,22 @@ def test_rate_limit_is_separate_for_each_user(limited_app):
         second.post("/api/v1/search", json=SEARCH).status_code
         == 200
     )
+
+
+def test_photo_limit_does_not_stop_collections(limited_app):
+    client = sign_in(limited_app, "photos@example.com")
+    data = {
+        "collection": "students",
+        "location": {"latitude": 44.552, "longitude": -69.6317},
+    }
+
+    statuses = [
+        client.post(path, json=data).status_code
+        for path in (
+            "/api/v1/discovery/photos",
+            "/api/v1/discovery/photos",
+            "/api/v1/discovery",
+        )
+    ]
+
+    assert statuses == [200, 429, 200]
