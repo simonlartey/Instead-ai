@@ -19,7 +19,7 @@ from app.services.conversation_orchestrator import (
 )
 from app.services.request_reader import (
     drop_unstated_limit,
-    names_only_a_place,
+    names_only_a_move,
     read_named_place,
     read_without_assistant,
 )
@@ -275,10 +275,11 @@ def test_named_places_are_read(text, name):
         ("closer", False),
         ("close to Logan Airport instead", True),
         ("Is it near Logan Airport?", False),
+        ("actually near me", True),
     ),
 )
 def test_only_a_plain_move_skips_the_assistant(message, expected):
-    assert names_only_a_place(message) is expected
+    assert names_only_a_move(message) is expected
 
 
 @pytest.mark.parametrize(
@@ -303,3 +304,69 @@ def test_the_name_is_left_out_of_the_words_to_search_for():
 
     assert intent.search_query == "tacos"
     assert intent.near_place == "Fenway Park"
+
+
+@pytest.mark.parametrize("message", ("something closer to me", "near me"))
+def test_near_me_returns_to_the_chosen_location(talk, message):
+    places = Places()
+    [_, _, answer] = talk(
+        FIRST_MESSAGE,
+        SECOND_MESSAGE,
+        message,
+        places=places,
+    )
+
+    assert places.searches[2]["latitude"] == BOSTON["latitude"]
+    # The old distances were from the airport, so they set no limit.
+    assert answer["filters"]["max_distance_meters"] is None
+
+
+def new_search(query):
+    return ConversationDecision(
+        action=ConversationAction.RUN_NEW_SEARCH,
+        rewritten_query=query,
+    )
+
+
+def test_a_new_search_stays_near_the_airport(app, signed_in_client, talk):
+    places = Places()
+    [first, _] = talk(FIRST_MESSAGE, SECOND_MESSAGE, places=places)
+    app.extensions["conversation_orchestrator"] = ConversationOrchestrator(
+        FakeConversationDecisionProvider(new_search("quiet sushi"))
+    )
+
+    def ask(message):
+        return signed_in_client.post(
+            f"/api/v1/search/{first['search_id']}/continue",
+            json={"message": message},
+        ).get_json()
+
+    answer = ask("quiet sushi")
+    assert places.searches[-1]["latitude"] == LOGAN["latitude"]
+    assert len(places.lookups) == 1
+    assert "Distances are from logan airport" in answer["response"]
+
+    ask("quiet sushi near Fenway Park")
+    assert places.lookups[-1][0] == "Fenway Park"
+
+    ask("quiet sushi near me")
+    assert places.searches[-1]["latitude"] == BOSTON["latitude"]
+
+
+@pytest.mark.parametrize(
+    ("message", "radius"),
+    (
+        ("quiet sushi", None),
+        ("quiet sushi within 2 miles", 3219),
+    ),
+)
+def test_a_rewritten_request_adds_no_limit(talk, message, radius):
+    places = Places()
+    talk(
+        FIRST_MESSAGE,
+        message,
+        places=places,
+        decision=new_search("quiet sushi within 2 miles"),
+    )
+
+    assert places.searches[1]["radius_meters"] == radius

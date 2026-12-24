@@ -20,6 +20,7 @@ from app.services.place_relevance_ranker import (
 )
 from app.services.request_reader import (
     add_stated_needs,
+    continue_from,
     drop_unstated_limit,
     read_without_assistant,
 )
@@ -96,12 +97,15 @@ class SearchService:
         self,
         search_request: SearchRequest,
         intent: SearchIntent | None = None,
+        previous: SearchIntent | None = None,
+        message: str = "",
     ) -> SearchExecutionResult:
         """
         Run a search.
 
         A follow-up passes the intent it refines, so that the request
-        is not interpreted again.
+        is not interpreted again. One that starts a new search passes
+        the previous intent and its message instead.
         """
 
         latitude = None
@@ -111,10 +115,13 @@ class SearchService:
             latitude = search_request.location.latitude
             longitude = search_request.location.longitude
 
-        intent = apply_filters(
-            intent or self._parse_search_intent(search_request.query),
-            search_request.filters,
-        )
+        if intent is None:
+            intent = self._parse_search_intent(search_request.query)
+
+            if previous is not None:
+                intent = continue_from(previous, message, intent)
+
+        intent = apply_filters(intent, search_request.filters)
 
         intent = self._find_near_point(intent, latitude, longitude)
         search_text = intent.search_query

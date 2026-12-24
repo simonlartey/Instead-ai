@@ -79,6 +79,11 @@ NAMED_PLACE = re.compile(
     rf"(\w[^,;!?]*?){NAME_END}",
     re.IGNORECASE,
 )
+NEAR_USER = re.compile(
+    r"\b(?:close to|closer to|nearer to|near to|near|next to|around) "
+    r"(?:me|us|here|where i am|my (?:current )?location)\b",
+    re.IGNORECASE,
+)
 QUESTION = re.compile(r"(?:is|are|was|were|does|do)\b", re.IGNORECASE)
 # Words that show that the user did set a limit of some kind.
 LIMITS_DISTANCE = re.compile(
@@ -161,32 +166,59 @@ def drop_unstated_limit(intent: SearchIntent) -> SearchIntent:
     return replace(intent, max_distance_meters=None)
 
 
-def names_only_a_place(message: str) -> bool:
+def names_only_a_move(message: str) -> bool:
     """Say whether a follow-up only moves the search somewhere else."""
 
-    if read_named_place(message) is None or QUESTION.match(message):
+    if QUESTION.match(message) or not (
+        read_named_place(message) or asks_near_user(message)
+    ):
         return False
 
-    rest = NAMED_PLACE.sub(" ", " ".join(message.split()))
+    rest = " ".join(message.split())
+
+    for pattern in (NAMED_PLACE, NEAR_USER):
+        rest = pattern.sub(" ", rest)
 
     return not FILLER.sub(" ", rest.lower()).strip()
 
 
-def move_to_named_place(
+def asks_near_user(message: str) -> bool:
+    return _find(NEAR_USER, " ".join(message.split())) is not None
+
+
+def leaves_named_place(message: str, intent: SearchIntent) -> bool:
+    """Say whether a follow-up goes back to the chosen location."""
+
+    return bool(
+        intent.near_place
+        and asks_near_user(message)
+        and not read_named_place(message)
+    )
+
+
+def move_search(
     message: str,
     updates: SearchFilterUpdates,
+    intent: SearchIntent,
 ) -> SearchFilterUpdates:
     """
-    Search around the place that a follow-up names.
+    Search around the place that a follow-up names, or the user.
 
     "Close to Logan Airport" sets no limit in miles, so a limit that
     the assistant chose is left out.
     """
 
     near_place = updates.near_place or read_named_place(message)
+    is_leaving = leaves_named_place(message, intent)
 
-    if near_place is None:
+    if near_place is None and not is_leaving:
         return updates
+
+    removed = set(updates.removed) - {"near_place"}
+
+    if is_leaving:
+        near_place = None
+        removed.add("near_place")
 
     return replace(
         updates,
@@ -196,9 +228,48 @@ def move_to_named_place(
             if LIMITS_DISTANCE.search(_normalize(message))
             else None
         ),
-        removed=tuple(
-            name for name in updates.removed if name != "near_place"
-        ),
+        removed=tuple(sorted(removed)),
+    )
+
+
+def continue_from(
+    previous: SearchIntent,
+    message: str,
+    intent: SearchIntent,
+) -> SearchIntent:
+    """
+    Carry the named place into a new search in the same conversation.
+
+    The assistant wrote the new request, so a distance limit counts
+    only if the user stated one, now or before.
+    """
+
+    text = _normalize(message)
+
+    if (
+        firm_needs(previous).max_distance_meters is None
+        and not LIMITS_DISTANCE.search(text)
+        and not _find(RELATIVE_WORDS["max_distance_meters"], text)
+    ):
+        intent = replace(intent, max_distance_meters=None)
+
+    if leaves_named_place(message, previous):
+        return replace(intent, near_place=None, near_point=None)
+
+    near_place = (
+        read_named_place(message)
+        or intent.near_place
+        or previous.near_place
+    )
+    is_same_place = (
+        near_place is not None
+        and near_place.lower() == (previous.near_place or "").lower()
+    )
+
+    return replace(
+        intent,
+        near_place=near_place,
+        near_point=previous.near_point if is_same_place else None,
     )
 
 
