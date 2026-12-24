@@ -343,7 +343,7 @@ You need Python 3.11, Docker with Compose, and Node.js only for JavaScript synta
    ```bash
    python -m venv .venv
    source .venv/bin/activate
-   pip install -r requirements.txt
+   python -m pip install -r requirements.txt
    ```
 
 2. Create the environment file. It works as it is. Add keys only for the live providers.
@@ -361,8 +361,8 @@ You need Python 3.11, Docker with Compose, and Node.js only for JavaScript synta
 4. Create the tables and the invented people.
 
    ```bash
-   flask --app run.py db upgrade
-   flask --app run.py demo seed
+   python -m flask --app run.py db upgrade
+   python -m flask --app run.py demo seed
    ```
 
 5. Start the app, then open http://127.0.0.1:5000.
@@ -388,15 +388,16 @@ Earlier versions kept their data in `cityguide.db`. Copy it once into the new, e
 3. Start PostgreSQL and Redis, and create the tables. Do not add the invented people first, because the copy needs an empty database.
 
    ```bash
-   pip install -r requirements.txt
+   source .venv/bin/activate
+   python -m pip install -r requirements.txt
    docker compose -f infra/compose.yaml up --build --detach --wait
-   flask --app run.py db upgrade
+   python -m flask --app run.py db upgrade
    ```
 
 4. Copy the data, then start the app.
 
    ```bash
-   flask --app run.py import-sqlite cityguide.db
+   python -m flask --app run.py import-sqlite cityguide.db
    python run.py
    ```
 
@@ -447,7 +448,7 @@ Configuration is loaded from environment variables through `config.py`. Never co
 | `demo` | The app does not start with keys present | If turned on | Marked as a demo |
 | `production` | Optional | Never | Not marked as a demo |
 
-`flask --app run.py demo mark` marks an empty database as a demo. The mark can't be changed or removed, and a server refuses to start when its environment and database don't match. [ADR 6](docs/adr/0006-isolated-demo.md) explains why.
+`python -m flask --app run.py demo mark` marks an empty database as a demo. The mark can't be changed or removed, and a server refuses to start when its environment and database don't match. [ADR 6](docs/adr/0006-isolated-demo.md) explains why.
 
 For live AI and place retrieval:
 
@@ -466,7 +467,7 @@ ASSISTANT_MODEL=your-configured-model
 Create a migration after changing SQLAlchemy models:
 
 ```bash
-flask --app run.py db migrate -m "describe the schema change"
+python -m flask --app run.py db migrate -m "describe the schema change"
 ```
 
 Review the generated migration before applying it.
@@ -474,19 +475,19 @@ Review the generated migration before applying it.
 Apply all pending migrations:
 
 ```bash
-flask --app run.py db upgrade
+python -m flask --app run.py db upgrade
 ```
 
 Show the current migration revision:
 
 ```bash
-flask --app run.py db current
+python -m flask --app run.py db current
 ```
 
 View migration history:
 
 ```bash
-flask --app run.py db history
+python -m flask --app run.py db history
 ```
 
 Do not edit a migration that has already been applied in a shared or production environment. Create a new corrective migration instead.

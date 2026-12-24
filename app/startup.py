@@ -155,7 +155,7 @@ def check_database(app: Flask) -> None:
     if is_demo and not is_marked:
         raise StartupError(
             "This database is not marked as a demo. For a new, empty "
-            "one, run: flask --app run.py demo mark"
+            "one, run: python -m flask --app run.py demo mark"
         )
 
     if is_marked and not is_demo:

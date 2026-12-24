@@ -120,7 +120,7 @@ def _require_empty_target(target: Connection, tables: list[Table]) -> None:
     if any(table.name not in names for table in tables):
         raise ImportRefused(
             "The new database is not ready. Run: "
-            "flask --app run.py db upgrade"
+            "python -m flask --app run.py db upgrade"
         )
 
     # Nobody can sign up between this check and the copy.
