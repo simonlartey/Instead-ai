@@ -25,14 +25,9 @@ class PlaceTip(db.Model):
 
     id: Mapped[int] = mapped_column(primary_key=True)
 
+    # Google allows place IDs to be stored, but not place details.
     place_id: Mapped[str] = mapped_column(
         String(255),
-        nullable=False,
-    )
-
-    # Sent by the author to help the reviewer. Never shown as fact.
-    place_name: Mapped[str] = mapped_column(
-        String(200),
         nullable=False,
     )
 

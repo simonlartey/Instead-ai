@@ -16,7 +16,6 @@ def add_user(email="writer@colby.edu"):
 def build_tip(user, **overrides):
     values = {
         "place_id": "place-1",
-        "place_name": "Corner Cafe",
         "author_id": user.id,
         "text": "Ask for the student menu.",
     }

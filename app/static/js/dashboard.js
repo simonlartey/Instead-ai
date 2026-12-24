@@ -3860,12 +3860,10 @@ const createTipReviewCard = (tip) => {
   const details = document.createElement("div");
   details.className = "deal-review-details";
 
-  // The writer sends the place name, so the link shows which place
-  // the tip is really about.
   const placeUrl = new URL(
     "https://www.google.com/maps/search/?api=1"
   );
-  placeUrl.searchParams.set("query", tip.place_name);
+  placeUrl.searchParams.set("query", tip.place_name || "Place");
   placeUrl.searchParams.set("query_place_id", tip.place_id);
 
   details.append(
@@ -3875,8 +3873,8 @@ const createTipReviewCard = (tip) => {
       wide: true,
     }),
     createDealReviewDetail({
-      label: "Place name sent with the tip",
-      value: tip.place_name,
+      label: "Place",
+      value: tip.place_name || "Name unavailable",
     }),
     createDealReviewDetail({
       label: "Check the place",
@@ -5230,7 +5228,6 @@ const submitPlaceTip = async (form) => {
       },
       body: JSON.stringify({
         place_id: place.id,
-        place_name: String(place.name).slice(0, 200),
         text: form.elements.text.value,
       }),
     });
