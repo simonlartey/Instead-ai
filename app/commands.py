@@ -16,6 +16,7 @@ from app.demand.service_role import (
 )
 from app.demand.totals import find_wrong_totals, recount
 from app.extensions import db
+from app.gaps.decisions import count_decisions, make_decisions
 from app.models import Community
 from app.services.demo_demand import add_demo_demand
 from app.services.demo_service import (
@@ -232,6 +233,19 @@ def set_up_reader_role(name: str, password: str) -> None:
     """Give the reader its own database role. Safe to repeat."""
 
     _set_up_role(name, password, READER_GRANTS)
+
+
+gaps_commands = AppGroup("gaps", help="Look for what is missing.")
+
+
+@gaps_commands.command("find")
+def find_gaps() -> None:
+    """Decide again for each need, up to yesterday. Safe to repeat."""
+
+    click.echo(f"Decisions saved: {make_decisions()}.")
+
+    for name, decision, count in count_decisions():
+        click.echo(f"  {name}: {decision} {count}")
 
 
 demand_commands = AppGroup("demand", help="Look after the totals.")
