@@ -56,6 +56,7 @@ class OpenAIConversationDecisionProvider(
         conversation_history: list[dict[str, str]],
         places: list[dict[str, Any]],
     ) -> ConversationDecision:
+        compact_places = self._compact_places(places)
         response = self.client.responses.create(
             model=self.model,
             store=False,
@@ -99,7 +100,7 @@ class OpenAIConversationDecisionProvider(
                 "\n\nConversation history:\n"
                 f"{json.dumps(conversation_history, ensure_ascii=False)}"
                 "\n\nCurrent places:\n"
-                f"{json.dumps(self._compact_places(places), ensure_ascii=False)}"
+                f"{json.dumps(compact_places, ensure_ascii=False)}"
                 "\n\nLatest user message:\n"
                 f"{message}"
             ),

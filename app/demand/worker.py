@@ -17,6 +17,7 @@ import time
 from collections import Counter
 from datetime import timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from typing import Any
 from uuid import UUID
 
 import redis
@@ -30,7 +31,6 @@ from sqlalchemy.exc import (
 )
 
 from app.demand.handling import (
-    Result,
     UnknownVersionError,
     give_up,
     handle_event,
@@ -145,16 +145,18 @@ class Worker:
     def _take_over(self) -> list:
         """Get what failed a while ago, or what a stopped worker left."""
 
-        return self._client.xautoclaim(
+        answer: Any = self._client.xautoclaim(
             self._stream,
             GROUP,
             self._name,
             min_idle_time=int(self._retry_seconds * 1000),
             count=BATCH,
-        )[1]
+        )
+
+        return answer[1]
 
     def _read(self) -> list:
-        answer = self._client.xreadgroup(
+        answer: Any = self._client.xreadgroup(
             GROUP,
             self._name,
             {self._stream: ">"},
@@ -164,7 +166,12 @@ class Worker:
 
         return answer[0][1] if answer else []
 
-    def _handle(self, message_id, fields, is_taken_over: bool) -> None:
+    def _handle(
+        self,
+        message_id: str,
+        fields: dict[str, str] | None,
+        is_taken_over: bool,
+    ) -> None:
         try:
             event_id = UUID((fields or {}).get("event_id", ""))
         except ValueError:
@@ -204,7 +211,9 @@ class Worker:
         self._count(result)
         self._confirm(message_id)
 
-    def _give_up(self, message_id, event_id: UUID, reason: str) -> None:
+    def _give_up(
+        self, message_id: str, event_id: UUID, reason: str
+    ) -> None:
         give_up(event_id, reason)
         self._count("failed")
         self._confirm(message_id)
@@ -213,11 +222,11 @@ class Worker:
             extra={"fields": {"reason": reason}},
         )
 
-    def _confirm(self, message_id) -> None:
+    def _confirm(self, message_id: str) -> None:
         self._client.xack(self._stream, GROUP, message_id)
 
-    def _count_deliveries(self, message_id) -> int:
-        waiting = self._client.xpending_range(
+    def _count_deliveries(self, message_id: str) -> int:
+        waiting: Any = self._client.xpending_range(
             self._stream, GROUP, min=message_id, max=message_id, count=1
         )
 
@@ -274,7 +283,13 @@ class HealthServer(ThreadingHTTPServer):
 
     daemon_threads = True
 
-    def __init__(self, address, app: Flask, worker: Worker, client) -> None:
+    def __init__(
+        self,
+        address: tuple[str, int],
+        app: Flask,
+        worker: Worker,
+        client: redis.Redis,
+    ) -> None:
         self.app = app
         self.worker = worker
         self.client = client
@@ -326,7 +341,7 @@ class _HealthHandler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body.encode())
 
-    def log_message(self, *_) -> None:
+    def log_message(self, *_: Any) -> None:
         """Health checks are not worth a line."""
 
 

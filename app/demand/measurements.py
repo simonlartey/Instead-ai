@@ -196,7 +196,7 @@ def find_community(user: User, location: SearchLocation) -> Community | None:
     return min(near, key=lambda item: item[0])[1] if near else None
 
 
-def _kilometers_between(start, end) -> float:
+def _kilometers_between(start: SearchLocation, end: Community) -> float:
     latitude = radians(end.latitude - start.latitude) / 2
     longitude = radians(end.longitude - start.longitude) / 2
     value = sin(latitude) ** 2 + (

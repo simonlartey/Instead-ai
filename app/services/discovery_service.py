@@ -110,7 +110,9 @@ class DiscoveryService:
         photos = {}
         used_ids = set()
 
-        for mood, places in zip(MOOD_PHOTO_QUERIES, results):
+        for mood, places in zip(
+            MOOD_PHOTO_QUERIES, results, strict=True
+        ):
             place = next(
                 (
                     place

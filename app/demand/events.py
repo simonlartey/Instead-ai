@@ -26,7 +26,7 @@ from app.extensions import db
 SCHEMA_VERSION = 1
 
 
-def _keyed_digest(*parts) -> bytes:
+def _keyed_digest(*parts: object) -> bytes:
     key = current_app.config["DEMAND_CODE_KEY"].encode()
     message = ":".join(str(part) for part in parts).encode()
 

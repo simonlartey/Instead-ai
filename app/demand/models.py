@@ -1,3 +1,4 @@
+from collections.abc import Iterable
 from datetime import date, datetime
 from enum import StrEnum
 from uuid import UUID, uuid4
@@ -60,7 +61,7 @@ class Signal(StrEnum):
 ANY_TIME = "any"
 
 
-def one_of(column: str, values) -> str:
+def one_of(column: str, values: Iterable[str]) -> str:
     return f"{column} IN ({', '.join(repr(str(item)) for item in values)})"
 
 

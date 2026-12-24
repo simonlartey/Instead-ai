@@ -9,6 +9,7 @@ does not, is in docs/adr/0005-consent-and-privacy.md:
   taken from another to find a small group.
 """
 
+from collections.abc import Mapping
 from datetime import date, datetime, timedelta
 from itertools import product
 from zoneinfo import ZoneInfo
@@ -30,7 +31,10 @@ from app.demand.totals import TOTAL_DAYS
 from app.extensions import db
 
 
-TIME_LABELS = {ANY_TIME: "No time named", **TIME_WINDOW_LABELS}
+TIME_LABELS: dict[str, str] = {
+    ANY_TIME: "No time named",
+    **{str(window): label for window, label in TIME_WINDOW_LABELS.items()},
+}
 NOT_ENOUGH = {"status": "not_enough_data"}
 
 
@@ -38,7 +42,7 @@ class ReportError(ValueError):
     """Raised for an area or a day that has no report."""
 
 
-def parse_report_choice(values) -> dict:
+def parse_report_choice(values: Mapping[str, str]) -> dict:
     """Read the area and the day from an address."""
 
     try:

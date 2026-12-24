@@ -1,7 +1,9 @@
 """A small invented catalog, with gaps on purpose."""
 
+from collections.abc import Iterable
 from datetime import datetime, time, timedelta, timezone
 from math import cos, radians
+from typing import Any
 
 from sqlalchemy import select, update
 
@@ -27,7 +29,13 @@ WEEKDAYS = range(5)
 _YES, _NO = Availability.AVAILABLE, Availability.UNAVAILABLE
 
 
-def _offer(category, price=None, met=(), not_met=(), available=_YES):
+def _offer(
+    category: Category,
+    price: int | None = None,
+    met: Iterable[Need] = (),
+    not_met: Iterable[Need] = (),
+    available: Availability = _YES,
+) -> dict[str, Any]:
     return {
         "category": category,
         "price_cents": price,
@@ -40,7 +48,7 @@ def _offer(category, price=None, met=(), not_met=(), available=_YES):
 # Name, meters north and east of the center, days since it was
 # confirmed, days since the hours were confirmed (None: never), hours,
 # and offers. A weekday that is missing is not known.
-DEMO_BUSINESSES = (
+DEMO_BUSINESSES: tuple[tuple[Any, ...], ...] = (
     # Everything is known.
     (
         "Invented Noodle Bar",
@@ -145,14 +153,13 @@ def add_demo_catalog(community: Community) -> int:
         raise ValueError("Only an invented area can have invented offers.")
 
     now = datetime.now(timezone.utc)
-    known = {
-        name: business_id
-        for name, business_id in db.session.execute(
+    known = dict(
+        db.session.execute(
             select(Business.name, Business.id).where(
                 Business.community_id == community.id
             )
-        )
-    }
+        ).tuples().all()
+    )
     added = 0
 
     for name, offset, offer_age, hours_age, hours, offers in DEMO_BUSINESSES:
@@ -183,16 +190,16 @@ def add_demo_catalog(community: Community) -> int:
 
 
 def _add(
-    community,
-    now,
-    name,
-    offset,
-    offer_age,
-    hours_age,
-    hours,
-    offers,
-    status=BusinessStatus.ACTIVE,
-):
+    community: Community,
+    now: datetime,
+    name: str,
+    offset: tuple[int, int],
+    offer_age: int | None,
+    hours_age: int | None,
+    hours: list[tuple[Iterable[int], str | None, str | None]],
+    offers: list[dict[str, Any]],
+    status: BusinessStatus = BusinessStatus.ACTIVE,
+) -> None:
     business = Business(
         community_id=community.id, is_synthetic=True, name=name, status=status
     )
@@ -244,7 +251,12 @@ def _add(
     )
 
 
-def _confirm_again(business_id, now, offer_age, hours_age):
+def _confirm_again(
+    business_id: int,
+    now: datetime,
+    offer_age: int | None,
+    hours_age: int | None,
+) -> None:
     locations = select(BusinessLocation.id).where(
         BusinessLocation.business_id == business_id
     )

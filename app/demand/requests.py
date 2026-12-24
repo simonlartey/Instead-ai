@@ -122,7 +122,7 @@ def save_request(
         select(func.count()).select_from(open_requests.subquery())
     )
 
-    if count >= MAX_OPEN_REQUESTS:
+    if (count or 0) >= MAX_OPEN_REQUESTS:
         db.session.rollback()
         raise TooManyRequestsError(
             f"You can have up to {MAX_OPEN_REQUESTS} open requests. "

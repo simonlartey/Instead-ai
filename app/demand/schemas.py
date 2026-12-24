@@ -1,3 +1,4 @@
+from collections.abc import Iterable
 from typing import Any
 
 from app.demand.choices import BUDGET_LABELS, Category, Need, TimeWindow
@@ -51,7 +52,7 @@ def parse_wish(data: Any) -> dict:
     }
 
 
-def _choice(value: Any, choices, name: str) -> str:
+def _choice(value: Any, choices: Iterable[str], name: str) -> str:
     if not isinstance(value, str) or value not in set(choices):
         raise DemandValidationError(f"Choose {name} from the list.")
 

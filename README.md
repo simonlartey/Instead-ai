@@ -316,7 +316,9 @@ instead-ai/
 ├── config.py                    # Application configuration
 ├── Procfile                     # Heroku release and web processes
 ├── pytest.ini                   # Pytest configuration
+├── pyproject.toml               # Rules for Ruff and mypy
 ├── requirements.txt             # Python dependencies
+├── requirements-dev.txt         # The same, with Ruff and mypy
 ├── run.py                       # Application entry point
 └── README.md
 ```
@@ -586,6 +588,16 @@ Generate a coverage report:
 ```bash
 pytest --cov=app --cov-report=term-missing
 ```
+
+Check the style and look for likely mistakes with Ruff, and check types with mypy. GitHub runs the same:
+
+```bash
+python -m pip install -r requirements-dev.txt
+ruff check .
+mypy
+```
+
+`pyproject.toml` holds the rules, and says which older code is not checked for types yet.
 
 To use another PostgreSQL, set `TEST_DATABASE_URL` to an empty throwaway database, because the tests drop their tables. `TEST_REDIS_URL` sets another Redis.
 

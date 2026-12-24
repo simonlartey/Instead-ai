@@ -1,6 +1,8 @@
 """PostGIS points, without another dependency."""
 
-from sqlalchemy import func, type_coerce
+from typing import Any
+
+from sqlalchemy import TypeCoerce, func, type_coerce
 from sqlalchemy.dialects.postgresql.base import ischema_names
 from sqlalchemy.types import UserDefinedType
 
@@ -18,7 +20,7 @@ class Geography(UserDefinedType):
         self.kind = kind
         self.srid = int(srid)
 
-    def get_col_spec(self, **_) -> str:
+    def get_col_spec(self, **_: Any) -> str:
         return f"geography({self.kind},{self.srid})"
 
 
@@ -26,7 +28,7 @@ class Geography(UserDefinedType):
 ischema_names["geography"] = Geography
 
 
-def make_point(latitude: float, longitude: float):
+def make_point(latitude: float, longitude: float) -> TypeCoerce[Any]:
     # Longitude comes first in PostGIS.
     return type_coerce(
         func.geography(

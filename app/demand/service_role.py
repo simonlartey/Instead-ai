@@ -1,5 +1,8 @@
 """The database roles of the Go events service and the worker."""
 
+from contextlib import closing
+from typing import Any
+
 from psycopg2 import sql
 
 from app.extensions import db
@@ -37,7 +40,7 @@ def set_up_service_role(
     connection = db.engine.raw_connection()
 
     try:
-        with connection.cursor() as cursor:
+        with closing(connection.cursor()) as cursor:
             cursor.execute(
                 "SELECT rolsuper FROM pg_roles WHERE rolname = %s", (name,)
             )
@@ -74,7 +77,7 @@ def set_up_service_role(
         connection.close()
 
 
-def _owns_tables(cursor, name: str) -> bool:
+def _owns_tables(cursor: Any, name: str) -> bool:
     cursor.execute(
         "SELECT EXISTS (SELECT 1 FROM pg_tables WHERE tableowner = %s)",
         (name,),
