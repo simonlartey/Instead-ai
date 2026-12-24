@@ -22,6 +22,23 @@ jobs:
         python-version:
           - "3.11"
 
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: instead_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      POSTGRES_URL: postgresql://postgres:postgres@localhost:5432/instead_test
+
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -40,6 +57,19 @@ jobs:
       - name: Compile Python source
         run: |
           python -m compileall app config.py run.py
+
+      - name: Check migrations on PostgreSQL
+        env:
+          DATABASE_URL: ${{ env.POSTGRES_URL }}
+        run: |
+          flask --app run.py db upgrade
+          flask --app run.py db check
+          flask --app run.py db downgrade base
+
+      - name: Run tests on PostgreSQL
+        env:
+          TEST_DATABASE_URL: ${{ env.POSTGRES_URL }}
+        run: pytest
 
       - name: Run tests with coverage
         run: pytest --cov=app --cov-report=term-missing --cov-fail-under=90

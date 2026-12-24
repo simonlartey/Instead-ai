@@ -499,6 +499,12 @@ Generate a coverage report:
 pytest --cov=app --cov-report=term-missing
 ```
 
+Run the tests against PostgreSQL. Use an empty throwaway database, because the tests drop their tables:
+
+```bash
+TEST_DATABASE_URL=postgresql://localhost/instead_test pytest
+```
+
 Compile Python modules:
 
 ```bash
