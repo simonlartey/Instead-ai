@@ -5,7 +5,7 @@ from collections.abc import Callable, Hashable, Iterable
 from dataclasses import dataclass
 from random import Random
 
-from app.needs.reading import Asks, Found, Reading
+from app.needs.reading import Asks, Found, Reading, T
 from simulation.phrases import Phrase
 
 
@@ -64,8 +64,8 @@ def score(phrases: Iterable[Phrase], read: Reader) -> Scores:
 
     return Scores(
         sentences=len(pairs),
-        macro_f1=sum(f1.values()) / len(f1),
-        interval=_interval(labels),
+        macro_f1=_macro_f1(labels),
+        interval=_interval(labels, _macro_f1),
         f1=f1,
         right=sum(expected == found for expected, found in labels),
         not_sure=sum(found == NOT_SURE for _, found in labels),
@@ -93,6 +93,25 @@ def score(phrases: Iterable[Phrase], read: Reader) -> Scores:
             ),
         },
     )
+
+
+def lead_over(
+    phrases: Iterable[Phrase], read: Reader, other: Reader
+) -> tuple[float, float, float]:
+    """Return how much better the first one is, and the interval."""
+
+    pairs = [
+        (label_pair(phrase, read(phrase.text)),
+         label_pair(phrase, other(phrase.text)))
+        for phrase in phrases
+    ]  # fmt: skip
+
+    def lead(picked: list[tuple[tuple[str, str], tuple[str, str]]]) -> float:
+        return _macro_f1([a for a, _ in picked]) - _macro_f1(
+            [b for _, b in picked]
+        )
+
+    return (lead(pairs), *_interval(pairs, lead))
 
 
 def label_pair(phrase: Phrase, reading: Reading) -> tuple[str, str]:
@@ -125,19 +144,21 @@ def f1_of_each(labels: list[tuple[str, str]]) -> dict[str, float]:
     }
 
 
+def _macro_f1(labels: list[tuple[str, str]]) -> float:
+    f1 = f1_of_each(labels)
+
+    return sum(f1.values()) / len(f1)
+
+
 def _interval(
-    labels: list[tuple[str, str]], rounds: int = 1_000
+    items: list[T], measure: Callable[[list[T]], float], rounds: int = 1_000
 ) -> tuple[float, float]:
     """Pick as many sentences again, with repeats, many times."""
 
     chance = Random(1)
-    results = []
-
-    for _ in range(rounds):
-        f1 = f1_of_each(chance.choices(labels, k=len(labels)))
-        results.append(sum(f1.values()) / len(f1))
-
-    results.sort()
+    results = sorted(
+        measure(chance.choices(items, k=len(items))) for _ in range(rounds)
+    )
 
     return results[rounds * 25 // 1000], results[rounds * 975 // 1000 - 1]
 

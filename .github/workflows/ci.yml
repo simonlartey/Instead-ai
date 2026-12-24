@@ -222,3 +222,23 @@ jobs:
         run: |
           python -m pip install pip-audit==2.10.1
           pip-audit -r requirements.txt
+          pip-audit --no-deps -r requirements-needs.txt
+
+  needs:
+    name: Reader of sentences
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Build the image with the model
+        run: docker build -f infra/needs/Dockerfile -t instead-needs .
+
+      - name: Score the reader without a network
+        run: |
+          docker run --rm --network none --memory 512m \
+            -v "$PWD/evaluation:/srv/instead/evaluation:ro" \
+            -v "$PWD/simulation:/srv/instead/simulation:ro" \
+            instead-needs python -m evaluation.reading \
+            --split choosing --reader meaning --minimum 0.55

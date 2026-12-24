@@ -102,6 +102,34 @@ The rules use word lists and patterns. Their words come only from the lists of t
 
 The tuning score means nothing, because the lists were made from these sentences. With new sentences the rules mostly don't know the words. Prices (18 of 18) and times (13 of 14) are read well, because there are few ways to write them.
 
+### The meaning of a sentence
+
+`app/needs/meaning.py` uses [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) (Apache License 2.0), a small open model that turns a sentence into 384 numbers. Each category has the average of its tuning sentences and its label in the app. The closest average wins. The category that the rules read gets 0.1 more, and with a lead below 0.01 the answer is "not sure". Everything else, such as the price, still comes from the rules.
+
+72 ways were compared on the choosing sentences, and then a few limits for "not sure": the closest 1, 3 or 5 examples, the best two of each category, averages and a small classifier, each with more or fewer examples, with or without the words after "not", and with or without the rules. The best ones differ by less than chance does with 79 sentences, so a simple one of them was taken.
+
+| Choosing sentences | Number | Rules | Meaning | Interval | Not sure |
+|---|---|---|---|---|---|
+| All | 79 | 0.40 | 0.63 | 0.52 to 0.72 | 9 |
+| By hand only | 52 | 0.38 | 0.63 | 0.49 to 0.74 | 6 |
+| All, with a typing mistake | 79 | 0.38 | 0.57 | 0.46 to 0.66 | 5 |
+
+It is 0.23 better than the rules (0.13 to 0.35), so it is worth its size. These scores are a little too good, because the way was chosen with the same sentences.
+
+The model runs only in the image of `infra/needs`, never in the web app:
+
+```bash
+docker build -f infra/needs/Dockerfile -t instead-needs .
+docker run --rm --network none --memory 512m \
+  -v "$PWD/evaluation:/srv/instead/evaluation:ro" \
+  -v "$PWD/simulation:/srv/instead/simulation:ro" \
+  instead-needs python -m evaluation.reading --split choosing --reader meaning
+```
+
+- The model file has a fixed revision and checksum. It is downloaded only while the image is built.
+- ONNX Runtime stays at 1.28, because newer versions send data about their use to Microsoft by default. `ORT_DISABLE_TELEMETRY` is also set.
+- The model file is made for Intel and AMD processors. It was not tried on ARM.
+
 **A limit:** the sentences of all splits and these rules have the same author. Nothing was added because of a choosing or final sentence, but an author can't forget them. This can make the scores better than they would be with sentences of other people.
 
 ## In a database
