@@ -244,7 +244,7 @@ Dashboard refresh
 
 ### Data
 
-- PostgreSQL 16, in development, tests and production
+- PostgreSQL 16 with PostGIS, in development, tests and production
 - Redis 7, with a stream that delivers demand events
 - SQLAlchemy ORM
 
@@ -278,6 +278,7 @@ Generated files such as `__pycache__`, `.pyc` files, local databases, virtual en
 ```text
 instead-ai/
 ├── app/
+│   ├── catalog/                 # What businesses offer, where and when
 │   ├── demand/                  # Requests, consent, events, the worker and totals
 │   ├── models/                  # Domain and database models
 │   ├── oauth/                   # Google OAuth configuration
@@ -462,6 +463,7 @@ Configuration is loaded from environment variables through `config.py`. Never co
 | `SAVED_PLACES_RATE_LIMIT` | No | `30 per hour` | Requests for the names and addresses of saved places allowed per user. Each request looks up at most 25 places with Google. |
 | `SAVED_PLACES_LIVE_RATE_LIMIT` | No | `90 per hour` | Requests for the ratings and hours of saved places allowed per user. Each request looks up at most 25 places with Google, at a higher price. |
 | `USAGE_VIEWER_EMAILS` | For the usage dashboard | None | Comma-separated accounts that may open `/admin/usage` and `/admin/demand`. Their own activity is not counted. |
+| `CATALOG_FRESH_DAYS` | No | `90` | Catalog information that was confirmed longer ago counts as not known. |
 | `USAGE_TIME_ZONE` | No | `America/New_York` | Time zone for daily and weekly counts. |
 | `ADMIN_EMAILS` | For moderation access | None | Comma-separated list of authorized administrator email addresses when supported by the active configuration. |
 | `OAUTHLIB_INSECURE_TRANSPORT` | Local OAuth only | Disabled | Allows OAuth over local HTTP. Never enable in production. |
@@ -801,6 +803,20 @@ Accounts in `USAGE_VIEWER_EMAILS` can see the totals. Everyone else gets 404:
 - `GET /api/v1/admin/demand` returns one area on one finished day, chosen with `community_id` and `day`. Requests, "not found" answers and finished searches are separate. A total under the smallest group is `not_enough_data`, like zero, and others are rounded down.
 - `GET /api/v1/admin/jobs` returns how many events wait, were sent, were handled and failed, and the age of the oldest unfinished one.
 - `/admin/demand` shows both. To see it with invented numbers in development, run `python -m flask --app run.py demo demand` while the worker runs.
+
+### Catalog
+
+The catalog holds what local businesses offer: a category, a price, needs, opening hours and where. The app does not show it yet. Later parts compare it with demand. [ADR 7](docs/adr/0007-catalog.md) explains the choices.
+
+- It holds only invented data and, later, what owners enter themselves. **Nothing from Google may be saved in it.**
+- What is missing or older than `CATALOG_FRESH_DAYS` is "not known", and never "no". A real area starts with an empty catalog, which says nothing about what exists there.
+- `demo seed` adds a few invented businesses, with gaps on purpose.
+
+See how much is known in each area. This only reads:
+
+```bash
+python -m flask --app run.py catalog check
+```
 
 ### Usage counts
 
