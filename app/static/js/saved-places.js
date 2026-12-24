@@ -383,6 +383,17 @@ const fetchLiveDetails = async (placeIds) => {
       });
     }
   });
+
+  // Places removed on another device are not returned. Without this
+  // they would be asked for again and again.
+  placeIds.forEach((placeId) => {
+    const place = savedPlaceDetails.get(placeId);
+
+    if (place && !hasLiveDetails(place)) {
+      savedPlaceIds.delete(placeId);
+      updateSavedPlaceButtons(placeId);
+    }
+  });
   updateSavedCards(placeIds);
 };
 
@@ -418,8 +429,10 @@ const updateSavedCards = (placeIds) => {
   );
 
   document.querySelectorAll(".saved-card").forEach((card) => {
-    if (placeIds.includes(card.dataset.placeId)) {
-      fillSavedCard(card, entries.get(card.dataset.placeId));
+    const { placeId } = card.dataset;
+
+    if (placeIds.includes(placeId) && entries.get(placeId)?.place) {
+      fillSavedCard(card, entries.get(placeId));
     }
   });
   hydrateDashboardIcons();
