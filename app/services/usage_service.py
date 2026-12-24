@@ -1,0 +1,210 @@
+import re
+from datetime import date, datetime, timedelta
+from threading import Lock
+from typing import Any
+from zoneinfo import ZoneInfo
+
+from flask import current_app, g
+from sqlalchemy import delete
+from sqlalchemy.dialects import postgresql, sqlite
+from sqlalchemy.exc import SQLAlchemyError
+
+from app.extensions import db
+from app.models.usage import (
+    DailyUsage,
+    SearchSample,
+    UsageAction,
+    WeeklyPlaceUsage,
+)
+from app.models.user import User
+
+
+SEARCH_TEXT_RETENTION = timedelta(days=30)
+COUNT_RETENTION = timedelta(days=365)
+MAX_TEXT_LENGTH = 200
+
+EMAIL_PATTERN = re.compile(r"\S+@\S+\.\S+")
+LONG_NUMBER_PATTERN = re.compile(r"\+?\d[\d\s().-]{5,}\d")
+
+
+def clean_search_text(text: str) -> str:
+    """Remove obvious contact details and shorten search text."""
+
+    text = EMAIL_PATTERN.sub("[removed]", text)
+    text = LONG_NUMBER_PATTERN.sub("[removed]", text)
+
+    return " ".join(text.split())[:MAX_TEXT_LENGTH]
+
+
+def can_view_usage(user: User | None) -> bool:
+    """Return whether this user may open the usage dashboard."""
+
+    return (
+        user is not None
+        and user.email.lower()
+        in current_app.config.get("USAGE_VIEWER_EMAILS", ())
+    )
+
+
+def local_today() -> date:
+    zone = ZoneInfo(
+        current_app.config.get(
+            "USAGE_TIME_ZONE",
+            "America/New_York",
+        )
+    )
+
+    return datetime.now(zone).date()
+
+
+def week_of(day: date) -> date:
+    """Return the Monday that starts the week."""
+
+    return day - timedelta(days=day.weekday())
+
+
+class UsageService:
+    """Count product usage and summarize it for the owner."""
+
+    def __init__(self) -> None:
+        self._last_cleanup: date | None = None
+        self._cleanup_lock = Lock()
+
+    def record_search(
+        self,
+        text: str,
+        *,
+        has_exact_match: bool = True,
+        is_follow_up: bool = False,
+    ) -> None:
+        """Count a search, and keep its text only with permission."""
+
+        actions = [
+            UsageAction.FOLLOW_UP
+            if is_follow_up
+            else UsageAction.SEARCH
+        ]
+
+        if not has_exact_match:
+            actions.append(UsageAction.SEARCH_WITHOUT_MATCH)
+
+        self._record(
+            actions,
+            shared_text=text,
+            is_follow_up=is_follow_up,
+        )
+
+    def _record(
+        self,
+        actions: list[UsageAction],
+        *,
+        place_id: str | None = None,
+        shared_text: str | None = None,
+        is_follow_up: bool = False,
+    ) -> None:
+        """
+        Save counts for the current user.
+
+        Counting must never break the feature being counted, so
+        database errors are logged and swallowed. The owner's own
+        activity is skipped so it does not inflate the numbers.
+        """
+
+        user = g.get("current_user")
+
+        if user is None or can_view_usage(user):
+            return
+
+        today = local_today()
+
+        try:
+            for action in actions:
+                _add_one(
+                    DailyUsage,
+                    user_id=user.id,
+                    day=today,
+                    action=action,
+                )
+
+            if place_id is not None:
+                _add_one(
+                    WeeklyPlaceUsage,
+                    place_id=place_id,
+                    week=week_of(today),
+                    action=actions[0],
+                )
+
+            if shared_text and user.shares_search_text:
+                db.session.add(
+                    SearchSample(
+                        week=week_of(today),
+                        text=clean_search_text(shared_text),
+                        is_follow_up=is_follow_up,
+                    )
+                )
+
+            db.session.commit()
+        except SQLAlchemyError:
+            db.session.rollback()
+            current_app.logger.exception(
+                "Usage could not be recorded."
+            )
+
+    def clean_up_if_due(self) -> None:
+        """Delete expired data once a day, on the first request."""
+
+        today = local_today()
+
+        with self._cleanup_lock:
+            if self._last_cleanup == today:
+                return
+
+            self._last_cleanup = today
+
+        try:
+            self.delete_expired(today)
+        except SQLAlchemyError:
+            db.session.rollback()
+            current_app.logger.exception(
+                "Expired usage data could not be deleted."
+            )
+
+    @staticmethod
+    def delete_expired(today: date) -> None:
+        # Samples only store their week's Monday, so counting from
+        # Monday deletes text at 30 days or slightly sooner.
+        db.session.execute(
+            delete(SearchSample).where(
+                SearchSample.week <= today - SEARCH_TEXT_RETENTION
+            )
+        )
+        db.session.execute(
+            delete(DailyUsage).where(
+                DailyUsage.day <= today - COUNT_RETENTION
+            )
+        )
+        db.session.execute(
+            delete(WeeklyPlaceUsage).where(
+                WeeklyPlaceUsage.week <= today - COUNT_RETENTION
+            )
+        )
+        db.session.commit()
+
+
+def _add_one(model, **key: Any) -> None:
+    """Add one to a counter, creating it if needed."""
+
+    # One atomic statement, so simultaneous requests cannot lose counts.
+    dialect = (
+        postgresql
+        if db.engine.dialect.name == "postgresql"
+        else sqlite
+    )
+    db.session.execute(
+        dialect.insert(model)
+        .values(**key, count=1)
+        .on_conflict_do_update(
+            index_elements=list(key),
+            set_={"count": model.count + 1},
+        )
+    )

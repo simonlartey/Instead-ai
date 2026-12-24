@@ -135,6 +135,13 @@ def search_places():
             }
         ), 503
 
+    current_app.extensions["usage_service"].record_search(
+        search_request.query,
+        has_exact_match=(
+            response["filter_status"]["mode"] == "exact"
+        ),
+    )
+
     return jsonify(response), 200
 
 
@@ -254,6 +261,11 @@ def continue_search(session_id: str):
                 }
             }
         ), 503
+
+    current_app.extensions["usage_service"].record_search(
+        message,
+        is_follow_up=True,
+    )
 
     if decision.action is ConversationAction.CLARIFY:
         clarification_question = (

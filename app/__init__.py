@@ -18,6 +18,7 @@ from app.services.conversation_orchestrator import (
 from app.services.discovery_cache import (
     DiscoveryCache,
 )
+from app.services.usage_service import UsageService
 from config import Config
 
 
@@ -94,7 +95,12 @@ def create_app(config_class=Config):
     db.init_app(app)
     migrate.init_app(app, db)
 
+    app.extensions["usage_service"] = UsageService()
+
     app.before_request(load_current_user)
+    app.before_request(
+        app.extensions["usage_service"].clean_up_if_due
+    )
     limiter.init_app(app)
 
     @app.errorhandler(429)

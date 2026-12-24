@@ -98,6 +98,22 @@ class Config:
         os.environ.get("FLASK_ENV") == "production"
     )
 
+    # Accounts that may open the usage dashboard. Kept separate from
+    # ADMIN_EMAILS so deal moderators cannot see usage data.
+    USAGE_VIEWER_EMAILS = frozenset(
+        email.strip().lower()
+        for email in os.environ.get(
+            "USAGE_VIEWER_EMAILS",
+            "",
+        ).split(",")
+        if email.strip()
+    )
+
+    USAGE_TIME_ZONE = os.environ.get(
+        "USAGE_TIME_ZONE",
+        "America/New_York",
+    )
+
     ADMIN_EMAILS = frozenset(
         email.strip().lower()
         for email in os.environ.get(
