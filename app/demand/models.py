@@ -1,9 +1,10 @@
-from datetime import datetime
+from datetime import date, datetime
 from enum import StrEnum
 from uuid import UUID, uuid4
 
 from sqlalchemy import (
     CheckConstraint,
+    Date,
     DateTime,
     Double,
     ForeignKey,
@@ -44,6 +45,19 @@ class EventSource(StrEnum):
 class Outcome(StrEnum):
     FOUND = "found"
     NOT_FOUND = "not_found"
+
+
+class Signal(StrEnum):
+    """What a total counts. These are never added together."""
+
+    REQUESTED = "requested"
+    NOT_FOUND = "not_found"
+    # A finished search says what people look for, not what is missing.
+    SEARCHED = "searched"
+
+
+# In a total, for events that name no time.
+ANY_TIME = "any"
 
 
 def _one_of(column: str, values) -> str:
@@ -120,6 +134,8 @@ class Community(db.Model):
         SmallInteger, nullable=False
     )
     is_synthetic: Mapped[bool] = mapped_column(nullable=False)
+    # The events of earlier days are deleted, so those totals are final.
+    counted_from: Mapped[date | None] = mapped_column(Date)
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,
@@ -317,4 +333,89 @@ class OutboxEntry(db.Model):
     )
     sent_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True)
+    )
+
+
+class ProcessingReceipt(db.Model):
+    """
+    Proof that an event was handled.
+
+    It is saved together with the result, so an event that arrives
+    again has no effect.
+    """
+
+    __tablename__ = "processing_receipts"
+
+    event_id: Mapped[UUID] = mapped_column(
+        ForeignKey("demand_events.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    worker: Mapped[str] = mapped_column(String(64), nullable=False)
+    handled_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+    )
+
+
+class FailedEvent(db.Model):
+    """An event that was given up, until someone replays it."""
+
+    __tablename__ = "failed_events"
+
+    event_id: Mapped[UUID] = mapped_column(
+        ForeignKey("demand_events.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    # A fixed word or the name of an error, never its message, because
+    # that can repeat values.
+    reason: Mapped[str] = mapped_column(String(80), nullable=False)
+    failed_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
+    )
+
+
+class DemandTotal(db.Model):
+    """
+    How many different people gave one signal on one day.
+
+    This holds exact counts, also small ones. Only app/demand/report.py
+    may show them. See app/demand/totals.py.
+    """
+
+    __tablename__ = "demand_aggregates"
+    __table_args__ = (
+        CheckConstraint(
+            _one_of("category", Category),
+            name="ck_demand_aggregates_category",
+        ),
+        CheckConstraint(
+            _one_of("time_window", (*TimeWindow, ANY_TIME)),
+            name="ck_demand_aggregates_time_window",
+        ),
+        CheckConstraint(
+            _one_of("signal", Signal), name="ck_demand_aggregates_signal"
+        ),
+        CheckConstraint("people > 0", name="ck_demand_aggregates_people"),
+    )
+
+    community_id: Mapped[int] = mapped_column(
+        ForeignKey("communities.id"), primary_key=True
+    )
+    # In the time zone of the area.
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    category: Mapped[str] = mapped_column(String(20), primary_key=True)
+    time_window: Mapped[str] = mapped_column(String(20), primary_key=True)
+    signal: Mapped[str] = mapped_column(String(20), primary_key=True)
+    people: Mapped[int] = mapped_column(Integer, nullable=False)
+    # Which rules made this number. Old totals can't be made again.
+    formula_version: Mapped[int] = mapped_column(
+        SmallInteger, nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        nullable=False,
+        server_default=func.now(),
     )

@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from uuid import UUID
 
 from flask import current_app
-from sqlalchemy import delete, insert as plain_insert
+from sqlalchemy import delete, insert as plain_insert, select, update
 from sqlalchemy.dialects.postgresql import insert
 
 from app.demand.choices import CURRENCY
@@ -19,6 +19,7 @@ from app.demand.models import (
     Outcome,
     PersonCode,
 )
+from app.demand.totals import delete_events
 from app.extensions import db
 
 
@@ -112,20 +113,50 @@ def add_event(
 
 
 def delete_event(event_id: UUID) -> None:
-    db.session.execute(
-        delete(DemandEvent).where(DemandEvent.id == event_id)
+    delete_events(DemandEvent.id == event_id)
+
+
+def _lock_codes(consent_ids: Iterable[UUID]) -> list[str]:
+    """Wait for events that are being saved, and allow no new ones."""
+
+    codes = [person_code(consent_id) for consent_id in consent_ids]
+
+    return list(
+        db.session.scalars(
+            select(PersonCode.code)
+            .where(PersonCode.code.in_(codes))
+            .order_by(PersonCode.code)
+            .with_for_update()
+        )
     )
 
 
 def delete_events_of(consent_ids: Iterable[UUID]) -> None:
-    """
-    Delete everything that was shared under these consents.
+    """Delete everything that was shared under these consents."""
 
-    The database deletes the events with their codes. It also waits
-    for an event that is being saved at this moment.
+    codes = _lock_codes(consent_ids)
+    delete_events(DemandEvent.person_code.in_(codes))
+    db.session.execute(
+        delete(PersonCode).where(PersonCode.code.in_(codes))
+    )
+
+
+def continue_events(
+    consent_ids: Iterable[UUID], new_consent_id: UUID
+) -> None:
+    """
+    Move the events of older agreements to a new one.
+
+    With two codes, one person would count twice. The totals stay the
+    same, because the new code has no events yet.
     """
 
-    codes = [person_code(consent_id) for consent_id in consent_ids]
+    codes = _lock_codes(consent_ids)
+    db.session.execute(
+        update(DemandEvent)
+        .where(DemandEvent.person_code.in_(codes))
+        .values(person_code=allow_person_code(new_consent_id))
+    )
     db.session.execute(
         delete(PersonCode).where(PersonCode.code.in_(codes))
     )

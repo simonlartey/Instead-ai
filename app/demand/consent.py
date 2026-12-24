@@ -2,7 +2,11 @@ from datetime import datetime, timezone
 
 from sqlalchemy import select, update
 
-from app.demand.events import allow_person_code, delete_events_of
+from app.demand.events import (
+    allow_person_code,
+    continue_events,
+    delete_events_of,
+)
 from app.demand.models import ConsentRecord, ConsumerRequest
 from app.extensions import db
 from app.models.user import User
@@ -46,14 +50,15 @@ def set_consent(user_id: int, granted: bool) -> ConsentRecord | None:
         return consent
 
     now = datetime.now(timezone.utc)
-    db.session.execute(
+    older = db.session.scalars(
         update(ConsentRecord)
         .where(
             ConsentRecord.user_id == user_id,
             ConsentRecord.withdrawn_at.is_(None),
         )
         .values(withdrawn_at=now)
-    )
+        .returning(ConsentRecord.id)
+    ).all()
 
     if granted:
         # A new record gives the person a new code.
@@ -65,6 +70,8 @@ def set_consent(user_id: int, granted: bool) -> ConsentRecord | None:
         db.session.add(consent)
         db.session.flush()
         allow_person_code(consent.id)
+        # Only an agreement to an older text can still be active here.
+        continue_events(older, consent.id)
     else:
         consent = None
         delete_events_of(

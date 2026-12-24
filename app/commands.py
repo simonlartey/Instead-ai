@@ -6,9 +6,16 @@ from flask import current_app
 from flask.cli import AppGroup, with_appcontext
 from sqlalchemy.exc import IntegrityError
 
-from app.demand.service_role import set_up_service_role
+from app.demand.handling import replay_failed
+from app.demand.service_role import (
+    EVENTS_SERVICE_GRANTS,
+    WORKER_GRANTS,
+    set_up_service_role,
+)
+from app.demand.totals import find_wrong_totals, recount
 from app.extensions import db
 from app.models import Community
+from app.services.demo_demand import add_demo_demand
 from app.services.demo_service import (
     DemoError,
     add_demo_community,
@@ -58,6 +65,26 @@ def seed() -> None:
         raise click.ClickException(str(error)) from error
 
     click.echo(f"Demo people added: {added}.")
+
+
+@demo_commands.command("demand")
+@click.option("--people", type=click.IntRange(1, 1000), default=40)
+@click.option("--days", type=click.IntRange(1, 28), default=7)
+def add_demand(people: int, days: int) -> None:
+    """Add invented searches and requests. Safe to repeat."""
+
+    if current_app.config.get("ENVIRONMENT") not in DEMO_ENVIRONMENTS:
+        raise click.ClickException(
+            "Set APP_ENV to development or demo first."
+        )
+
+    try:
+        check_database(current_app._get_current_object())
+        added = add_demo_demand(people=people, days=days)
+    except (DemoError, StartupError) as error:
+        raise click.ClickException(str(error)) from error
+
+    click.echo(f"Invented events added: {added}.")
 
 
 community_commands = AppGroup(
@@ -139,16 +166,67 @@ events_commands = AppGroup("events", help="Set up the events service.")
 def set_up_role(name: str, password: str) -> None:
     """Give the Go service its own database role. Safe to repeat."""
 
+    _set_up_role(name, password, EVENTS_SERVICE_GRANTS)
+
+
+def _set_up_role(name: str, password: str, grants: tuple[str, ...]) -> None:
     if not password.strip():
         raise click.ClickException("The password is empty.")
 
     try:
         check_database(current_app._get_current_object())
-        set_up_service_role(name, password)
+        set_up_service_role(name, password, grants)
     except (StartupError, ValueError) as error:
         raise click.ClickException(str(error)) from error
 
     click.echo(f"The role {name} is ready.")
+
+
+demand_commands = AppGroup("demand", help="Look after the totals.")
+
+
+@demand_commands.command("set-up-role")
+@click.option("--name", default="instead_worker", show_default=True)
+@click.option(
+    "--password",
+    envvar="WORKER_DATABASE_PASSWORD",
+    prompt=True,
+    hide_input=True,
+    help="Read from WORKER_DATABASE_PASSWORD if it is set.",
+)
+def set_up_worker_role(name: str, password: str) -> None:
+    """Give the worker its own database role. Safe to repeat."""
+
+    _set_up_role(name, password, WORKER_GRANTS)
+
+
+@demand_commands.command("check")
+@click.option("--fix", is_flag=True, help="Count the wrong ones again.")
+def check_totals(fix: bool) -> None:
+    """Compare the totals with a direct count of the events."""
+
+    expected, wrong = find_wrong_totals()
+
+    if wrong and fix:
+        recount(wrong)
+        db.session.commit()
+        click.echo(f"Counted again: {len(wrong)}.")
+        expected, wrong = find_wrong_totals()
+
+    if wrong:
+        raise click.ClickException(
+            f"{len(wrong)} totals differ from the events. If events are "
+            "still waiting, try again later."
+        )
+
+    click.echo(f"All {expected} totals equal a direct count of the events.")
+
+
+@demand_commands.command("replay")
+def replay() -> None:
+    """Send every event on the failed list again."""
+
+    click.echo(f"Events that will be tried again: {replay_failed()}.")
 
 
 @click.command("import-sqlite")

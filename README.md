@@ -240,6 +240,7 @@ Dashboard refresh
 - Requests
 - Gunicorn
 - Go, for the events service
+- A Python worker that turns events into totals
 
 ### Data
 
@@ -277,6 +278,7 @@ Generated files such as `__pycache__`, `.pyc` files, local databases, virtual en
 ```text
 instead-ai/
 ├── app/
+│   ├── demand/                  # Requests, consent, events, the worker and totals
 │   ├── models/                  # Domain and database models
 │   ├── oauth/                   # Google OAuth configuration
 │   ├── providers/
@@ -300,8 +302,9 @@ instead-ai/
 ├── docs/
 │   ├── adr/                     # Architecture decisions
 │   ├── audit.md                 # What existed before the platform work
-│   └── screenshot-dashboard.png # README product screenshot
-├── infra/                       # Databases for development, and the demo stack
+│   ├── screenshot-dashboard.png # README product screenshot
+│   └── walkthrough-phase-1.md   # The path of one request, from the button to the total
+├── infra/                       # Databases for development, the demo stack and the crash demo
 ├── migrations/                  # Alembic migration environment and revisions
 ├── services/events/             # Go service that saves measurements and delivers events
 ├── tests/                       # Unit and integration tests
@@ -345,6 +348,16 @@ docker compose -f infra/compose.demo.yaml down --volumes
 
 The demo has its own containers, network and volumes (`instead-demo-postgres` and `instead-demo-redis`), so this command can't delete the development database. Always pass the demo file, because the same command with `infra/compose.yaml` deletes the development data.
 
+### Try to break it
+
+This starts a separate copy, adds invented demand, kills the relay and the worker at the worst moments, wipes Redis, and then compares every total with a direct count of the events. It needs only Docker and Python, takes a few minutes and deletes its copy at the end:
+
+```bash
+python3 infra/crash_demo.py
+```
+
+With `--keep` the copy stays, and the script says how to open its admin page. [The walkthrough](docs/walkthrough-phase-1.md) explains what happens.
+
 ### Develop
 
 You need Python 3.11, Docker with Compose, and Node.js only for JavaScript syntax checks. PostgreSQL and Redis run in containers, and Flask runs on your computer.
@@ -384,7 +397,7 @@ You need Python 3.11, Docker with Compose, and Node.js only for JavaScript synta
 
 `docker compose -f infra/compose.yaml stop` stops PostgreSQL and Redis and keeps their data.
 
-The [events service](services/events/README.md) is optional. Without it, finished searches are not counted and demand events wait in PostgreSQL.
+The [events service](services/events/README.md) and its worker are optional. Without them, finished searches are not counted and demand events wait in PostgreSQL.
 
 ### Move from an earlier SQLite version
 
@@ -448,7 +461,7 @@ Configuration is loaded from environment variables through `config.py`. Never co
 | `PHOTO_RATE_LIMIT` | No | `300 per hour` | Place-photo requests allowed per user. |
 | `SAVED_PLACES_RATE_LIMIT` | No | `30 per hour` | Requests for the names and addresses of saved places allowed per user. Each request looks up at most 25 places with Google. |
 | `SAVED_PLACES_LIVE_RATE_LIMIT` | No | `90 per hour` | Requests for the ratings and hours of saved places allowed per user. Each request looks up at most 25 places with Google, at a higher price. |
-| `USAGE_VIEWER_EMAILS` | For the usage dashboard | None | Comma-separated accounts that may open `/admin/usage`. Their own activity is not counted. |
+| `USAGE_VIEWER_EMAILS` | For the usage dashboard | None | Comma-separated accounts that may open `/admin/usage` and `/admin/demand`. Their own activity is not counted. |
 | `USAGE_TIME_ZONE` | No | `America/New_York` | Time zone for daily and weekly counts. |
 | `ADMIN_EMAILS` | For moderation access | None | Comma-separated list of authorized administrator email addresses when supported by the active configuration. |
 | `OAUTHLIB_INSECURE_TRANSPORT` | Local OAuth only | Disabled | Allows OAuth over local HTTP. Never enable in production. |
@@ -547,7 +560,7 @@ ASSISTANT_PROVIDER=openai
 
 ## Testing and Quality Checks
 
-The tests need the PostgreSQL from `infra/compose.yaml`. They use its separate `instead_test` database, never your development data:
+The tests need the PostgreSQL and Redis from `infra/compose.yaml`. They use the separate `instead_test` database and Redis database 1, never your development data:
 
 ```bash
 docker compose -f infra/compose.yaml up --build --detach --wait
@@ -572,7 +585,7 @@ Generate a coverage report:
 pytest --cov=app --cov-report=term-missing
 ```
 
-To use another PostgreSQL, set `TEST_DATABASE_URL` to an empty throwaway database, because the tests drop their tables.
+To use another PostgreSQL, set `TEST_DATABASE_URL` to an empty throwaway database, because the tests drop their tables. `TEST_REDIS_URL` sets another Redis.
 
 Check a running demo the way a visitor uses it:
 
@@ -773,7 +786,7 @@ A signed-in person can ask for something that is hard to find near them. Every c
 - `POST /api/v1/search-feedback` takes a search's `session_id`, a `community_id` and `found` as `true` or `false`. It returns choices that suit a request.
 - `GET` and `PUT /api/v1/me/consents` show and change `demand_sharing`, which is off by default and separate from sharing search text.
 
-With demand sharing on, a request, an answer or a finished search also saves a demand event. For a search, only what matches the fixed lists is saved, never the words. The event has fixed choices, an area and a time. A code made with `DEMAND_CODE_KEY` stands for the person, so that one person counts once. The fake assistant names no category, so with it every search counts as “other”. Turning sharing off deletes those events, and so does cancelling a request. Events are deleted after 30 days, and requests after 180. [ADR 5](docs/adr/0005-consent-and-privacy.md) explains the choices, and [ADR 3](docs/adr/0003-outbox-and-redis-streams.md) explains the outbox that is saved with each event.
+With demand sharing on, a request, an answer or a finished search also saves a demand event. For a search, only what matches the fixed lists is saved, never the words. The event has fixed choices, an area and a time. A code made with `DEMAND_CODE_KEY` stands for the person, so that one person counts once. The fake assistant names no category, so with it every search counts as “other”. Turning sharing off deletes those events, and so does cancelling a request. Events are deleted within 30 days, and requests after 180. [ADR 5](docs/adr/0005-consent-and-privacy.md) explains the choices, and [ADR 3](docs/adr/0003-outbox-and-redis-streams.md) explains how each event becomes part of a total.
 
 An area for real people is added with a command. Totals about fewer people than its smallest group, 11 or more, are never shown:
 
@@ -782,6 +795,12 @@ python -m flask --app run.py community add "Waterville, ME" --latitude 44.552 --
 ```
 
 `demo seed` adds an area for the invented people. Real and invented areas are never mixed, and a database marked as a demo refuses real ones.
+
+Accounts in `USAGE_VIEWER_EMAILS` can see the totals. Everyone else gets 404:
+
+- `GET /api/v1/admin/demand` returns one area on one finished day, chosen with `community_id` and `day`. Requests, "not found" answers and finished searches are separate. A total under the smallest group is `not_enough_data`, like zero, and others are rounded down.
+- `GET /api/v1/admin/jobs` returns how many events wait, were sent, were handled and failed, and the age of the oldest unfinished one.
+- `/admin/demand` shows both. To see it with invented numbers in development, run `python -m flask --app run.py demo demand` while the worker runs.
 
 ### Usage counts
 

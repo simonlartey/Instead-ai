@@ -3,8 +3,11 @@ from app.demand.models import (
     ConsentRecord,
     ConsumerRequest,
     DemandEvent,
+    DemandTotal,
+    FailedEvent,
     OutboxEntry,
     PersonCode,
+    ProcessingReceipt,
 )
 from app.models.deployment_mark import DeploymentMark
 from app.models.place_tip import PlaceTip, TipStatus
@@ -33,10 +36,13 @@ __all__ = [
     "DealSource",
     "DealStatus",
     "DemandEvent",
+    "DemandTotal",
     "DeploymentMark",
+    "FailedEvent",
     "OutboxEntry",
     "PersonCode",
     "PlaceTip",
+    "ProcessingReceipt",
     "SavedList",
     "SavedListPlace",
     "SavedPlace",

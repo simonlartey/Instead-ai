@@ -9,20 +9,23 @@ One Go program that saves measurements and delivers events. [ADR 2](../../docs/a
 | `events resend --from TIME [--to TIME]` | Makes events that were sent in a time range wait again, for when Redis lost its data |
 | `events check` | Asks the health check of the running command, for containers |
 
+The IDs in the stream are read by the [worker](#the-worker), which is part of the Python app.
+
 ## Run it for development
 
 The normal start command does not start this service. After the steps in the [main README](../../README.md#develop):
 
-1. Give the service its own database role. It can only do what its SQL needs, and it can't read who a person is.
+1. Give the service and the worker their own database roles. They can only do what their SQL needs, and they can't read who a person is.
 
    ```bash
    EVENTS_DATABASE_PASSWORD=local-only python -m flask --app run.py events set-up-role
+   WORKER_DATABASE_PASSWORD=local-only python -m flask --app run.py demand set-up-role
    ```
 
-2. Start both commands.
+2. Start them.
 
    ```bash
-   docker compose -f infra/compose.yaml up --build --detach --wait events events-relay
+   docker compose -f infra/compose.yaml up --build --detach --wait events events-relay worker
    ```
 
 3. Add these lines to `.env` and start the app again.
@@ -36,16 +39,37 @@ Look at the stream, and stop the service:
 
 ```bash
 docker compose -f infra/compose.yaml exec redis redis-cli XLEN instead:events
-docker compose -f infra/compose.yaml stop events events-relay
+docker compose -f infra/compose.yaml stop events events-relay worker
 ```
 
-If Redis lost its data, send the events of a period again. Repeats do no harm:
+If Redis loses its data, the worker has the lost events sent again after about 5 minutes. You can also do it by hand for a period. Repeats do no harm:
 
 ```bash
 docker compose -f infra/compose.yaml exec events-relay /events resend --from 2027-01-31T08:00:00Z
 ```
 
-## Settings
+## The worker
+
+`python -m app.demand.worker` reads the stream and turns events into totals. For each event it saves the totals and a receipt in one transaction, and only then confirms the ID to Redis.
+
+| Command | What it does |
+|---|---|
+| `flask --app run.py demand check` | Compares every open total with a direct count of the events |
+| `flask --app run.py demand check --fix` | Counts the ones that differ again |
+| `flask --app run.py demand replay` | Sends the events on the failed list again, after their cause is fixed |
+
+It needs `DATABASE_URL`, with the role from `demand set-up-role`, and `REDIS_URL`. These are optional:
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `EVENTS_STREAM` | `instead:events` | Name of the stream |
+| `WORKER_RETRY_SECONDS` | `30` | How long an unconfirmed event waits before it is tried again |
+| `WORKER_REPAIR_SECONDS` | `300` | An event sent this long ago without a receipt is sent again. Keep it above `EVENTS_LEASE_SECONDS`. |
+| `WORKER_HEALTH_PORT` | `8080` | Where it answers the health check and `/metrics` |
+
+Several workers can run at the same time.
+
+## Settings of the Go service
 
 | Variable | For | Default | Purpose |
 |---|---|---|---|
@@ -72,7 +96,7 @@ The body is one event that fits [demand-event.schema.json](contract/demand-event
 
 ## Health, counters and logs
 
-Both commands answer `GET /health/live`, `GET /health/ready` and `GET /metrics`. The counters show events accepted, refused, ignored and turned away, and for the relay events sent, retried and waiting, with the age of the oldest. Logs are JSON with the request ID from Flask. They never hold anything from an event.
+Both Go commands and the worker answer `GET /health/live`, `GET /health/ready` and `GET /metrics`. The worker counts events handled, repeated, gone, tried again and failed. The Go counters show events accepted, refused, ignored and turned away, and for the relay events sent, retried and waiting, with the age of the oldest. Logs are JSON with the request ID from Flask. They never hold anything from an event.
 
 ## Tests
 

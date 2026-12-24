@@ -77,6 +77,7 @@ services:
     environment:
       <<: *app-environment
       EVENTS_DATABASE_PASSWORD: local-only
+      WORKER_DATABASE_PASSWORD: local-only
     command:
       - sh
       - -c
@@ -84,7 +85,8 @@ services:
         flask --app run.py db upgrade &&
         flask --app run.py demo mark &&
         flask --app run.py demo seed &&
-        flask --app run.py events set-up-role
+        flask --app run.py events set-up-role &&
+        flask --app run.py demand set-up-role
     depends_on:
       postgres:
         condition: service_healthy
@@ -110,7 +112,7 @@ services:
       retries: 12
     mem_limit: 512m
 
-  # The web app works without these two.
+  # The web app works without these three.
   events:
     <<: *events
     command: [serve]
@@ -118,6 +120,17 @@ services:
   events-relay:
     <<: *events
     command: [relay]
+
+  worker:
+    extends:
+      file: compose.yaml
+      service: worker
+    profiles: !reset []
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
 
 volumes:
   demo-postgres-data:
