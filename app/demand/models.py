@@ -60,7 +60,7 @@ class Signal(StrEnum):
 ANY_TIME = "any"
 
 
-def _one_of(column: str, values) -> str:
+def one_of(column: str, values) -> str:
     return f"{column} IN ({', '.join(repr(str(item)) for item in values)})"
 
 
@@ -72,10 +72,10 @@ def _wish_checks(table: str) -> tuple[CheckConstraint, ...]:
 
     return (
         CheckConstraint(
-            _one_of("category", Category), name=f"ck_{table}_category"
+            one_of("category", Category), name=f"ck_{table}_category"
         ),
         CheckConstraint(
-            _one_of("time_window", TimeWindow),
+            one_of("time_window", TimeWindow),
             name=f"ck_{table}_time_window",
         ),
         CheckConstraint(
@@ -178,7 +178,7 @@ class ConsumerRequest(_Wish, db.Model):
     __table_args__ = (
         *_wish_checks("consumer_requests"),
         CheckConstraint(
-            _one_of("status", RequestStatus),
+            one_of("status", RequestStatus),
             name="ck_consumer_requests_status",
         ),
         # Asking twice for the same thing is one request.
@@ -250,16 +250,16 @@ class DemandEvent(_Wish, db.Model):
         ),
         *_wish_checks("demand_events"),
         CheckConstraint(
-            _one_of("event_type", EventType),
+            one_of("event_type", EventType),
             name="ck_demand_events_type",
         ),
         CheckConstraint(
             "(event_type = 'result_feedback') = (outcome IS NOT NULL) "
-            f"AND {_one_of('outcome', Outcome)}",
+            f"AND {one_of('outcome', Outcome)}",
             name="ck_demand_events_outcome",
         ),
         CheckConstraint(
-            _one_of("source", EventSource), name="ck_demand_events_source"
+            one_of("source", EventSource), name="ck_demand_events_source"
         ),
         CheckConstraint(
             "source <> 'simulator' OR is_synthetic",
@@ -388,15 +388,15 @@ class DemandTotal(db.Model):
     __tablename__ = "demand_aggregates"
     __table_args__ = (
         CheckConstraint(
-            _one_of("category", Category),
+            one_of("category", Category),
             name="ck_demand_aggregates_category",
         ),
         CheckConstraint(
-            _one_of("time_window", (*TimeWindow, ANY_TIME)),
+            one_of("time_window", (*TimeWindow, ANY_TIME)),
             name="ck_demand_aggregates_time_window",
         ),
         CheckConstraint(
-            _one_of("signal", Signal), name="ck_demand_aggregates_signal"
+            one_of("signal", Signal), name="ck_demand_aggregates_signal"
         ),
         CheckConstraint("people > 0", name="ck_demand_aggregates_people"),
     )

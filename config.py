@@ -136,6 +136,9 @@ class Config:
         "EVENTS_SERVICE_SECRET", ""
     ).strip()
 
+    # Catalog information that was confirmed longer ago is not known.
+    CATALOG_FRESH_DAYS = int(os.environ.get("CATALOG_FRESH_DAYS", "90"))
+
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"
     # A demo on this computer has no HTTPS, so it can opt out.

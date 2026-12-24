@@ -89,6 +89,7 @@ def test_a_demo_holds_only_invented_areas(new_database):  # noqa: F811
         connection.execute(
             text("ALTER TABLE communities DISABLE TRIGGER USER")
         )
+        connection.execute(text("DELETE FROM businesses"))
         connection.execute(
             text(
                 "UPDATE communities SET is_synthetic = false, "
