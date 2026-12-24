@@ -852,6 +852,8 @@ python -m simulation remove
 
 Nothing is loaded by itself.
 
+`app/needs/` reads what an invented sentence asks for. `python -m evaluation.reading` scores it, and the web app does not use it yet.
+
 ### Usage counts
 
 Instead counts activity per account per day, without search text or place IDs. Place actions are also counted per place per week, without an account. Search text is saved only for users who turn on sharing, and is stored without an account, session, location or exact date.

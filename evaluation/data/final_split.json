@@ -1,0 +1,4 @@
+{
+  "note": "The final sentences are scored only when everything is chosen, with python -m evaluation.reading --final and the reason. Nothing is tuned after that.",
+  "uses": []
+}
