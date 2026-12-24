@@ -1,0 +1,65 @@
+[tool.ruff]
+target-version = "py311"
+line-length = 79
+
+[tool.ruff.lint]
+select = [
+    "E", "W", "F", # style and likely mistakes
+    "B",    # likely bugs
+    "C4",   # comprehensions
+    "DTZ",  # dates without a time zone
+    "PERF", # slow loops
+    "PIE",  # needless code
+    "RET",  # returns
+    "SIM",  # simpler code
+]
+ignore = [
+    "SIM102", # nested ifs can be easier to read
+    "SIM117", # the same for nested "with"
+    "SIM300", # takes SQL columns in capitals for constants
+]
+# Not used yet: sorted imports (I) and security (S). The older code has
+# another import order, and S warns about every assert in a test.
+
+[tool.ruff.lint.flake8-bugbear]
+# Can't change, so it is safe as a default value.
+extend-immutable-calls = [
+    "app.models.search_filter_updates.SearchFilterUpdates",
+    "app.schemas.search.SearchFilters",
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Alembic writes these, and a migration that has run does not change.
+"migrations/*" = ["E501", "W291"]
+# Pytest finds imported fixtures by the name of a parameter.
+"tests/*" = ["F811"]
+# Older tests with a few long lines.
+"tests/test_auth_service.py" = ["E501"]
+"tests/test_boston_search.py" = ["E501"]
+"tests/test_demand_report.py" = ["E501"]
+"tests/test_demo_sign_in.py" = ["E501"]
+"tests/test_in_memory_search_session_repository.py" = ["E501"]
+"tests/test_login.py" = ["E501"]
+"tests/test_measurements.py" = ["E501"]
+"tests/test_place_details.py" = ["E501"]
+"tests/test_totals.py" = ["E501"]
+
+[tool.mypy]
+python_version = "3.11"
+# The newer packages. Not checked yet: the rest of app/, config.py,
+# infra/ and the tests.
+files = ["app/demand", "app/catalog", "evaluation"]
+explicit_package_bases = true
+# Do not report errors in older code that these files import.
+follow_imports = "silent"
+check_untyped_defs = true
+disallow_untyped_defs = true
+no_implicit_reexport = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+
+[[tool.mypy.overrides]]
+# Flask-SQLAlchemy makes db.Model at run time, so mypy can't find it.
+# Ruff still finds undefined names here.
+module = ["app.catalog.models", "app.demand.models"]
+disable_error_code = ["name-defined"]
