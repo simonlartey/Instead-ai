@@ -2707,7 +2707,28 @@ const getFilteredStudentDeals = () => {
   });
 };
 
+// The deals API returns only approved deals that are active now.
+const renderPlaceDeals = () => {
+  const section = document.querySelector("[data-place-deals]");
+
+  if (!section) {
+    return;
+  }
+
+  const place = getSelectedPlace();
+  const deals = place
+    ? studentDeals.filter((deal) => deal.place_id === place.id)
+    : [];
+
+  section
+    .querySelector("[data-place-deals-list]")
+    .replaceChildren(...deals.map(createStudentDealCard));
+  section.hidden = deals.length === 0;
+};
+
 const renderStudentDeals = () => {
+  renderPlaceDeals();
+
   const grid = document.querySelector(
     SELECTORS.studentDealsGrid
   );
@@ -3311,6 +3332,7 @@ const moderateStudentDeal = async ({
     }
 
     studentDealsLoaded = false;
+    void loadStudentDeals();
   } catch (error) {
     card.classList.remove(
       "deal-review-card--processing"
@@ -4906,6 +4928,7 @@ const showPlaceTips = (placeId) => {
 
   section.hidden = !placeId;
   renderPlaceTips();
+  renderPlaceDeals();
 };
 
 const loadPlaceTips = async (places) => {
@@ -6167,6 +6190,7 @@ const applySearchResults = (places) => {
   renderRecommendationCards(normalizedPlaces);
   renderInspectorResults(normalizedPlaces);
   void loadPlaceTips(normalizedPlaces);
+  void loadStudentDeals();
 
   if (normalizedPlaces.length > 0) {
     void renderMapMarkers(

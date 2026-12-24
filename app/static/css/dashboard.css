@@ -2470,10 +2470,17 @@ svg {
   color: var(--dashboard-accent);
 }
 
-.place-tips {
+.place-tips,
+.place-deals {
   margin-top: 25px;
 }
 
+.place-deals .student-deal-card {
+  min-height: 0;
+  margin-top: 12px;
+}
+
+.place-deals h3,
 .place-tips h3 {
   font-size: 0.83rem;
 }
