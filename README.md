@@ -381,12 +381,12 @@ You need Python 3.11, Docker with Compose, and Node.js only for JavaScript synta
 
 ### Move from an earlier SQLite version
 
-Earlier versions kept their data in `cityguide.db`. Copy it once into the new, empty database:
+Earlier versions kept their data in an SQLite file, which the first ones called `cityguide.db`. These steps call it `old.db`. Copy it once into the new, empty database:
 
 1. Stop the app, then make a backup of the file.
 
    ```bash
-   cp cityguide.db cityguide-backup.db
+   cp old.db old-backup.db
    ```
 
 2. Add the `DATABASE_URL` line of `.env.example` to your `.env`. Keep your `SECRET_KEY`, so that you stay signed in.
@@ -403,7 +403,7 @@ Earlier versions kept their data in `cityguide.db`. Copy it once into the new, e
 4. Copy the data, then start the app.
 
    ```bash
-   python -m flask --app run.py import-sqlite cityguide.db
+   python -m flask --app run.py import-sqlite old.db
    python run.py
    ```
 
