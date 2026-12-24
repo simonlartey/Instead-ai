@@ -108,6 +108,14 @@ class Config:
 
     SQLALCHEMY_DATABASE_URI = DATABASE_URL
     SQLALCHEMY_TRACK_MODIFICATIONS = False
+    SQLALCHEMY_ENGINE_OPTIONS = {
+        # Replace connections that a database restart has closed.
+        "pool_pre_ping": True,
+        "connect_args": {"connect_timeout": 5},
+    }
+
+    # Optional. Checked by /health/ready when it is set.
+    REDIS_URL = os.environ.get("REDIS_URL", "").strip()
 
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"

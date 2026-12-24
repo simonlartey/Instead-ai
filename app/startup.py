@@ -1,6 +1,6 @@
 """Checks that stop the app from starting with unsafe settings."""
 
-from flask import Flask, current_app, request
+from flask import Flask, current_app
 from sqlalchemy import inspect, select
 from sqlalchemy.exc import OperationalError, SQLAlchemyError
 
@@ -39,6 +39,7 @@ def check_settings(config) -> None:
 
     _require_known_environment(config)
     _require_postgresql(config)
+    _require_redis_address(config)
     _require_secret_key(config)
     _require_no_outside_calls_in_demo(config)
 
@@ -76,6 +77,13 @@ def _require_postgresql(config) -> None:
             "DATABASE_URL must be a PostgreSQL address. "
             "Existing SQLite files are not opened or changed."
         )
+
+
+def _require_redis_address(config) -> None:
+    url = config.get("REDIS_URL")
+
+    if url and not url.startswith(("redis://", "rediss://")):
+        raise StartupError("REDIS_URL must start with redis:// or rediss://.")
 
 
 def _require_secret_key(config) -> None:
@@ -166,10 +174,7 @@ def require_checked_database():
     of starting it, such as "flask run".
     """
 
-    if (
-        current_app.extensions.get("database_is_checked")
-        or request.blueprint == "health"
-    ):
+    if current_app.extensions.get("database_is_checked"):
         return None
 
     try:

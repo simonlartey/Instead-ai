@@ -1,4 +1,7 @@
+from functools import wraps
+
 from flask import Flask, jsonify, request
+from redis import Redis
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 from app.authentication import load_current_user
@@ -22,6 +25,16 @@ from app.startup import (
     require_checked_database,
 )
 from config import Config
+
+
+def _except_health_checks(function):
+    """Health checks must work without a database or a user."""
+
+    @wraps(function)
+    def run():
+        return None if request.blueprint == "health" else function()
+
+    return run
 
 
 def create_app(config_class=Config):
@@ -94,11 +107,20 @@ def create_app(config_class=Config):
 
     app.extensions["usage_service"] = UsageService()
 
-    app.before_request(require_checked_database)
-    app.before_request(load_current_user)
-    app.before_request(
-        app.extensions["usage_service"].clean_up_if_due
-    )
+    if app.config.get("REDIS_URL"):
+        app.extensions["redis"] = Redis.from_url(
+            app.config["REDIS_URL"],
+            socket_connect_timeout=2,
+            socket_timeout=2,
+        )
+
+    for check in (
+        require_checked_database,
+        load_current_user,
+        app.extensions["usage_service"].clean_up_if_due,
+    ):
+        app.before_request(_except_health_checks(check))
+
     limiter.init_app(app)
 
     @app.errorhandler(429)
@@ -134,10 +156,12 @@ def create_app(config_class=Config):
     )
     from app.routes.auth import auth_bp
     from app.routes.demo import demo_bp
+    from app.routes.health import health_bp
     from app.routes.main import main_bp
 
     app.cli.add_command(demo_commands)
 
+    app.register_blueprint(health_bp)
     app.register_blueprint(main_bp)
     app.register_blueprint(auth_bp)
     app.register_blueprint(search_api_bp)
