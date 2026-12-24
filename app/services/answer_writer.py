@@ -70,9 +70,12 @@ def _describe_fit(
         for check in checks
     )
 
+    unclear = len(places) - full_matches
+    more = f", and {unclear} more with details missing" if unclear else ""
+
     return (
         f"I found {_count(full_matches)} "
-        f"{_join(_describe_needs(needs))}."
+        f"{_join(_describe_needs(needs))}{more}."
     )
 
 

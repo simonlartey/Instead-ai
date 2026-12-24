@@ -507,6 +507,24 @@ def test_search_service_writes_an_answer_without_an_assistant():
     )
 
 
+def test_the_answer_counts_places_with_missing_details_apart():
+    service = SearchService(
+        StaticPlacesProvider(
+            [
+                {"id": "a", "name": "Cafe A", "price_level": 1},
+                {"id": "b", "name": "Cafe B"},
+            ]
+        )
+    )
+
+    response = service.search(SearchRequest(query="cheap cafe"))
+
+    assert response["assistant_response"] == (
+        "I found 1 place in your price range, and 1 more with details "
+        "missing. The first is Cafe A, then Cafe B."
+    )
+
+
 def test_search_service_creates_conversation_session():
     places_provider = RecordingPlacesProvider()
     assistant_provider = RecordingAssistantProvider()
