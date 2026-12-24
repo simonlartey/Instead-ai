@@ -870,3 +870,16 @@ def test_dashboard_contains_discovery_hub(client, app):
     assert ".discovery-loading-state" in stylesheet
     assert ".discovery-photo-attribution" in stylesheet
     assert ".message-avatar-logo" in stylesheet
+
+
+def test_dashboard_defaults_to_waterville(client, app):
+    authenticate_client(client, app)
+
+    response = client.get("/dashboard")
+
+    assert response.status_code == 200
+
+    html = response.get_data(as_text=True)
+
+    assert "Waterville, ME" in html
+    assert "Portland" not in html
