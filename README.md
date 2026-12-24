@@ -125,7 +125,8 @@ The dashboard supports:
 - synchronized filters;
 - conversational follow-ups;
 - result replacement after refinements and new searches;
-- place actions such as directions and external links when available.
+- place actions such as directions and external links when available;
+- saved places that are stored with the account and appear on every device.
 
 ### Authentication
 
@@ -379,6 +380,7 @@ Configuration is loaded from environment variables through `config.py`. Never co
 | `SEARCH_RATE_LIMIT` | No | `10 per minute;100 per day` | Searches and follow-ups allowed per user. |
 | `DISCOVERY_RATE_LIMIT` | No | `20 per hour` | Discovery requests allowed per user. |
 | `PHOTO_RATE_LIMIT` | No | `300 per hour` | Place-photo requests allowed per user. |
+| `SAVED_PLACES_RATE_LIMIT` | No | `30 per hour` | Requests for saved place details allowed per user. Each request looks up at most 10 places with Google. |
 | `USAGE_VIEWER_EMAILS` | For the usage dashboard | None | Comma-separated accounts that may open `/admin/usage`. Their own activity is not counted. |
 | `USAGE_TIME_ZONE` | No | `America/New_York` | Time zone for daily and weekly counts. |
 | `ADMIN_EMAILS` | For moderation access | None | Comma-separated list of authorized administrator email addresses when supported by the active configuration. |
@@ -634,6 +636,15 @@ GET /api/v1/place-photo
 ```
 
 This endpoint retrieves configured place photos without exposing provider implementation details directly in the frontend.
+
+### Saved places
+
+Saved places belong to the signed-in account, up to 100 per person. Only the Google place ID and the time it was saved are stored. IDs are sent in the request body as `{"place_ids": ["..."]}`.
+
+- `GET /api/v1/saved-places` returns the saved IDs, newest first.
+- `POST /api/v1/saved-places` saves places. Repeating a request is safe.
+- `POST /api/v1/saved-places/remove` removes places.
+- `POST /api/v1/saved-places/details` looks up at most 10 saved places. Places that cannot be loaded are listed under `unavailable`. With the Google provider, each place is one paid request.
 
 ### Usage counts
 

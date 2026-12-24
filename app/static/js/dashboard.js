@@ -135,11 +135,27 @@ const DEFAULT_LOCATION = Object.freeze({
 const LOCATION_STORAGE_KEY =
   "cityguide:selected-location";
 
-const SAVED_PLACES_STORAGE_KEY =
+const BROWSER_SAVED_PLACE_IDS_KEY =
   "cityguide:saved-place-ids";
 
-const SAVED_PLACE_RECORDS_STORAGE_KEY =
+const BROWSER_SAVED_PLACES_KEY =
   "cityguide:saved-places";
+
+const SAVED_PLACES_ENDPOINT = "/api/v1/saved-places";
+const SAVED_PLACES_PAGE_SIZE = 10;
+const MAX_SAVED_PLACES = 100;
+const SAVED_PLACE_ID_PATTERN = /^[A-Za-z0-9_-]{1,255}$/;
+
+// Newest first.
+let savedPlaceIds = new Set();
+let savedPlacesRequest = null;
+let savedPlaceDetailsRequest = null;
+let savedPlacesMessageTimer = null;
+let visibleSavedPlaceCount = SAVED_PLACES_PAGE_SIZE;
+const pendingSavedPlaceIds = new Set();
+
+// Kept until the page is closed. Null means unavailable.
+const savedPlaceDetails = new Map();
 
 const SEARCH_TIMEOUT_MILLISECONDS = 30000;
 
@@ -255,168 +271,173 @@ const saveSelectedLocation = (location) => {
   }
 };
 
-const loadSavedPlaceIds = () => {
-  try {
-    const storedValue = window.localStorage.getItem(
-      SAVED_PLACES_STORAGE_KEY
+const requestSavedPlaces = async (
+  path = "",
+  placeIds = null
+) => {
+  const response = await fetch(
+    `${SAVED_PLACES_ENDPOINT}${path}`,
+    {
+      method: placeIds ? "POST" : "GET",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: placeIds
+        ? JSON.stringify({ place_ids: placeIds })
+        : undefined,
+      signal: AbortSignal.timeout(
+        SEARCH_TIMEOUT_MILLISECONDS
+      ),
+    }
+  );
+  const result = await response.json().catch(() => null);
+
+  if (!response.ok || !result) {
+    const error = new Error("Saved places request failed.");
+
+    error.userMessage = result?.error?.message;
+    throw error;
+  }
+
+  return result;
+};
+
+const showSavedPlacesMessage = (message) => {
+  const element = document.querySelector(
+    "[data-saved-places-message]"
+  );
+
+  if (!element) {
+    return;
+  }
+
+  element.textContent = message;
+  element.hidden = !message;
+
+  window.clearTimeout(savedPlacesMessageTimer);
+
+  if (message) {
+    savedPlacesMessageTimer = window.setTimeout(
+      () => showSavedPlacesMessage(""),
+      8000
     );
+  }
+};
 
-    if (!storedValue) {
-      return new Set();
-    }
+const describeSavedPlacesError = (summary, error) =>
+  `${summary} ${
+    error.userMessage ||
+    "Check your connection and try again."
+  }`;
 
-    const parsedValue = JSON.parse(storedValue);
-
-    if (!Array.isArray(parsedValue)) {
-      window.localStorage.removeItem(
-        SAVED_PLACES_STORAGE_KEY
-      );
-
-      return new Set();
-    }
-
-    return new Set(
-      parsedValue.filter(
-        (placeId) =>
-          typeof placeId === "string" &&
-          placeId.trim().length > 0
+// Older versions kept saved places in the browser, oldest first.
+const readBrowserSavedPlaceIds = () => {
+  try {
+    const placeIds = JSON.parse(
+      window.localStorage.getItem(
+        BROWSER_SAVED_PLACE_IDS_KEY
       )
     );
-  } catch (error) {
-    console.warn(
-      "CityGuide could not restore saved places:",
-      error
-    );
 
-    return new Set();
+    return Array.isArray(placeIds)
+      ? placeIds.filter(
+          (placeId) =>
+            typeof placeId === "string" &&
+            SAVED_PLACE_ID_PATTERN.test(placeId)
+        )
+      : [];
+  } catch {
+    return [];
   }
 };
 
-const persistSavedPlaceIds = (savedPlaceIds) => {
+const replaceBrowserSavedPlaces = (placeIds) => {
   try {
-    window.localStorage.setItem(
-      SAVED_PLACES_STORAGE_KEY,
-      JSON.stringify(Array.from(savedPlaceIds))
-    );
-  } catch (error) {
-    console.warn(
-      "CityGuide could not save places:",
-      error
-    );
-  }
-};
-
-const loadSavedPlaceRecords = () => {
-  try {
-    const storedValue = window.localStorage.getItem(
-      SAVED_PLACE_RECORDS_STORAGE_KEY
+    window.localStorage.removeItem(
+      BROWSER_SAVED_PLACES_KEY
     );
 
-    if (!storedValue) {
-      return {};
-    }
-
-    const parsedValue = JSON.parse(storedValue);
-
-    if (
-      !parsedValue ||
-      typeof parsedValue !== "object" ||
-      Array.isArray(parsedValue)
-    ) {
-      window.localStorage.removeItem(
-        SAVED_PLACE_RECORDS_STORAGE_KEY
+    if (placeIds.length > 0) {
+      window.localStorage.setItem(
+        BROWSER_SAVED_PLACE_IDS_KEY,
+        JSON.stringify(placeIds)
       );
+    } else {
+      window.localStorage.removeItem(
+        BROWSER_SAVED_PLACE_IDS_KEY
+      );
+    }
+  } catch (error) {
+    console.warn(error);
+  }
+};
 
-      return {};
+const importBrowserSavedPlaces = async () => {
+  const placeIds = readBrowserSavedPlaceIds().filter(
+    (placeId) => !savedPlaceIds.has(placeId)
+  );
+  const room = Math.max(
+    MAX_SAVED_PLACES - savedPlaceIds.size,
+    0
+  );
+  const firstImported = Math.max(placeIds.length - room, 0);
+  const imported = placeIds.slice(firstImported);
+  const leftOver = placeIds.slice(0, firstImported);
+
+  try {
+    if (imported.length > 0) {
+      const result = await requestSavedPlaces("", imported);
+
+      savedPlaceIds = new Set(result.place_ids);
+    }
+  } catch (error) {
+    console.warn(error);
+    showSavedPlacesMessage(
+      "Places saved in this browser could not be added to " +
+      "your account. They are still in this browser, and " +
+      "we will try again next time."
+    );
+
+    return;
+  }
+
+  replaceBrowserSavedPlaces(leftOver);
+
+  if (leftOver.length > 0) {
+    showSavedPlacesMessage(
+      "Your account is full. Places saved in this browser " +
+      `that were not added: ${leftOver.length}.`
+    );
+  }
+};
+
+const loadSavedPlaces = () => {
+  savedPlacesRequest ||= (async () => {
+    try {
+      const result = await requestSavedPlaces();
+
+      savedPlaceIds = new Set(result.place_ids);
+    } catch (error) {
+      // Allow another attempt.
+      savedPlacesRequest = null;
+      throw error;
     }
 
-    return parsedValue;
-  } catch (error) {
-    console.warn(
-      "CityGuide could not restore saved place details:",
-      error
-    );
+    await importBrowserSavedPlaces();
+    updateAllSavedPlaceButtons();
+  })();
 
-    return {};
-  }
+  return savedPlacesRequest;
 };
-
-const persistSavedPlaceRecords = (records) => {
-  try {
-    window.localStorage.setItem(
-      SAVED_PLACE_RECORDS_STORAGE_KEY,
-      JSON.stringify(records)
-    );
-  } catch (error) {
-    console.warn(
-      "CityGuide could not save place details:",
-      error
-    );
-  }
-};
-
-const createSavedPlaceRecord = (place) => ({
-  id: place.id,
-  name: place.name,
-  description: place.description,
-  category: place.category,
-  tags: Array.isArray(place.tags)
-    ? place.tags
-    : [],
-  rating: place.rating,
-  review_count: place.review_count,
-  distance_miles: place.distance_miles,
-  price_level: place.price_level,
-  open_now: place.open_now,
-  address: place.address,
-  phone: place.phone,
-  website: place.website,
-  hours_text: place.hours_text,
-  photos: Array.isArray(place.photos)
-    ? place.photos
-    : [],
-  match_reasons: Array.isArray(place.match_reasons)
-    ? place.match_reasons
-    : [],
-  latitude: place.latitude,
-  longitude: place.longitude,
-});
-
-const persistSavedPlaceRecord = (place) => {
-  if (!place?.id) {
-    return;
-  }
-
-  const records = loadSavedPlaceRecords();
-
-  records[place.id] =
-    createSavedPlaceRecord(place);
-
-  persistSavedPlaceRecords(records);
-};
-
-const removeSavedPlaceRecord = (placeId) => {
-  const records = loadSavedPlaceRecords();
-
-  if (!(placeId in records)) {
-    return;
-  }
-
-  delete records[placeId];
-
-  persistSavedPlaceRecords(records);
-};
-
-const isPlaceSaved = (placeId) =>
-  loadSavedPlaceIds().has(placeId);
 
 const updateSavedPlaceButtons = (placeId) => {
   if (!placeId) {
     return;
   }
 
-  const place = PLACES[placeId];
-  const saved = isPlaceSaved(placeId);
+  const place =
+    PLACES[placeId] || savedPlaceDetails.get(placeId);
+  const saved = savedPlaceIds.has(placeId);
   const placeName = place?.name || "place";
 
   document
@@ -425,6 +446,8 @@ const updateSavedPlaceButtons = (placeId) => {
       if (button.dataset.placeId !== placeId) {
         return;
       }
+
+      button.disabled = pendingSavedPlaceIds.has(placeId);
 
       button.classList.toggle(
         "place-save-control--saved",
@@ -453,38 +476,65 @@ const updateSavedPlaceButtons = (placeId) => {
     });
 };
 
-const toggleSavedPlace = (placeId) => {
-  if (!placeId) {
-    return false;
+const updateAllSavedPlaceButtons = () => {
+  const placeIds = Array.from(
+    document.querySelectorAll(SELECTORS.placeSaveButton),
+    (button) => button.dataset.placeId
+  );
+
+  new Set(placeIds).forEach(updateSavedPlaceButtons);
+};
+
+const toggleSavedPlace = async (placeId) => {
+  if (pendingSavedPlaceIds.has(placeId)) {
+    return;
   }
 
-  const savedPlaceIds = loadSavedPlaceIds();
-  let saved;
+  const shouldSave = !savedPlaceIds.has(placeId);
+  const place = PLACES[placeId];
 
-  if (savedPlaceIds.has(placeId)) {
-    savedPlaceIds.delete(placeId);
-    removeSavedPlaceRecord(placeId);
-    saved = false;
-  } else {
-    const place = PLACES[placeId];
-
-    if (!place) {
-      return false;
-    }
-
-    savedPlaceIds.add(placeId);
-    persistSavedPlaceRecord(place);
-    saved = true;
-  }
-
-  persistSavedPlaceIds(savedPlaceIds);
+  pendingSavedPlaceIds.add(placeId);
   updateSavedPlaceButtons(placeId);
 
-  if (activeDashboardView === "saved") {
-    renderSavedPlacesView();
+  try {
+    // A late first load must not overwrite this change.
+    await loadSavedPlaces().catch(() => {});
+    await requestSavedPlaces(
+      shouldSave ? "" : "/remove",
+      [placeId]
+    );
+
+    if (shouldSave) {
+      savedPlaceIds = new Set([placeId, ...savedPlaceIds]);
+
+      if (place) {
+        savedPlaceDetails.set(placeId, place);
+      }
+
+      recordPlaceAction("place_save", placeId);
+    } else {
+      savedPlaceIds.delete(placeId);
+    }
+
+    showSavedPlacesMessage("");
+  } catch (error) {
+    console.warn(error);
+    showSavedPlacesMessage(
+      describeSavedPlacesError(
+        shouldSave
+          ? "The place was not saved."
+          : "The place was not removed.",
+        error
+      )
+    );
+  } finally {
+    pendingSavedPlaceIds.delete(placeId);
+    updateSavedPlaceButtons(placeId);
   }
 
-  return saved;
+  if (activeDashboardView === "saved") {
+    void renderSavedPlacesView();
+  }
 };
 
 const PLACE_LINK_ACTIONS = Object.freeze({
@@ -580,9 +630,26 @@ const initializeSavedPlaces = () => {
       return;
     }
 
-    if (toggleSavedPlace(placeId)) {
-      recordPlaceAction("place_save", placeId);
-    }
+    void toggleSavedPlace(placeId);
+  });
+
+  document
+    .querySelector("[data-saved-places-more]")
+    ?.addEventListener("click", () => {
+      const showsEveryLoadedPlace =
+        getVisibleSavedPlaceIds().every((placeId) =>
+          savedPlaceDetails.has(placeId)
+        );
+
+      if (savedPlaceIds.size > 0 && showsEveryLoadedPlace) {
+        visibleSavedPlaceCount += SAVED_PLACES_PAGE_SIZE;
+      }
+
+      void renderSavedPlacesView();
+    });
+
+  loadSavedPlaces().catch((error) => {
+    console.warn(error);
   });
 };
 
@@ -1483,11 +1550,10 @@ const updateCurrentPlaces = (places) => {
     ])
   );
 
-  const savedPlaceIds = loadSavedPlaceIds();
-
+  // These details are already loaded, so they need no lookup.
   normalizedPlaces.forEach((place) => {
     if (savedPlaceIds.has(place.id)) {
-      persistSavedPlaceRecord(place);
+      savedPlaceDetails.set(place.id, place);
     }
   });
 
@@ -1733,70 +1799,160 @@ const createInspectorResult = (place, index) => {
   return result;
 };
 
-const createSavedPlaceCard = (place, index) => {
-  const card = createRecommendationCard(
-    place,
-    index
+const createSavedPlaceCard = (placeId) => {
+  const place = savedPlaceDetails.get(placeId);
+  const card = document.createElement("article");
+  const heading = document.createElement("div");
+  const name = document.createElement("h2");
+  const description = document.createElement("p");
+  const saveButton = document.createElement("button");
+  const saveIcon = document.createElement("span");
+
+  card.className = "saved-place-card";
+  heading.className = "recommendation-heading";
+  description.className = "recommendation-description";
+
+  name.textContent = place?.name || "Place unavailable";
+  description.textContent = place
+    ? place.address
+    : "The details of this place could not be loaded. " +
+      "It may have closed or moved.";
+
+  saveButton.type = "button";
+  saveButton.className = "save-place-button";
+  saveButton.dataset.placeId = placeId;
+  saveButton.setAttribute("data-place-save-button", "");
+  saveIcon.setAttribute("aria-hidden", "true");
+  saveIcon.setAttribute("data-lucide", "heart");
+  saveButton.append(saveIcon);
+
+  heading.append(name, saveButton);
+  card.append(heading, description);
+
+  if (!place) {
+    return card;
+  }
+
+  const tag = document.createElement("span");
+  const actions = document.createElement("div");
+
+  tag.className = "recommendation-tag";
+  tag.textContent = place.permanently_closed
+    ? "Permanently closed"
+    : place.category;
+
+  actions.className =
+    "recommendation-actions saved-place-actions";
+  actions.dataset.placeId = placeId;
+  actions.append(
+    createPlaceAction({
+      iconName: "navigation",
+      label: "Directions",
+      ariaLabel: `Get directions to ${place.name}`,
+      url: buildDirectionsUrl(place),
+    })
   );
 
-  card.classList.remove(
-    "recommendation-card--selected"
-  );
-
-  card.removeAttribute(
-    "data-recommendation-card"
-  );
-
-  card.removeAttribute("tabindex");
+  card.append(tag, actions);
 
   return card;
 };
 
-const getSavedPlaces = () => {
-  const savedPlaceIds = loadSavedPlaceIds();
-  const records = loadSavedPlaceRecords();
+const getVisibleSavedPlaceIds = () =>
+  Array.from(savedPlaceIds).slice(0, visibleSavedPlaceCount);
 
-  return Array.from(savedPlaceIds)
-    .map((placeId, index) => {
-      const record =
-        records[placeId] || PLACES[placeId];
+const fetchSavedPlaceDetails = async () => {
+  let placeIds;
 
-      return record
-        ? normalizePlaceForDashboard(
-            record,
-            index
-          )
-        : null;
-    })
-    .filter(Boolean);
+  while (
+    (placeIds = getVisibleSavedPlaceIds()
+      .filter((placeId) => !savedPlaceDetails.has(placeId))
+      .slice(0, SAVED_PLACES_PAGE_SIZE)).length > 0
+  ) {
+    const result = await requestSavedPlaces(
+      "/details",
+      placeIds
+    );
+
+    result.places.forEach((place) => {
+      savedPlaceDetails.set(place.id, place);
+    });
+    result.unavailable.forEach((placeId) => {
+      savedPlaceDetails.set(placeId, null);
+    });
+
+    // Places removed on another device are not returned.
+    placeIds.forEach((placeId) => {
+      if (!savedPlaceDetails.has(placeId)) {
+        savedPlaceIds.delete(placeId);
+      }
+    });
+  }
 };
 
-const renderSavedPlacesView = () => {
+const loadSavedPlaceDetails = () => {
+  // Every lookup is paid for, so only one request runs at a time.
+  savedPlaceDetailsRequest ||=
+    fetchSavedPlaceDetails().finally(() => {
+      savedPlaceDetailsRequest = null;
+    });
+
+  return savedPlaceDetailsRequest;
+};
+
+const renderSavedPlacesView = async () => {
   const list = document.querySelector(
     SELECTORS.savedPlacesList
   );
-
   const emptyState = document.querySelector(
     SELECTORS.savedPlacesEmpty
   );
+  const status = document.querySelector(
+    "[data-saved-places-status]"
+  );
+  const moreButton = document.querySelector(
+    "[data-saved-places-more]"
+  );
 
-  if (!list || !emptyState) {
+  if (!list || !emptyState || !status || !moreButton) {
     return;
   }
 
-  const places = getSavedPlaces();
+  let failure = "";
 
-  list.replaceChildren(
-    ...places.map(createSavedPlaceCard)
+  status.textContent = "Loading your saved places…";
+  emptyState.hidden = true;
+  moreButton.hidden = true;
+
+  try {
+    await loadSavedPlaces();
+    await loadSavedPlaceDetails();
+  } catch (error) {
+    console.warn(error);
+    failure = describeSavedPlacesError(
+      "Some saved places could not be loaded.",
+      error
+    );
+  }
+
+  const placeIds = getVisibleSavedPlaceIds().filter(
+    (placeId) => savedPlaceDetails.has(placeId)
   );
 
-  list.hidden = places.length === 0;
-  emptyState.hidden = places.length > 0;
+  list.replaceChildren(
+    ...placeIds.map(createSavedPlaceCard)
+  );
+  list.hidden = placeIds.length === 0;
+  emptyState.hidden =
+    Boolean(failure) || savedPlaceIds.size > 0;
+  status.textContent = failure;
+  moreButton.textContent = failure
+    ? "Try again"
+    : "Show more";
+  moreButton.hidden =
+    !failure && savedPlaceIds.size <= visibleSavedPlaceCount;
 
-  places.forEach((place) => {
-    updateSavedPlaceButtons(place.id);
-  });
-
+  placeIds.forEach(updateSavedPlaceButtons);
   hydrateDashboardIcons();
 };
 
@@ -3983,7 +4139,7 @@ const setDashboardView = (viewName) => {
     );
 
   if (activeDashboardView === "saved") {
-    renderSavedPlacesView();
+    void renderSavedPlacesView();
   }
 
   if (activeDashboardView === "categories") {
@@ -4896,9 +5052,71 @@ const renderPlaceTips = () => {
       ...tips.map((tip) => {
         const item = document.createElement("li");
         item.textContent = tip.text;
+
+        if ("canRemoveTips" in section.dataset) {
+          item.append(createTipRemoveButton(tip));
+        }
+
         return item;
       })
     );
+};
+
+const createTipRemoveButton = (tip) => {
+  const button = document.createElement("button");
+
+  button.type = "button";
+  button.className = "place-tip-remove";
+  button.textContent = "Remove";
+  button.setAttribute("aria-label", `Remove tip: ${tip.text}`);
+  button.addEventListener("click", () => {
+    void removeApprovedTip(tip, button);
+  });
+
+  return button;
+};
+
+const removeApprovedTip = async (tip, button) => {
+  if (
+    !window.confirm(
+      "Remove this tip? Students will no longer see it, " +
+      "and it cannot be put back here."
+    )
+  ) {
+    return;
+  }
+
+  const status = document.querySelector(
+    "[data-tip-removal-status]"
+  );
+  let message = "The tip was removed.";
+
+  button.disabled = true;
+
+  try {
+    const response = await fetch(
+      `/api/v1/admin/tips/${tip.id}/remove`,
+      { method: "POST" }
+    );
+
+    if (!response.ok) {
+      throw new Error("The tip was not removed.");
+    }
+
+    Object.keys(placeTips).forEach((placeId) => {
+      placeTips[placeId] = placeTips[placeId].filter(
+        (other) => other.id !== tip.id
+      );
+    });
+    renderTipCounts();
+    renderPlaceTips();
+  } catch (error) {
+    console.warn(error);
+    message = "The tip could not be removed. Please try again.";
+    button.disabled = false;
+  }
+
+  status.textContent = message;
 };
 
 const showPlaceTips = (placeId) => {
@@ -4912,6 +5130,14 @@ const showPlaceTips = (placeId) => {
   if (section.dataset.tipsPlaceId !== (placeId || "")) {
     section.dataset.tipsPlaceId = placeId || "";
     resetPlaceTipForm();
+
+    const status = section.querySelector(
+      "[data-tip-removal-status]"
+    );
+
+    if (status) {
+      status.textContent = "";
+    }
   }
 
   section.hidden = !placeId;

@@ -642,6 +642,19 @@
             aria-label="Saved businesses"
             hidden
           ></section>
+
+          <p
+            class="saved-places-status"
+            data-saved-places-status
+            role="status"
+          ></p>
+
+          <button
+            type="button"
+            class="saved-places-explore-button"
+            data-saved-places-more
+            hidden
+          >Show more</button>
         </div>
       </section>
 
@@ -1567,6 +1580,7 @@
               class="place-tips"
               aria-labelledby="place-tips-title"
               data-place-tips
+              {% if is_deal_admin %}data-can-remove-tips{% endif %}
               hidden
             >
               <h3 id="place-tips-title">From Colby students</h3>
@@ -1577,6 +1591,14 @@
               ></p>
 
               <ul data-place-tips-list></ul>
+
+              {% if is_deal_admin %}
+              <p
+                class="place-tips-message"
+                data-tip-removal-status
+                role="status"
+              ></p>
+              {% endif %}
 
               {% if can_submit_tips %}
               <form class="place-tip-form" data-place-tip-form>
@@ -1637,6 +1659,13 @@
       hidden
     ></button>
   </div>
+
+  <p
+    class="saved-places-message"
+    data-saved-places-message
+    role="alert"
+    hidden
+  ></p>
 
   <script
     defer

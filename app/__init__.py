@@ -127,6 +127,7 @@ def create_app(config_class=Config):
     from app.routes.api import (
         deal_moderation_api_bp,
         deals_api_bp,
+        saved_places_api_bp,
         search_api_bp,
         tip_moderation_api_bp,
         tips_api_bp,
@@ -140,6 +141,7 @@ def create_app(config_class=Config):
     app.register_blueprint(search_api_bp)
     app.register_blueprint(usage_api_bp)
     app.register_blueprint(tips_api_bp)
+    app.register_blueprint(saved_places_api_bp)
     app.register_blueprint(tip_moderation_api_bp)
     app.register_blueprint(deals_api_bp)
     app.register_blueprint(

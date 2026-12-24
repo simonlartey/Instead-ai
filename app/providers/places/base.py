@@ -14,3 +14,11 @@ class PlacesProvider(ABC):
     ) -> list[dict[str, Any]]:
         """Return normalized places matching a search request."""
         raise NotImplementedError
+
+    @abstractmethod
+    def get_place(self, place_id: str) -> dict[str, Any]:
+        """Return basic details of one place.
+
+        Raises PlacesProviderError if the place cannot be loaded.
+        """
+        raise NotImplementedError
