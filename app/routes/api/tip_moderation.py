@@ -1,5 +1,3 @@
-from datetime import timezone
-
 from flask import Blueprint, current_app, jsonify
 
 from app.authentication import admin_api_required
@@ -50,18 +48,12 @@ def _serialize_pending_tip(
 ) -> dict:
     """Serialize a tip for review, without saying who wrote it."""
 
-    created_at = tip.created_at
-
-    # SQLite returns times without a zone. They are saved in UTC.
-    if created_at.tzinfo is None:
-        created_at = created_at.replace(tzinfo=timezone.utc)
-
     return {
         "id": tip.id,
         "place_id": tip.place_id,
         "place_name": place_name,
         "text": tip.text,
-        "created_at": created_at.isoformat(),
+        "created_at": tip.created_at.isoformat(),
     }
 
 

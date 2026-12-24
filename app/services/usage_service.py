@@ -7,7 +7,7 @@ from zoneinfo import ZoneInfo
 
 from flask import current_app, g
 from sqlalchemy import delete, func, select
-from sqlalchemy.dialects import postgresql, sqlite
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.extensions import db
@@ -308,13 +308,8 @@ def _add_one(model, **key: Any) -> None:
     """Add one to a counter, creating it if needed."""
 
     # One atomic statement, so simultaneous requests cannot lose counts.
-    dialect = (
-        postgresql
-        if db.engine.dialect.name == "postgresql"
-        else sqlite
-    )
     db.session.execute(
-        dialect.insert(model)
+        insert(model)
         .values(**key, count=1)
         .on_conflict_do_update(
             index_elements=list(key),
