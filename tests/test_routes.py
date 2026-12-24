@@ -882,3 +882,13 @@ def test_dashboard_defaults_to_waterville(client, app):
 
     assert "Waterville, ME" in html
     assert "Portland" not in html
+
+
+def test_dashboard_starts_at_waterville_coordinates(client):
+    script = client.get("/static/js/dashboard.js").text
+    start = script.index("const DEFAULT_LOCATION")
+    default_location = script[start:script.index("});", start)]
+
+    assert 'label: "Waterville, ME"' in default_location
+    assert "latitude: 44.552," in default_location
+    assert "longitude: -69.6317," in default_location
