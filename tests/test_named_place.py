@@ -246,6 +246,19 @@ def test_a_first_request_works_without_the_assistant(talk):
         ("near the first one", None),
         ("not near Fenway Park", None),
         ("a cheap place", None),
+        ("close to logan airport instead", "logan airport"),
+        ("sushi near logan airport tonight", "logan airport"),
+        ("near Fenway Park right now", "Fenway Park"),
+        ("near logan airport. cheap please", "logan airport"),
+        ("near Mt. Auburn Hospital", "Mt. Auburn Hospital"),
+        ("near MIT if possible", "MIT"),
+        ("near Boston so I can study", "Boston"),
+        ("near the river and cheap", None),
+        ("near the airport please", None),
+        ("next to each other", None),
+        ("near one of the parks", None),
+        ("near your first pick", None),
+        ("near public transport", None),
     ),
 )
 def test_named_places_are_read(text, name):
@@ -260,6 +273,8 @@ def test_named_places_are_read(text, name):
         ("sushi near Fenway Park", False),
         ("near Barnes and Noble", False),
         ("closer", False),
+        ("close to Logan Airport instead", True),
+        ("Is it near Logan Airport?", False),
     ),
 )
 def test_only_a_plain_move_skips_the_assistant(message, expected):
@@ -273,6 +288,8 @@ def test_only_a_plain_move_skips_the_assistant(message, expected):
         ("coffee nearby", None),
         ("coffee I can walk to", 5000),
         ("coffee within 3 miles", 5000),
+        ("I'm hungry, coffee close to Fenway", None),
+        ("coffee within 500 feet", 5000),
     ),
 )
 def test_only_a_stated_limit_is_kept(text, limit):

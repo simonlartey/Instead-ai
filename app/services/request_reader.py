@@ -59,24 +59,33 @@ NEGATION = re.compile(
     r"\b(?:not|no|never|don't|doesn't|isn't)(?: \w+){0,3} $"
 )
 
+# Where the name of a place stops. "St." and "Mt." are part of a name.
+NAME_END = (
+    r"(?=$|[,;!?]|(?<!\bst)(?<!\bmt)\.(?: |$)| "
+    r"(?:also|and|because|but|for|if|instead|less|now|open|please|"
+    r"right now|since|so|that|today|tomorrow|tonight|too|under|when|"
+    r"where|which|while|with|within)\b)"
+)
 # "Near me" and "near a park" do not name a place, and neither does
 # "near the water". The assistant can still read those.
 NAMED_PLACE = re.compile(
     r"\b(?:close to|closer to|nearer to|near to|near|next to|"
     r"not far from) "
-    r"(?!(?:me|here|us|my|our|a|an|any|some|home|work|there|it|them|"
-    r"this|that|where|campus|downtown)\b)"
-    r"(?!the \w+(?:$|[,.;!?]))"
+    r"(?!(?:me|here|us|you|my|our|your|his|her|their|a|an|any|some|"
+    r"each|both|these|those|home|work|there|it|them|this|that|where|"
+    r"campus|downtown|public|being|free|closing|one of)\b)"
+    rf"(?!the \w+{NAME_END})"
     r"(?!the (?:first|second|third|last|other)\b)"
-    r"(\w[^,;!?]*?)"
-    r"(?=$|[,;!?]|\.$| (?:and|but|for|less|open|please|that|"
-    r"under|where|which|with|within)\b)",
+    rf"(\w[^,;!?]*?){NAME_END}",
     re.IGNORECASE,
 )
+QUESTION = re.compile(r"(?:is|are|was|were|does|do)\b", re.IGNORECASE)
 # Words that show that the user did set a limit of some kind.
 LIMITS_DISTANCE = re.compile(
-    r"\b(?:walk\w*|miles?|mi|k?m|kilomet(?:er|re)s?|met(?:er|re)s?|"
-    r"min(?:ute)?s?|blocks?|driv\w+)\b"
+    # The "m" in "I'm" is not a unit.
+    r"(?<!')\b(?:walk\w*|on foot|miles?|mi|k?m|kilomet(?:er|re)s?|"
+    r"met(?:er|re)s?|feet|ft|yards?|min(?:ute)?s?|half an hour|"
+    r"blocks?|driv\w+)\b"
 )
 
 RELATIVE_WORDS = {
@@ -92,10 +101,10 @@ LETTING_GO = re.compile(
     r"without)\b|n't\b"
 )
 FILLER = re.compile(
-    r"\b(?:a|an|and|any|anything|are|bit|can|choices?|find|give|i|is|"
-    r"it|little|me|much|need|ones?|options?|or|place|places|please|"
-    r"show|some|somewhere|something|that's|there|to|want|what about|"
-    r"you)\b|[^\w\s]"
+    r"\b(?:a|actually|an|and|any|anything|are|bit|can|choices?|find|"
+    r"give|i|instead|is|it|little|me|much|need|ones?|options?|or|"
+    r"place|places|please|show|some|somewhere|something|that's|"
+    r"there|to|want|what about|you)\b|[^\w\s]"
 )
 
 
@@ -155,7 +164,7 @@ def drop_unstated_limit(intent: SearchIntent) -> SearchIntent:
 def names_only_a_place(message: str) -> bool:
     """Say whether a follow-up only moves the search somewhere else."""
 
-    if read_named_place(message) is None:
+    if read_named_place(message) is None or QUESTION.match(message):
         return False
 
     rest = NAMED_PLACE.sub(" ", " ".join(message.split()))
