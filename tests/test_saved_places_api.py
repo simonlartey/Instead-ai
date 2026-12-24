@@ -126,3 +126,10 @@ def test_saved_places_require_sign_in(client):
     assert client.get(URL).status_code == 401
     assert save(client, "place-1").status_code == 401
     assert remove(client, "place-1").status_code == 401
+
+
+def test_privacy_page_explains_saved_places(client):
+    html = client.get("/privacy").text
+
+    assert 'id="saved-places"' in html
+    assert "until you remove them" in html
