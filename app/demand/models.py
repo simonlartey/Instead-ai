@@ -249,6 +249,8 @@ class DemandEvent(_Wish, db.Model):
             ["communities.id", "communities.is_synthetic"],
             name="fk_demand_events_community",
         ),
+        # Lets a sentence point at both.
+        UniqueConstraint("id", "is_synthetic", name="uq_demand_events_kind"),
         *_wish_checks("demand_events"),
         CheckConstraint(
             one_of("event_type", EventType),
@@ -302,6 +304,31 @@ class DemandEvent(_Wish, db.Model):
         nullable=False,
         server_default=func.now(),
     )
+
+
+class NeedPhrase(db.Model):
+    """
+    What an invented person wrote. Real people only choose from lists.
+
+    The database refuses a sentence for a real area, and deletes it
+    together with its event.
+    """
+
+    __tablename__ = "need_phrases"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["event_id", "is_synthetic"],
+            ["demand_events.id", "demand_events.is_synthetic"],
+            name="fk_need_phrases_event",
+            ondelete="CASCADE",
+        ),
+        CheckConstraint("is_synthetic", name="ck_need_phrases_invented"),
+        CheckConstraint("btrim(text) <> ''", name="ck_need_phrases_text"),
+    )
+
+    event_id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)
+    is_synthetic: Mapped[bool] = mapped_column(nullable=False, default=True)
+    text: Mapped[str] = mapped_column(String(280), nullable=False)
 
 
 class OutboxEntry(db.Model):
