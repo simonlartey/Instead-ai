@@ -67,10 +67,11 @@
           {% if shares_demand %}checked{% endif %}
         />
         <span>
-          Count my requests in local demand
+          Count my searches and requests in local demand
           <small>
-            Adds your new requests, and your answers to “Did you find what
-            you need?”, to totals for your area. We never show a total for
+            Adds your new requests, your answers to “Did you find what you
+            need?” and the kind of place you search for, never your words,
+            to totals for your area. We never show a total for
             fewer than <span data-minimum-group>11</span> people. Turn
             this off at any time to delete what you added.
             <a href="{{ url_for('main.privacy') }}#requests">Learn more</a>

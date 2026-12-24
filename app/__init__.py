@@ -5,6 +5,7 @@ from redis import Redis
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 from app.authentication import load_current_user
+from app.demand.measurements import MeasurementSender
 from app.extensions import db, limiter, migrate
 from app.observability import set_up_observability
 from app.providers.assistant.conversation_decision_factory import (
@@ -108,6 +109,12 @@ def create_app(config_class=Config):
     migrate.init_app(app, db)
 
     app.extensions["usage_service"] = UsageService()
+
+    if app.config.get("EVENTS_SERVICE_URL"):
+        app.extensions["measurement_sender"] = MeasurementSender(
+            app.config["EVENTS_SERVICE_URL"],
+            app.config["EVENTS_SERVICE_SECRET"],
+        )
 
     if app.config.get("REDIS_URL"):
         app.extensions["redis"] = Redis.from_url(

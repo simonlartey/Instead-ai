@@ -130,6 +130,12 @@ class Config:
     # Optional. Checked by /health/ready when it is set.
     REDIS_URL = os.environ.get("REDIS_URL", "").strip()
 
+    # Optional. The Go service that counts finished searches.
+    EVENTS_SERVICE_URL = os.environ.get("EVENTS_SERVICE_URL", "").strip()
+    EVENTS_SERVICE_SECRET = os.environ.get(
+        "EVENTS_SERVICE_SECRET", ""
+    ).strip()
+
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"
     # A demo on this computer has no HTTPS, so it can opt out.

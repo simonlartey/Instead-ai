@@ -243,7 +243,7 @@ const changeDemandSharing = async (event) => {
     setSwitches(wanted, false);
     showRequestsMessage(
       wanted
-        ? "New requests will count in local demand."
+        ? "Your new searches and requests will count in local demand."
         : "Sharing is off. What you added to local demand is deleted."
     );
     await loadRequests();

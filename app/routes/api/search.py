@@ -8,6 +8,7 @@ from flask import (
 )
 
 from app.authentication import api_login_required
+from app.demand.measurements import record_finished_search
 from app.extensions import limiter
 from app.models.conversation_action import (
     ConversationAction,
@@ -155,6 +156,15 @@ def search_places():
             response["filter_status"]["mode"] == "exact"
         ),
     )
+    session = conversation_manager.get_session(
+        response["search_id"],
+        g.current_user.id,
+    )
+
+    if session is not None:
+        record_finished_search(
+            g.current_user, session.intent, session.location
+        )
 
     return jsonify(response), 200
 
@@ -432,6 +442,9 @@ def continue_search(session_id: str):
             ranked_places=execution.ranked_places,
             user_message=message,
             assistant_response=assistant_response,
+        )
+        record_finished_search(
+            g.current_user, execution.intent, session.location
         )
 
         return jsonify(

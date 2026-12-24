@@ -10,7 +10,10 @@ from app.models.user import User
 
 # Raise this when the text people agree to changes in meaning. Older
 # agreements then stop counting until the person agrees again.
-CONSENT_VERSION = 1
+#
+# 1: requests, and answers to "Did you find what you need?"
+# 2: also finished searches
+CONSENT_VERSION = 2
 
 
 def lock_user(user_id: int) -> None:
