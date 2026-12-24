@@ -44,6 +44,9 @@ def check_settings(config) -> None:
     _require_events_service(config)
     _require_no_outside_calls_in_demo(config)
 
+    if config.get("CATALOG_FRESH_DAYS", 90) < 1:
+        raise StartupError("CATALOG_FRESH_DAYS must be 1 or more.")
+
 
 def _require_known_environment(config) -> None:
     environment = config.get("ENVIRONMENT")
