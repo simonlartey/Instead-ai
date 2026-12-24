@@ -9,7 +9,7 @@ from app.models.search_intent import SearchIntent
 from app.providers.assistant.fake_provider import (
     FakeAssistantProvider,
 )
-from app.schemas.search import SearchFilters, SearchValidationError
+from app.schemas.search import SearchFilters
 from app.schemas.search_intent import apply_filters, firm_needs
 
 
@@ -87,10 +87,16 @@ def test_an_empty_price_list_removes_the_price():
     assert firm_needs(intent).price_levels == ()
 
 
-@pytest.mark.parametrize("remove", ("open_now", ["name"], [1]))
-def test_unknown_names_cannot_be_removed(remove):
-    with pytest.raises(SearchValidationError):
-        SearchFilterUpdates.from_dict({"remove": remove})
+@pytest.mark.parametrize(
+    "remove",
+    ("open_now", ["parking"], [1, None, {}]),
+)
+def test_unknown_names_do_not_lose_the_other_changes(remove):
+    updates = SearchFilterUpdates.from_dict(
+        {"price_levels": [1], "remove": remove}
+    )
+
+    assert updates == SearchFilterUpdates(price_levels=(1,))
 
 
 def test_filters_set_by_hand_win_over_the_request():

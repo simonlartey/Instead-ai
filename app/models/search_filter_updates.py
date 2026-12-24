@@ -60,18 +60,16 @@ class SearchFilterUpdates:
 
     @staticmethod
     def _parse_removed(value: Any) -> set[str]:
-        if value is None:
+        """Keep the known names, so one bad name loses nothing else."""
+
+        if not isinstance(value, list):
             return set()
 
-        if not isinstance(value, list) or not all(
-            isinstance(name, str) and name in UNUSED_VALUES
+        return {
+            name
             for name in value
-        ):
-            raise SearchValidationError(
-                "Removed filters must be a list of filter names."
-            )
-
-        return set(value)
+            if isinstance(name, str) and name in UNUSED_VALUES
+        }
 
     def apply(
         self,
