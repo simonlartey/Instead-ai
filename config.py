@@ -77,6 +77,11 @@ class Config:
         "300 per hour",
     )
 
+    SAVED_PLACES_RATE_LIMIT = os.environ.get(
+        "SAVED_PLACES_RATE_LIMIT",
+        "30 per hour",
+    )
+
     DATABASE_URL = os.environ.get(
         "DATABASE_URL",
         f"sqlite:///{BASE_DIR / 'cityguide.db'}",

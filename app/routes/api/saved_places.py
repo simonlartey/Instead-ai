@@ -1,8 +1,9 @@
-from flask import Blueprint, g, jsonify, request
+from flask import Blueprint, current_app, g, jsonify, request
 
 from app.authentication import api_login_required
 from app.extensions import limiter
 from app.schemas.saved_place import (
+    MAX_DETAILS_PER_REQUEST,
     SavedPlaceValidationError,
     parse_saved_place_ids,
 )
@@ -77,3 +78,33 @@ def remove_saved_places():
     )
 
     return _saved_places_response()
+
+
+@saved_places_api_bp.post("/details")
+@api_login_required
+@limiter.limit(
+    lambda: current_app.config.get(
+        "SAVED_PLACES_RATE_LIMIT",
+        "30 per hour",
+    )
+)
+def load_saved_place_details():
+    """Look up some of the signed-in user's saved places."""
+
+    place_ids = parse_saved_place_ids(
+        request.get_json(silent=True),
+        max_count=MAX_DETAILS_PER_REQUEST,
+    )
+    places, unavailable = SavedPlaceService(
+        g.current_user.id
+    ).load_details(
+        place_ids,
+        current_app.extensions["places_provider"],
+    )
+
+    return jsonify(
+        {
+            "places": places,
+            "unavailable": unavailable,
+        }
+    ), 200

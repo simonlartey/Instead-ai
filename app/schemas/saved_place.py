@@ -3,6 +3,7 @@ from typing import Any
 
 
 MAX_SAVED_PLACES = 100
+MAX_DETAILS_PER_REQUEST = 10
 
 # The ID becomes part of a Google URL, so only these are allowed.
 PLACE_ID_PATTERN = re.compile(r"[A-Za-z0-9_-]{1,255}")
