@@ -39,7 +39,7 @@ def _except_health_checks(function):
 
 
 def create_app(config_class=Config):
-    """Create and configure the CityGuide Flask application."""
+    """Create and configure the Instead Flask application."""
 
     app = Flask(__name__)
 

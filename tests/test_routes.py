@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 
 from app.extensions import db
@@ -68,7 +70,7 @@ def test_signup_redirects_to_login(client):
         "/static/js/dashboard.js",
         "/static/images/hero_img.jpg",
         "/static/images/instead-logo.svg",
-        "/static/images/cityguide-transparent.png",
+        "/static/images/instead-transparent.png",
     ],
 )
 def test_static_assets_are_served(client, path):
@@ -526,9 +528,10 @@ def test_dashboard_persists_selected_location(client):
 
     assert (
         'LOCATION_STORAGE_KEY =\n'
-        '  "cityguide:selected-location"'
+        '  "instead:selected-location"'
         in javascript
     )
+    assert "moveOldStoredLocation();" in javascript
 
     assert "window.localStorage.getItem" in javascript
     assert "window.localStorage.setItem" in javascript
@@ -886,3 +889,25 @@ def test_dashboard_starts_at_waterville_coordinates(client):
     assert 'label: "Waterville, ME"' in default_location
     assert "latitude: 44.552," in default_location
     assert "longitude: -69.6317," in default_location
+
+
+def test_the_logo_is_the_gold_diamond(client):
+    response = client.get("/static/images/instead-logo.svg")
+
+    assert response.status_code == 200
+    assert "Instead logo</title>" in response.get_data(as_text=True)
+
+
+def test_nothing_shows_the_previous_logo(app):
+    files = [
+        path
+        for folder in ("templates", "static/js", "static/css")
+        for path in (Path(app.root_path) / folder).rglob("*.*")
+    ]
+
+    assert files
+    assert not [
+        path.name
+        for path in files
+        if "instead-logo-previous" in path.read_text(encoding="utf-8")
+    ]

@@ -10,7 +10,7 @@ from app.providers.places.errors import PlacesProviderError
 
 
 class GooglePlacesProvider(PlacesProvider):
-    """Search Google Places and normalize results for CityGuide."""
+    """Search Google Places and normalize results for Instead."""
 
     SEARCH_URL = "https://places.googleapis.com/v1/places:searchText"
     PHOTO_BASE_URL = "https://places.googleapis.com/v1"
