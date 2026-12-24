@@ -271,9 +271,11 @@ def continue_search(session_id: str):
             session=session,
             message=message,
         )
-    except Exception:
-        current_app.logger.exception(
-            "Conversation decision failed."
+    except Exception as error:
+        # Only the kind of error, because its text may quote the user.
+        current_app.logger.error(
+            "Conversation decision failed with %s.",
+            type(error).__name__,
         )
 
         return jsonify(
@@ -281,8 +283,9 @@ def continue_search(session_id: str):
                 "error": {
                     "code": "conversation_decision_unavailable",
                     "message": (
-                        "The search assistant could not interpret "
-                        "that follow-up message."
+                        "The search assistant can't be reached right "
+                        "now, so that message could not be read. Your "
+                        "results are still here. Try again in a moment."
                     ),
                 }
             }
@@ -324,8 +327,11 @@ def continue_search(session_id: str):
             conversation_manager=conversation_manager,
         )
 
+        refined_intent = decision.filter_updates.apply_to_intent(
+            session.intent
+        )
         search_request = SearchRequest(
-            query=session.original_query,
+            query=refined_intent.original_query,
             location=session.location,
             filters=refined_filters,
         )
@@ -333,9 +339,7 @@ def continue_search(session_id: str):
         try:
             execution = search_service.execute(
                 search_request,
-                intent=decision.filter_updates.apply_to_intent(
-                    session.intent
-                ),
+                intent=refined_intent,
             )
         except PlacesProviderError:
             current_app.logger.exception(
@@ -362,7 +366,7 @@ def continue_search(session_id: str):
         conversation_manager.replace_search_state(
             session_id=session_id,
             owner_id=g.current_user.id,
-            original_query=session.original_query,
+            original_query=search_request.query,
             intent=execution.intent,
             places=execution.places,
             ranked_places=execution.ranked_places,
@@ -375,7 +379,7 @@ def continue_search(session_id: str):
             {
                 "session_id": session_id,
                 "action": decision.action.value,
-                "query": session.original_query,
+                "query": search_request.query,
                 "result_count": len(
                     execution.ranked_places
                 ),

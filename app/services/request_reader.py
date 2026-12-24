@@ -6,6 +6,7 @@ from app.models.search_filter_updates import (
     SearchFilterUpdates,
 )
 from app.models.search_intent import SearchIntent
+from app.models.soft_needs import SOFT_NEED_PHRASE, find_soft_need
 from app.schemas.search import SearchFilters
 from app.schemas.search_intent import (
     apply_filters,
@@ -86,6 +87,10 @@ NEAR_USER = re.compile(
     re.IGNORECASE,
 )
 QUESTION = re.compile(r"(?:is|are|was|were|does|do)\b", re.IGNORECASE)
+ASKS = re.compile(
+    r"(?:which|what(?! about)|how(?! about)|who|when|where|why)\b",
+    re.IGNORECASE,
+)
 # Words that show that the user did set a limit of some kind.
 LIMITS_DISTANCE = re.compile(
     # The "m" in "I'm" is not a unit.
@@ -112,6 +117,66 @@ FILLER = re.compile(
     r"place|places|please|show|some|somewhere|something|that's|"
     r"there|to|want|what about|you)\b|[^\w\s]"
 )
+
+# Words around a wish, such as "it should also have good wifi".
+WISH_FILLER = re.compile(
+    r"\b(?:also|fast|good|has|have|having|must|plus|should|strong|"
+    r"that|which|with)\b"
+)
+
+
+def read_soft_needs(text: str) -> tuple[str, ...]:
+    """Read needs such as "wifi" that are named and not turned down."""
+
+    text = _normalize(text)
+    needs = {
+        find_soft_need(match[0]): None
+        for match in SOFT_NEED_PHRASE.finditer(text)
+        if not NEGATION.search(text[: match.start()])
+    }
+
+    return tuple(need for need in needs if need)
+
+
+def is_question(message: str) -> bool:
+    """Say whether a follow-up asks about the places on screen."""
+
+    return bool(QUESTION.match(message) or ASKS.match(message))
+
+
+def read_plain_wishes(message: str) -> SearchFilterUpdates | None:
+    """
+    Read a follow-up that only adds known needs, such as "with wifi".
+
+    Return nothing for a question, or with any word that is not known,
+    such as "not" or another kind of place.
+    """
+
+    text = _normalize(message)
+
+    if QUESTION.match(text) or "?" in text:
+        return None
+
+    rest = text
+
+    for pattern in (
+        DISTANCE, WALK, OPEN_NOW, CHEAP, SOFT_NEED_PHRASE, WISH_FILLER,
+        FILLER,
+    ):
+        rest = pattern.sub(" ", rest)
+
+    if rest.strip():
+        return None
+
+    stated = read_stated_needs(text)
+    updates = SearchFilterUpdates(
+        price_levels=stated.price_levels or None,
+        open_now=stated.open_now,
+        max_distance_meters=stated.max_distance_meters,
+        soft_needs=read_soft_needs(text),
+    )
+
+    return updates if updates.has_updates() else None
 
 
 def read_stated_needs(text: str) -> SearchFilters:
@@ -296,6 +361,7 @@ def read_without_assistant(query: str) -> SearchIntent:
     return SearchIntent(
         original_query=query,
         search_query=" ".join(search_query.split()) or query,
+        soft_needs=read_soft_needs(query),
         near_place=near_place,
     )
 

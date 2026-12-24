@@ -940,8 +940,9 @@ def test_continue_search_handles_decision_failure(
         "error": {
             "code": "conversation_decision_unavailable",
             "message": (
-                "The search assistant could not interpret "
-                "that follow-up message."
+                "The search assistant can't be reached right "
+                "now, so that message could not be read. Your "
+                "results are still here. Try again in a moment."
             ),
         }
     }
