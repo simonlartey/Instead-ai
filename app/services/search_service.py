@@ -112,6 +112,7 @@ class SearchService:
             query=intent.search_query,
             places=filtered_results,
             original_query=search_request.query,
+            intent=intent,
         )
 
         assistant_response = self._generate_search_response(

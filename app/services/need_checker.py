@@ -1,3 +1,4 @@
+import re
 from enum import Enum
 from typing import Any
 
@@ -5,6 +6,30 @@ from app.schemas.search import SearchFilters
 
 
 METERS_PER_MILE = 1609.344
+
+# Google place types that show that a soft need is met. Other needs,
+# such as quiet, cannot be seen in a place's details.
+SOFT_NEED_TYPES = {
+    "vegan": {"vegan_restaurant"},
+    "vegetarian": {"vegetarian_restaurant", "vegan_restaurant"},
+    "halal": {"halal_restaurant"},
+    "live_music": {"live_music_venue"},
+    "outdoor": {
+        "beach",
+        "botanical_garden",
+        "city_park",
+        "garden",
+        "hiking_area",
+        "national_park",
+        "nature_preserve",
+        "park",
+        "picnic_ground",
+        "scenic_spot",
+        "state_park",
+    },
+}
+CLOSING_TIME = re.compile(r"(\d{1,2}):\d{2}\s*([AP])M\s*$")
+LATE_HOUR = 23
 
 
 class NeedStatus(Enum):
@@ -51,6 +76,64 @@ def check_firm_needs(
         )
 
     return checks
+
+
+def check_soft_needs(
+    place: dict[str, Any],
+    needs: tuple[str, ...],
+) -> dict[str, NeedStatus]:
+    """Check soft needs against the type and hours of a place."""
+
+    return {
+        need: (
+            _closes_late(place.get("hours_text"))
+            if need == "late_night"
+            else _has_type(place, SOFT_NEED_TYPES.get(need, set()))
+        )
+        for need in needs
+    }
+
+
+def _has_type(
+    place: dict[str, Any],
+    types: set[str],
+) -> NeedStatus:
+    place_types = place.get("types")
+
+    if not isinstance(place_types, list):
+        place_types = []
+
+    if types.intersection([place.get("primary_type"), *place_types]):
+        return NeedStatus.MET
+
+    return NeedStatus.UNKNOWN
+
+
+def _closes_late(hours_text: Any) -> NeedStatus:
+    """Read today's hours, such as "Friday: 8:00 AM – 11:00 PM"."""
+
+    if not isinstance(hours_text, str):
+        return NeedStatus.UNKNOWN
+
+    if hours_text.endswith("Open 24 hours"):
+        return NeedStatus.MET
+
+    if hours_text.endswith("Closed"):
+        return NeedStatus.NOT_MET
+
+    closing_time = CLOSING_TIME.search(hours_text)
+
+    if closing_time is None:
+        return NeedStatus.UNKNOWN
+
+    hour = int(closing_time[1]) % 12
+    is_late = (
+        hour + 12 >= LATE_HOUR
+        if closing_time[2] == "P"
+        else hour < 6
+    )
+
+    return NeedStatus.MET if is_late else NeedStatus.NOT_MET
 
 
 def _check(value, meets_need) -> NeedStatus:

@@ -334,6 +334,7 @@ def test_search_service_passes_original_query_to_ranker():
             query,
             places,
             original_query=None,
+            intent=None,
         ):
             self.arguments = {
                 "query": query,
@@ -632,6 +633,7 @@ def test_search_service_ranks_filtered_results():
             query,
             places,
             original_query=None,
+            intent=None,
         ):
             self.received_places = places
             return list(places)
