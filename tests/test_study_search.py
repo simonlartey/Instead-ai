@@ -1,6 +1,7 @@
 """Replay a real search in Boston whose follow-ups both failed."""
 
 import json
+import logging
 from types import SimpleNamespace
 
 import pytest
@@ -24,6 +25,20 @@ PLACES = [
     place(LIBRARY, 4.8, 3000, 1.2, "library"),
     place("Thinking Cup", 4.5, 900, 0.4, "cafe"),
 ]
+# Answers that hold no decision that can be followed.
+UNUSABLE = (
+    "",
+    "Sure, here you go!",
+    "[]",
+    "{}",
+    '{"action": "search_again"}',
+    '{"action": "refine_results"}',
+    '{"action": "refine_results", "filter_updates": {}}',
+    '{"action": "refine_results", "filter_updates": {"wifi": true}}',
+    '{"action": "refine_results", "filter_updates": {"open_now": "yes"}}',
+    '{"action": "run_new_search"}',
+    '{"action": "clarify"}',
+)
 
 
 class Assistant(FakeAssistantProvider):
@@ -170,15 +185,59 @@ def test_other_messages_go_to_the_assistant(talk, message):
     assert talked.responses[0].get_json()["action"] == "answer_existing"
 
 
+@pytest.mark.parametrize("answer", UNUSABLE)
+def test_an_unusable_answer_starts_a_search_with_both_wishes(
+    talk, caplog, answer
+):
+    message = "with a view of the river"
+
+    with caplog.at_level(logging.WARNING):
+        talked = talk(FIRST_MESSAGE, WIFI, message, answer=answer)
+
+    response = talked.responses[-1]
+
+    assert response.status_code == 200
+    assert response.get_json()["action"] == "run_new_search"
+    assert talked.queries[-1] == f"{FIRST_MESSAGE}, wifi, {message}"
+    assert "Reading a follow-up failed with" in caplog.text
+    assert "river" not in caplog.text
+
+
+def test_a_question_is_answered_when_the_decision_is_unusable(talk):
+    talked = talk(FIRST_MESSAGE, "which one is the closest?")
+
+    assert talked.responses[0].get_json()["action"] == "answer_existing"
+
+
+def test_an_outage_is_said_plainly(talk, caplog):
+    talked = talk(
+        FIRST_MESSAGE,
+        "with a view of the river",
+        answer=TimeoutError("with a view of the river"),
+    )
+    [response] = talked.responses
+
+    assert response.status_code == 503
+    assert response.get_json()["error"] == {
+        "code": "conversation_decision_unavailable",
+        "message": (
+            "The search assistant can't be reached right now, so that "
+            "message could not be read. Your results are still here. "
+            "Try again in a moment."
+        ),
+    }
+    assert "TimeoutError" in caplog.text
+    assert "river" not in caplog.text
+
+
 def test_needs_are_read_without_any_assistant(app, talk, monkeypatch):
     def fail(_assistant, _query):
         raise TimeoutError
 
     monkeypatch.setattr(Assistant, "parse_search_intent", fail)
-    talked = talk(FIRST_MESSAGE, OUTLET)
+    talked = talk(FIRST_MESSAGE, "with a view of the river")
 
     assert reasons(talked.responses[0].get_json(), LIBRARY) == {
         "Quiet: not confirmed",
         "Study friendly: not confirmed",
-        "Outlets: not confirmed",
     }

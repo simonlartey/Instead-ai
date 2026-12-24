@@ -87,6 +87,10 @@ NEAR_USER = re.compile(
     re.IGNORECASE,
 )
 QUESTION = re.compile(r"(?:is|are|was|were|does|do)\b", re.IGNORECASE)
+ASKS = re.compile(
+    r"(?:which|what(?! about)|how(?! about)|who|when|where|why)\b",
+    re.IGNORECASE,
+)
 # Words that show that the user did set a limit of some kind.
 LIMITS_DISTANCE = re.compile(
     # The "m" in "I'm" is not a unit.
@@ -132,6 +136,12 @@ def read_soft_needs(text: str) -> tuple[str, ...]:
     }
 
     return tuple(need for need in needs if need)
+
+
+def is_question(message: str) -> bool:
+    """Say whether a follow-up asks about the places on screen."""
+
+    return bool(QUESTION.match(message) or ASKS.match(message))
 
 
 def read_plain_wishes(message: str) -> SearchFilterUpdates | None:

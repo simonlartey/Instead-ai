@@ -6456,8 +6456,10 @@ const initializeDashboardSearch = () => {
             ? "The follow-up took too long. Please try again."
             : "The local search took too long. Please try again."
           : isFollowUp
-          ? "I couldn’t continue this conversation right now. " +
-            "Please try again."
+          ? error?.status === 503
+            ? message
+            : "I couldn’t continue this conversation right now. " +
+              "Please try again."
           : "I couldn’t load local recommendations right now. " +
             "Please try again."
       );

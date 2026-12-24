@@ -271,9 +271,11 @@ def continue_search(session_id: str):
             session=session,
             message=message,
         )
-    except Exception:
-        current_app.logger.exception(
-            "Conversation decision failed."
+    except Exception as error:
+        # Only the kind of error, because its text may quote the user.
+        current_app.logger.error(
+            "Conversation decision failed with %s.",
+            type(error).__name__,
         )
 
         return jsonify(
@@ -281,8 +283,9 @@ def continue_search(session_id: str):
                 "error": {
                     "code": "conversation_decision_unavailable",
                     "message": (
-                        "The search assistant could not interpret "
-                        "that follow-up message."
+                        "The search assistant can't be reached right "
+                        "now, so that message could not be read. Your "
+                        "results are still here. Try again in a moment."
                     ),
                 }
             }
