@@ -167,6 +167,45 @@ The first version had about 7 examples for each category. `app/needs/more_exampl
 
 With the same model and averages, the macro-F1 on the 149 choosing sentences went from 0.61 to 0.78 (0.69 to 0.84). The rules also know more ways to say a need and to leave something out, and read "thirty five dollars" as 35 and not as 5.
 
+### A classifier
+
+Averages, the closest examples and a small linear classifier were compared on the same vectors. For "something else" and "asks for nothing", a limit was also tried: they win when no other category is close enough. Each way got its settings from four fifths of the 149 choosing sentences and was scored on the rest, in 20 rounds. Sentences about the same subject stayed together. The mean macro-F1:
+
+| Way | First examples | More examples |
+|---|---|---|
+| Average of each category | 0.62 | 0.78 |
+| Average, with a limit | 0.65 | 0.78 |
+| Closest examples | 0.50 | 0.75 |
+| Linear classifier | 0.57 | **0.85** |
+| Linear classifier, with a limit | 0.61 | 0.78 |
+
+So the examples helped most, and then the classifier. Larger open models were tried in the same way, with more examples:
+
+| Model | File | Memory | Best way | Macro-F1 |
+|---|---|---|---|---|
+| all-MiniLM-L6-v2 (used) | 23 MB | 190 MB | Classifier | 0.85 |
+| all-MiniLM-L12-v2 | 34 MB | 215 MB | Classifier | 0.80 |
+| all-mpnet-base-v2 | 110 MB | 326 MB | Average | 0.82 |
+| bge-base-en-v1.5 | 110 MB | 321 MB | Classifier | 0.86 |
+
+The largest one is not clearly better, so the small one stays. This comparison was made once and is not part of the project.
+
+Version two is therefore a softmax regression with small weights. The category that the rules read gets 0.2 more, and with a lead below 0.02 the answer is "not sure". `app/needs/training.py` makes the weights from the examples, and they are saved in `app/needs/weights.json`. A test fails if the examples change without new weights:
+
+```bash
+docker build -f infra/needs/Dockerfile -t instead-needs .
+docker run --rm --network none instead-needs python -m app.needs.training > new-weights.json
+mv new-weights.json app/needs/weights.json
+```
+
+| Choosing sentences | Number | Rules | Version two | Interval | Not sure |
+|---|---|---|---|---|---|
+| All | 149 | 0.33 | 0.84 | 0.76 to 0.89 | 7 |
+| By hand only | 105 | 0.26 | 0.82 | 0.73 to 0.88 | 6 |
+| All, with a typing mistake | 149 | 0.31 | 0.71 | 0.61 to 0.77 | 5 |
+
+Shopping is the weakest category (0.64). Typing mistakes still cost a lot.
+
 These scores are too good. The author of the examples had seen the choosing sentences and the first final ones, and the rules were extended because of what they missed. Only new sentences can show how well it works.
 
 **A limit:** the sentences of all splits, the examples and these rules have the same author. Nothing was added to the first version because of a choosing or final sentence, but an author can't forget them. This can make the scores better than they would be with sentences of other people.
