@@ -357,6 +357,17 @@ svg {
   text-align: center;
 }
 
+.demo-sign-in {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.demo-sign-in p {
+  color: rgba(24, 19, 22, 0.68);
+  font-size: 0.86rem;
+}
+
 .google-icon {
   width: 20px;
   height: 20px;

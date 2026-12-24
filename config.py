@@ -19,6 +19,9 @@ class Config:
     FLASK_ENV = os.environ.get("FLASK_ENV", "").strip().lower()
     ENVIRONMENT = APP_ENV or FLASK_ENV or None
 
+    # Works only in development and demo.
+    DEMO_SIGN_IN = os.environ.get("DEMO_SIGN_IN", "").strip() == "1"
+
     SECRET_KEY = os.environ.get(
         "SECRET_KEY",
         DEVELOPMENT_SECRET_KEY,

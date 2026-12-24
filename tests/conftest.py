@@ -38,9 +38,12 @@ def engine():
     with app.app_context():
         db.drop_all()
         db.create_all()
+        engine = db.engine
 
-        yield db.engine
+    # No app stays active here, or commands would use its settings.
+    yield engine
 
+    with app.app_context():
         db.drop_all()
 
 

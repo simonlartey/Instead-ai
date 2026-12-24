@@ -70,6 +70,26 @@
             </p>
           </div>
 
+          {%- if demo_people %}
+
+          <form
+            class="demo-sign-in"
+            method="post"
+            action="{{ url_for('demo.sign_in') }}"
+          >
+            <p>Try Instead as an invented person. No account is needed.</p>
+            {% for person in demo_people %}
+            <button
+              type="submit"
+              class="auth-provider-button"
+              name="person"
+              value="{{ person.id }}"
+            >Continue as {{ person.display_name }}</button>
+            {% endfor %}
+          </form>
+          {%- endif %}
+          {%- if has_google %}
+
           <a
             href="{{ url_for('google.login') }}"
             class="auth-provider-button"
@@ -101,6 +121,7 @@
           <p class="auth-provider-note">
             Secure sign-in through Google. You will be redirected to Google to authenticate, then returned to Instead. Instead never sees or stores your Google password.
           </p>
+          {%- endif %}
 
           {% if oauth_error %}
           <div class="form-message" role="alert">

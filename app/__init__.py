@@ -16,7 +16,11 @@ from app.services.conversation_orchestrator import (
     ConversationOrchestrator,
 )
 from app.services.usage_service import UsageService
-from app.startup import check_settings, require_checked_database
+from app.startup import (
+    allows_demo_sign_in,
+    check_settings,
+    require_checked_database,
+)
 from config import Config
 
 
@@ -129,6 +133,7 @@ def create_app(config_class=Config):
         usage_api_bp,
     )
     from app.routes.auth import auth_bp
+    from app.routes.demo import demo_bp
     from app.routes.main import main_bp
 
     app.cli.add_command(demo_commands)
@@ -145,11 +150,13 @@ def create_app(config_class=Config):
         deal_moderation_api_bp
     )
 
-    google_blueprint = create_google_blueprint()
+    if allows_demo_sign_in(app.config):
+        app.register_blueprint(demo_bp)
 
-    app.register_blueprint(
-        google_blueprint,
-        url_prefix="/login",
-    )
+    if app.config.get("ENVIRONMENT") != "demo":
+        app.register_blueprint(
+            create_google_blueprint(),
+            url_prefix="/login",
+        )
 
     return app

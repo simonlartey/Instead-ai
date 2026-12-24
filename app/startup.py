@@ -16,6 +16,9 @@ START_DATABASE = (
 
 ENVIRONMENTS = ("development", "test", "demo", "production")
 
+# The only ones where someone can sign in as an invented person.
+DEMO_ENVIRONMENTS = ("development", "demo")
+
 # The demo makes no outside calls, so it must not hold any of these.
 OUTSIDE_KEYS = (
     "GOOGLE_OAUTH_CLIENT_ID",
@@ -116,6 +119,13 @@ def _require_no_outside_calls_in_demo(config) -> None:
             "The demo needs PLACES_PROVIDER=mock and "
             "ASSISTANT_PROVIDER=fake."
         )
+
+
+def allows_demo_sign_in(config) -> bool:
+    return (
+        config.get("DEMO_SIGN_IN") is True
+        and config.get("ENVIRONMENT") in DEMO_ENVIRONMENTS
+    )
 
 
 def check_database(app: Flask) -> None:
