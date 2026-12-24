@@ -9,6 +9,7 @@ from app.providers.assistant.base import AssistantProvider
 from app.providers.places.base import PlacesProvider
 from app.schemas.search import SearchRequest
 from app.schemas.search_intent import apply_filters, firm_needs
+from app.services.answer_writer import write_answer
 from app.services.conversation_manager import ConversationManager
 from app.services.match_explainer import explain_match
 from app.services.place_filter import PlaceFilter
@@ -134,16 +135,15 @@ class SearchService:
             for place in ranked_results
         ]
 
-        assistant_response = self._generate_search_response(
-            query=search_request.query,
-            places=ranked_results,
-        )
-
         return SearchExecutionResult(
             intent=intent,
             places=filtered_results,
             ranked_places=ranked_results,
-            assistant_response=assistant_response,
+            assistant_response=write_answer(
+                intent,
+                filter_result,
+                ranked_results,
+            ),
             filter_mode=filter_result.mode,
             filter_title=filter_result.title,
             filter_message=filter_result.message,
@@ -183,24 +183,6 @@ class SearchService:
                 return completed
 
         return add_stated_needs(read_without_assistant(query))
-
-    def _generate_search_response(
-        self,
-        query: str,
-        places: list[dict],
-    ) -> str | None:
-        if self.assistant_provider is None:
-            return None
-
-        try:
-            return self.assistant_provider.generate_search_response(
-                query=query,
-                places=places,
-            )
-        except Exception as error:
-            self._log_failure("Writing an answer", error)
-
-            return None
 
     @staticmethod
     def _log_failure(task: str, error: Exception) -> None:

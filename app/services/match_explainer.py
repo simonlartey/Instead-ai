@@ -94,15 +94,21 @@ def _explain_firm_need(
     )
 
 
+def label_soft_need(need: str) -> str:
+    """Return a soft need as words to show."""
+
+    return SOFT_NEED_LABELS.get(
+        need,
+        _capitalize(need.replace("_", " ")),
+    )
+
+
 def _explain_soft_need(
     need: str,
     status: NeedStatus,
     place: dict[str, Any],
 ) -> str:
-    label = SOFT_NEED_LABELS.get(
-        need,
-        _capitalize(need.replace("_", " ")),
-    )
+    label = label_soft_need(need)
 
     if status is NeedStatus.UNKNOWN:
         return f"{label}: not confirmed"

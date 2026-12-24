@@ -64,8 +64,6 @@ class RecordingAssistantProvider:
 
     def __init__(self):
         self.received_query = None
-        self.response_query = None
-        self.response_places = None
 
     def parse_search_intent(
         self,
@@ -77,16 +75,6 @@ class RecordingAssistantProvider:
             original_query=query,
             search_query="quiet cafe",
         )
-
-    def generate_search_response(
-        self,
-        query: str,
-        places: list[dict],
-    ) -> str:
-        self.response_query = query
-        self.response_places = places
-
-        return "Campus Cafe is the strongest match."
 
 
 class RecordingConversationManager:
@@ -178,9 +166,7 @@ def test_execute_returns_pipeline_result_without_session():
         result.places,
         "Opening hours",
     )
-    assert result.assistant_response == (
-        "Campus Cafe is the strongest match."
-    )
+    assert "Test Place" in result.assistant_response
     assert result.filter_mode == "exact"
 
     assert place_filter.received_places == [
@@ -464,23 +450,6 @@ def test_search_service_falls_back_when_assistant_intent_fails():
     assert response["query"] == "quiet cafe"
 
 
-def test_search_service_returns_results_when_response_generation_fails():
-    class BrokenAssistantProvider(RecordingAssistantProvider):
-        def generate_search_response(self, query, places):
-            raise Exception("AI unavailable")
-
-    service = SearchService(
-        places_provider=RecordingPlacesProvider(),
-        assistant_provider=BrokenAssistantProvider(),
-    )
-
-    response = service.search(
-        SearchRequest(query="coffee")
-    )
-
-    assert response["assistant_response"] is None
-
-
 def test_search_service_generates_response_from_ranked_places():
     places_provider = StaticPlacesProvider(
         [
@@ -518,22 +487,13 @@ def test_search_service_generates_response_from_ranked_places():
         SearchRequest(query="African restaurant near me")
     )
 
-    assert assistant_provider.response_query == (
-        "African restaurant near me"
-    )
-    assert [
-        place["id"]
-        for place in assistant_provider.response_places
-    ] == [
-        "lagos-kitchen",
-        "popular-grill",
-    ]
     assert response["assistant_response"] == (
-        "Campus Cafe is the strongest match."
+        "I found 2 places. The first is Lagos Kitchen, "
+        "then Popular Downtown Grill."
     )
 
 
-def test_search_service_returns_no_assistant_response_without_provider():
+def test_search_service_writes_an_answer_without_an_assistant():
     service = SearchService(
         RecordingPlacesProvider()
     )
@@ -542,7 +502,9 @@ def test_search_service_returns_no_assistant_response_without_provider():
         SearchRequest(query="Coffee")
     )
 
-    assert response["assistant_response"] is None
+    assert response["assistant_response"] == (
+        "I found 1 place. It is Test Place."
+    )
 
 
 def test_search_service_creates_conversation_session():
@@ -581,7 +543,7 @@ def test_search_service_creates_conversation_session():
 
     assert (
         conversation_manager.arguments["assistant_response"]
-        == "Campus Cafe is the strongest match."
+        == response["assistant_response"]
     )
 
     assert (
@@ -713,19 +675,16 @@ def test_search_service_generates_response_from_filtered_results():
         }
     ]
 
-    assistant_provider = RecordingAssistantProvider()
-
     service = SearchService(
         places_provider=StaticPlacesProvider(
             provider_results
         ),
-        assistant_provider=assistant_provider,
         place_filter=RecordingPlaceFilter(
             filtered_places=filtered_results
         ),
     )
 
-    service.search(
+    response = service.search(
         SearchRequest(
             query="Coffee shop",
             filters=SearchFilters(
@@ -734,10 +693,8 @@ def test_search_service_generates_response_from_filtered_results():
         )
     )
 
-    assert assistant_provider.response_places == with_unconfirmed(
-        filtered_results,
-        "Rating",
-    )
+    assert "Second Place" in response["assistant_response"]
+    assert "First Place" not in response["assistant_response"]
 
 
 def test_search_service_stores_filtered_places_in_session():
@@ -915,9 +872,6 @@ def test_assistant_failures_are_logged_without_the_search_text(caplog):
         def parse_search_intent(self, query):
             raise ValueError(f"Could not read: {query}")
 
-        def generate_search_response(self, query, places):
-            raise TimeoutError(f"No answer to: {query}")
-
     provider = RecordingPlacesProvider()
 
     SearchService(
@@ -927,7 +881,6 @@ def test_assistant_failures_are_logged_without_the_search_text(caplog):
 
     assert provider.received_query == query
     assert "Reading a request failed with ValueError" in caplog.text
-    assert "Writing an answer failed with TimeoutError" in caplog.text
     assert query not in caplog.text
 
 
