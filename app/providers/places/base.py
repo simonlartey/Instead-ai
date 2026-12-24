@@ -29,6 +29,19 @@ class PlacesProvider(ABC):
         raise NotImplementedError
 
     @abstractmethod
+    def find_point(
+        self,
+        name: str,
+        latitude: float | None = None,
+        longitude: float | None = None,
+    ) -> dict[str, Any] | None:
+        """Return where a named place is, or None if it is not found.
+
+        The coordinates help to choose between places with one name.
+        """
+        raise NotImplementedError
+
+    @abstractmethod
     def get_place(self, place_id: str) -> dict[str, Any]:
         """Return basic details of one place.
 

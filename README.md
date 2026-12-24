@@ -78,6 +78,12 @@ Instead preserves the active search session and classifies follow-up messages in
 
 A follow-up that only says "closer" or "cheaper" is handled without AI. In any follow-up that refines the results, these words always make the current limit stricter, and the other needs stay.
 
+### Searching near a named place
+
+A request or follow-up such as "somewhere close to Logan Airport" is searched and measured from that place instead of the chosen location, and the answer says so with the address that was found. The place stays until the user names another one or asks for places near them. Words such as "near" do not set a limit in miles.
+
+Each new place costs two Google requests: a text search for its ID, and a Place Details lookup of its location and address. The point is kept in the search session, so refining the results does not look it up again. If it cannot be found, distances stay measured from the chosen location and the answer says that instead.
+
 ### Structured, server-side filters
 
 The backend validates and enforces structured filters for:

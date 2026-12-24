@@ -111,6 +111,21 @@ class MockPlacesProvider(PlacesProvider):
 
         return [place.copy() for place in MOCK_PLACES]
 
+    def find_point(
+        self,
+        name: str,
+        latitude: float | None = None,
+        longitude: float | None = None,
+    ) -> dict[str, Any] | None:
+        for place in MOCK_PLACES:
+            if place["name"].lower() == name.strip().lower():
+                return {
+                    field: place[field]
+                    for field in ("latitude", "longitude", "address")
+                }
+
+        return None
+
     def get_place(self, place_id: str) -> dict[str, Any]:
         for place in MOCK_PLACES:
             if place["id"] == place_id:

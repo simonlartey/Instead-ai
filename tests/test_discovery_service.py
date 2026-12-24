@@ -19,6 +19,9 @@ class DiscoveryTestPlacesProvider(PlacesProvider):
     def get_live_details(self, place_id):
         raise NotImplementedError
 
+    def find_point(self, name, latitude=None, longitude=None):
+        return None
+
     def get_place(self, place_id: str) -> dict[str, Any]:
         raise PlacesProviderError("Not used in these tests.")
 

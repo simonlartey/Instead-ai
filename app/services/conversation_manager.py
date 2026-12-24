@@ -172,6 +172,7 @@ class ConversationManager:
                 ),
                 "open_now": session.intent.open_now,
                 "minimum_rating": session.intent.minimum_rating,
+                "near_place": session.intent.near_place,
             },
             "conversation_history": [
                 {

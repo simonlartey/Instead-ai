@@ -70,12 +70,17 @@ class OpenAIConversationDecisionProvider(
                 "Use answer_existing when the user asks a question "
                 "that can be answered from the existing places. "
                 "Use refine_results when the user only changes price, "
-                "opening hours, rating or distance. "
+                "opening hours, rating, distance or the place to be "
+                "near. "
                 "For refine_results, include filter_updates as an "
                 "object containing only what changes: price_levels "
                 "(whole numbers from 1, cheapest, to 4), open_now, "
-                "minimum_rating, max_distance_meters, and remove, a "
-                "list of those names that no longer matter. "
+                "minimum_rating, max_distance_meters, near_place, and "
+                "remove, a list of those names that no longer matter. "
+                "near_place is a place, area or address that the user "
+                "names, such as Logan Airport. Remove it when the user "
+                "wants to be near where they are now. Do not choose a "
+                "distance for words such as near or close to. "
                 "For words such as cheaper or closer, choose a limit "
                 "stricter than in the current intent or, without "
                 "one, than the current places. "
@@ -162,6 +167,7 @@ class OpenAIConversationDecisionProvider(
             "max_distance_meters": intent.max_distance_meters,
             "open_now": intent.open_now,
             "minimum_rating": intent.minimum_rating,
+            "near_place": intent.near_place,
         }
 
     @staticmethod

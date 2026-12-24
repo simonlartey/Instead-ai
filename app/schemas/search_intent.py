@@ -55,6 +55,7 @@ def build_search_intent(query: str, payload: Any) -> SearchIntent:
             SearchFilters._parse_max_distance_meters,
             payload.get("max_distance_meters"),
         ),
+        near_place=_parse_text(payload.get("near_place")),
         # False means that opening hours do not matter, not that the
         # place should be closed.
         open_now=payload.get("open_now") is True or None,

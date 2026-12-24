@@ -10,6 +10,9 @@ from app.providers.assistant.conversation_decision_provider import (
     ConversationDecisionProvider,
 )
 from app.services.request_reader import (
+    leaves_named_place,
+    move_search,
+    names_only_a_move,
     names_only_relative_needs,
     tighten,
 )
@@ -36,12 +39,33 @@ class ConversationOrchestrator:
                 "Conversation message cannot be blank."
             )
 
-        if names_only_relative_needs(normalized_message):
+        # Distances from the named place say nothing about the user's.
+        is_leaving = leaves_named_place(
+            normalized_message,
+            session.intent,
+        )
+
+        if not is_leaving and names_only_relative_needs(
+            normalized_message
+        ):
             updates = tighten(
                 normalized_message,
                 SearchFilterUpdates(),
                 session.intent,
                 session.ranked_places,
+            )
+
+            if updates.has_updates():
+                return ConversationDecision(
+                    action=ConversationAction.REFINE_RESULTS,
+                    filter_updates=updates,
+                )
+
+        if names_only_a_move(normalized_message):
+            updates = move_search(
+                normalized_message,
+                SearchFilterUpdates(),
+                session.intent,
             )
 
             if updates.has_updates():
@@ -70,10 +94,14 @@ class ConversationOrchestrator:
 
         return replace(
             decision,
-            filter_updates=tighten(
+            filter_updates=move_search(
                 normalized_message,
-                decision.filter_updates,
+                tighten(
+                    normalized_message,
+                    decision.filter_updates,
+                    session.intent,
+                    session.ranked_places,
+                ),
                 session.intent,
-                session.ranked_places,
             ),
         )

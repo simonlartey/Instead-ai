@@ -33,6 +33,10 @@ def write_answer(
 
     needs = firm_needs(intent)
     sentences = [_describe_fit(needs, result, places)]
+
+    if intent.near_place:
+        sentences.append(_describe_start(intent))
+
     named = places[:NAMED_PLACES]
     descriptions = [_describe_place(place) for place in named]
     sentences.append(
@@ -50,6 +54,24 @@ def write_answer(
         )
 
     return " ".join(sentences)
+
+
+def _describe_start(intent: SearchIntent) -> str:
+    """Say where distances are measured from."""
+
+    if intent.near_point is None:
+        return (
+            f"I could not find {intent.near_place} on the map, so "
+            "distances are from your chosen location."
+        )
+
+    # The address shows whether the right place was found.
+    address = intent.near_point.address
+
+    return (
+        f"Distances are from {intent.near_place}"
+        f"{f' ({address})' if address else ''}."
+    )
 
 
 def _describe_fit(
