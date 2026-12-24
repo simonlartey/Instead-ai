@@ -13,7 +13,7 @@ func TestAClaimBelongsToOneRelayUntilItEnds(t *testing.T) {
 	owner, s := testkit.Database(t), testkit.Store(t)
 	testkit.AddWaiting(t, owner, 3)
 
-	first, err := s.Claim(t.Context(), 2, 200*time.Millisecond)
+	first, err := s.Claim(t.Context(), 2, time.Minute)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -27,7 +27,10 @@ func TestAClaimBelongsToOneRelayUntilItEnds(t *testing.T) {
 		t.Fatalf("the relays claimed %d and %d events", len(first), len(second))
 	}
 
-	time.Sleep(250 * time.Millisecond)
+	// Not a short wait, because the clock of a virtual machine can jump.
+	for _, entry := range first {
+		testkit.Run(t, owner, "UPDATE event_outbox SET leased_until = now() - interval '1 minute' WHERE event_id = $1", entry.EventID)
+	}
 
 	third, err := s.Claim(t.Context(), 10, time.Minute)
 	if err != nil {

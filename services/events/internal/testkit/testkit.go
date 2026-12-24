@@ -161,7 +161,7 @@ WITH added AS (
         1, true, $1, 'meals', 'USD', '{}', now()
     FROM generate_series(1, $2::int) n RETURNING id
 )
-INSERT INTO event_outbox (event_id) SELECT id FROM added`, code, count)
+INSERT INTO event_outbox (event_id, next_attempt_at) SELECT id, now() - interval '1 minute' FROM added`, code, count)
 }
 
 // Sent returns how often each event is in the stream.
