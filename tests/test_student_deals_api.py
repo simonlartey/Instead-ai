@@ -342,3 +342,11 @@ def test_dashboard_has_a_hidden_section_for_place_deals(
 
     assert "Student deals here" in html
     assert "hidden" in section
+
+
+def test_deals_page_does_not_name_a_town(signed_in_client):
+    html = signed_in_client.get("/dashboard").text
+    script = signed_in_client.get("/static/js/dashboard.js").text
+
+    assert "student-deals-location" not in html + script
+    assert "approved offers near you" not in html + script

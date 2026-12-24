@@ -2799,27 +2799,6 @@ svg {
   line-height: 1.65;
 }
 
-.student-deals-location {
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: center;
-  gap: 8px;
-  min-height: 42px;
-  padding: 0 15px;
-  color: var(--dashboard-text);
-  background: var(--dashboard-surface-raised);
-  border: 1px solid var(--dashboard-border);
-  border-radius: 999px;
-  font-size: 0.85rem;
-  font-weight: 700;
-}
-
-.student-deals-location svg {
-  width: 17px;
-  height: 17px;
-  color: var(--dashboard-accent);
-}
-
 .student-deals-summary {
   display: flex;
   align-items: center;
@@ -4006,7 +3985,6 @@ body.deal-submission-open {
     align-items: stretch;
   }
 
-  .student-deals-location,
   .student-deals-submit-button {
     flex: 1;
   }
@@ -4064,10 +4042,6 @@ body.deal-submission-open {
   .student-deals-hero {
     display: grid;
     align-items: start;
-  }
-
-  .student-deals-location {
-    justify-self: start;
   }
 
   .student-deals-summary {

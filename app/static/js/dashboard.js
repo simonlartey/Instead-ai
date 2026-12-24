@@ -94,8 +94,6 @@ const SELECTORS = {
     "[data-student-deals-search]",
   studentDealFilter:
     "[data-student-deal-filter]",
-  studentDealsLocation:
-    "[data-student-deals-location]",
   openDealSubmission:
     "[data-open-deal-submission]",
   closeDealSubmission:
@@ -2820,7 +2818,7 @@ const loadStudentDeals = async () => {
   setStudentDealsState({
     title: "Loading student deals",
     message:
-      "Checking for approved offers near you.",
+      "Checking for approved offers.",
     icon: "loader-circle",
   });
 
@@ -3993,16 +3991,6 @@ const setDashboardView = (viewName) => {
   }
 
   if (activeDashboardView === "deals") {
-    const locationLabel =
-      document.querySelector(
-        SELECTORS.studentDealsLocation
-      );
-
-    if (locationLabel) {
-      locationLabel.textContent =
-        selectedLocation.label;
-    }
-
     void loadStudentDeals();
   }
 
