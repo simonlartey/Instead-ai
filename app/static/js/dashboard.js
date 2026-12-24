@@ -488,6 +488,83 @@ const toggleSavedPlace = (placeId) => {
   return saved;
 };
 
+const PLACE_LINK_ACTIONS = Object.freeze({
+  navigation: "directions",
+  "globe-2": "website",
+  phone: "call",
+});
+
+const recordPlaceAction = (action, placeId) => {
+  if (!placeId) {
+    return;
+  }
+
+  // Counting must never interrupt the user, so failures are ignored.
+  fetch("/api/v1/usage/place-actions", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    keepalive: true,
+    body: JSON.stringify({
+      action,
+      place_id: placeId,
+    }),
+  }).catch(() => {});
+};
+
+const initializeUsageCounts = () => {
+  document.addEventListener("click", (event) => {
+    const link = event.target.closest(
+      "a[data-usage-action]"
+    );
+
+    if (!link?.href) {
+      return;
+    }
+
+    recordPlaceAction(
+      link.dataset.usageAction,
+      link.dataset.placeId ||
+        link.closest("[data-place-id]")?.dataset.placeId
+    );
+  });
+};
+
+const initializeSearchTextSharing = () => {
+  const toggle = document.querySelector(
+    "[data-search-text-sharing]"
+  );
+
+  toggle?.addEventListener("change", async () => {
+    const enabled = toggle.checked;
+
+    toggle.disabled = true;
+
+    try {
+      const response = await fetch(
+        "/api/v1/usage/search-text-sharing",
+        {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ enabled }),
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error("The setting was not saved.");
+      }
+    } catch (error) {
+      console.warn(error);
+      toggle.checked = !enabled;
+    } finally {
+      toggle.disabled = false;
+    }
+  });
+};
+
 const initializeSavedPlaces = () => {
   document.addEventListener("click", (event) => {
     const button = event.target.closest(
@@ -504,7 +581,9 @@ const initializeSavedPlaces = () => {
       return;
     }
 
-    toggleSavedPlace(placeId);
+    if (toggleSavedPlace(placeId)) {
+      recordPlaceAction("place_save", placeId);
+    }
   });
 };
 
@@ -1256,6 +1335,8 @@ const createPlaceAction = ({
   const link = document.createElement("a");
 
   link.href = url;
+  link.dataset.usageAction =
+    PLACE_LINK_ACTIONS[iconName] || "";
   link.target = "_blank";
   link.rel = "noopener noreferrer";
   link.setAttribute(
@@ -3832,7 +3913,7 @@ const renderMapMarkers = async (places) => {
     });
 
     marker.addListener("click", () => {
-      selectPlace(place.id);
+      openPlace(place.id);
     });
 
     placeMapMarkers.set(place.id, {
@@ -4655,6 +4736,19 @@ const updatePlaceDetails = (placeId) => {
     }
   );
 
+  [
+    [SELECTORS.placeDirectionsAction, "directions"],
+    [SELECTORS.placeCallAction, "call"],
+    [SELECTORS.placeWebsiteAction, "website"],
+  ].forEach(([selector, action]) => {
+    const link = document.querySelector(selector);
+
+    if (link) {
+      link.dataset.usageAction = action;
+      link.dataset.placeId = place.id;
+    }
+  });
+
   const hero = document.querySelector(
     SELECTORS.placeHero
   );
@@ -4856,6 +4950,13 @@ const selectPlace = (placeId) => {
   updatePlaceDetails(placeId);
 };
 
+// The app selects the first result by itself, so only a person's own
+// choice is counted as opening a place.
+const openPlace = (placeId) => {
+  recordPlaceAction("place_open", placeId);
+  selectPlace(placeId);
+};
+
 const initializeRecommendationCards = () => {
   document
     .querySelectorAll(SELECTORS.recommendationCard)
@@ -4865,7 +4966,7 @@ const initializeRecommendationCards = () => {
           return;
         }
 
-        selectPlace(card.dataset.placeId);
+        openPlace(card.dataset.placeId);
       });
 
       card.addEventListener("keydown", (event) => {
@@ -4878,7 +4979,7 @@ const initializeRecommendationCards = () => {
         }
 
         event.preventDefault();
-        selectPlace(card.dataset.placeId);
+        openPlace(card.dataset.placeId);
       });
     });
 };
@@ -4962,7 +5063,7 @@ const initializeInspectorResults = () => {
     .querySelectorAll(SELECTORS.placeResult)
     .forEach((result) => {
       result.addEventListener("click", () => {
-        selectPlace(result.dataset.placeResult);
+        openPlace(result.dataset.placeResult);
         activateInspectorTab("map");
       });
     });
@@ -6356,6 +6457,8 @@ const initializeDashboard = () => {
   initializeFilterChips();
   initializeRecommendationCards();
   initializeSavedPlaces();
+  initializeUsageCounts();
+  initializeSearchTextSharing();
   initializeDashboardNavigation();
   initializeDiscoveryHub();
   initializeStudentDeals();

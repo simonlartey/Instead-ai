@@ -379,6 +379,8 @@ Configuration is loaded from environment variables through `config.py`. Never co
 | `SEARCH_RATE_LIMIT` | No | `10 per minute;100 per day` | Searches and follow-ups allowed per user. |
 | `DISCOVERY_RATE_LIMIT` | No | `20 per hour` | Discovery requests allowed per user. |
 | `PHOTO_RATE_LIMIT` | No | `300 per hour` | Place-photo requests allowed per user. |
+| `USAGE_VIEWER_EMAILS` | For the usage dashboard | None | Comma-separated accounts that may open `/admin/usage`. Their own activity is not counted. |
+| `USAGE_TIME_ZONE` | No | `America/New_York` | Time zone for daily and weekly counts. |
 | `ADMIN_EMAILS` | For moderation access | None | Comma-separated list of authorized administrator email addresses when supported by the active configuration. |
 | `FLASK_ENV` | No | Development behavior | Set to `production` to enable production cookie behavior. |
 | `OAUTHLIB_INSECURE_TRANSPORT` | Local OAuth only | Disabled | Allows OAuth over local HTTP. Never enable in production. |
@@ -632,6 +634,15 @@ GET /api/v1/place-photo
 ```
 
 This endpoint retrieves configured place photos without exposing provider implementation details directly in the frontend.
+
+### Usage counts
+
+Instead counts activity per account per day, without search text or place IDs. Place actions are also counted per place per week, without an account. Search text is saved only for users who turn on sharing, and is stored without an account, session, location or exact date.
+
+- Search text is deleted within 30 days and counts after one year. Cleanup runs on the first request of each day.
+- `POST /api/v1/usage/place-actions` counts an action on a place.
+- `PUT /api/v1/usage/search-text-sharing` turns sharing on or off.
+- `/admin/usage` shows the totals to accounts in `USAGE_VIEWER_EMAILS`.
 
 ### Student-deal endpoints
 

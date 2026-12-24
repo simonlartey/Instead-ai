@@ -1,0 +1,98 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  color: #181316;
+  background: #f7f3ee;
+  font: 16px/1.5 Inter, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    Roboto, sans-serif;
+}
+
+main {
+  width: min(960px, calc(100% - 32px));
+  margin: 0 auto;
+  padding: 32px 0 64px;
+}
+
+header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+h1 {
+  margin: 0;
+  font-size: 1.75rem;
+}
+
+h2 {
+  margin: 36px 0 12px;
+  font-size: 1.1rem;
+}
+
+a {
+  color: #8a5514;
+}
+
+.note {
+  margin: 8px 0;
+  color: rgba(24, 19, 22, 0.7);
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+
+.stats div,
+.table-scroll {
+  background: #fff;
+  border: 1px solid rgba(24, 19, 22, 0.12);
+  border-radius: 10px;
+}
+
+.stats div {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 14px 16px;
+}
+
+.stats dt {
+  font-size: 0.9rem;
+}
+
+.stats dd {
+  margin: 4px 0 0;
+  font-size: 1.75rem;
+  font-weight: 700;
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 10px 14px;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+
+th {
+  font-size: 0.85rem;
+}
+
+tbody tr {
+  border-top: 1px solid rgba(24, 19, 22, 0.1);
+}

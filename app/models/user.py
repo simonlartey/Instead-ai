@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from sqlalchemy import DateTime, String
+from sqlalchemy import DateTime, String, false
 from sqlalchemy.orm import Mapped, mapped_column
 from werkzeug.security import check_password_hash, generate_password_hash
 
@@ -41,6 +41,13 @@ class User(db.Model):
     password_hash: Mapped[str | None] = mapped_column(
         String(512),
         nullable=True,
+    )
+
+    # Off unless the user turns it on.
+    shares_search_text: Mapped[bool] = mapped_column(
+        nullable=False,
+        default=False,
+        server_default=false(),
     )
 
     created_at: Mapped[datetime] = mapped_column(

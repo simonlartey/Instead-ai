@@ -234,6 +234,42 @@
               aria-hidden="true"
             ></div>
 
+            <label class="profile-menu-sharing">
+              <input
+                type="checkbox"
+                data-search-text-sharing
+                {% if current_user.shares_search_text %}checked{% endif %}
+              />
+              <span>
+                Share my search text
+                <small>
+                  Helps improve results. Kept for up to 30 days and not
+                  linked to your account.
+                </small>
+              </span>
+            </label>
+
+            <a
+              class="profile-menu-link"
+              href="{{ url_for('main.privacy') }}#usage"
+            >
+              How your data is used
+            </a>
+
+            {% if can_view_usage %}
+            <a
+              class="profile-menu-link"
+              href="{{ url_for('main.usage') }}"
+            >
+              Usage dashboard
+            </a>
+            {% endif %}
+
+            <div
+              class="profile-menu-divider"
+              aria-hidden="true"
+            ></div>
+
             <form
               action="{{ url_for('auth.logout') }}"
               method="post"
@@ -1319,6 +1355,9 @@
 
         <p class="composer-disclaimer">
           Instead can make mistakes. Check important information.
+          We count activity to improve Instead, and save search text only
+          if you <a href="{{ url_for('main.privacy') }}#usage">choose to
+          share it</a>.
         </p>
       </footer>
     </main>

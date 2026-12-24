@@ -1,6 +1,13 @@
-from flask import Blueprint, current_app, g, render_template
+from flask import (
+    Blueprint,
+    abort,
+    current_app,
+    g,
+    render_template,
+)
 
 from app.authentication import login_required
+from app.services.usage_service import can_view_usage
 
 main_bp = Blueprint("main", __name__)
 
@@ -26,10 +33,26 @@ def dashboard():
     return render_template(
         "dashboard.html",
         current_user=g.current_user,
+        can_view_usage=can_view_usage(g.current_user),
         maps_javascript_api_key=current_app.config.get(
             "MAPS_JAVASCRIPT_API_KEY"
         ),
         google_map_id=current_app.config.get(
             "GOOGLE_MAP_ID"
         ),
+    )
+
+
+@main_bp.get("/admin/usage")
+@login_required
+def usage():
+    # Answer 404 so other users cannot tell that the page exists.
+    if not can_view_usage(g.current_user):
+        abort(404)
+
+    return render_template(
+        "usage.html",
+        report=current_app.extensions[
+            "usage_service"
+        ].build_report(),
     )

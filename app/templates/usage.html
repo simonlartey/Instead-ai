@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Usage — Instead</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/usage.css') }}" />
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Usage</h1>
+      <a href="{{ url_for('main.dashboard') }}">Back to Instead</a>
+    </header>
+    <p class="note">
+      Last {{ report.weeks|length }} weeks. Your own activity is left out. A
+      person is active on a day when they search, ask a follow-up or act on
+      a place.
+    </p>
+
+    <dl class="stats">
+      <div><dt>Active people</dt><dd>{{ report.people }}</dd></div>
+      <div><dt>Active on 2 or more days</dt><dd>{{ report.came_back }}</dd></div>
+      <div><dt>Accounts, all time</dt><dd>{{ report.account_count }}</dd></div>
+    </dl>
+
+    <section>
+      <h2>By week</h2>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr><th>Week of</th><th>Active people</th><th>Also active in an earlier week</th><th>Searches</th><th>No exact match</th><th>Follow-ups</th><th>Place actions</th></tr>
+          </thead>
+          <tbody>
+            {% for week in report.weeks %}
+            <tr><td>{{ week.start.strftime("%b %d, %Y") }}</td><td>{{ week.people }}</td><td>{{ week.returning }}</td><td>{{ week.searches }}</td><td>{{ week.without_match }}</td><td>{{ week.follow_ups }}</td><td>{{ week.place_actions }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section>
+      <h2>Places people acted on</h2>
+      {% if report.places %}
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Place</th><th>Opens</th><th>Saves</th><th>Directions</th><th>Website</th><th>Calls</th></tr></thead>
+          <tbody>
+            {% for place in report.places %}
+            <tr>
+              <td><a href="https://www.google.com/maps/place/?q=place_id:{{ place.place_id|urlencode }}" target="_blank" rel="noopener noreferrer">View on Google Maps (…{{ place.place_id[-6:] }})</a></td>
+              {% for action in ("place_open", "place_save", "directions", "website", "call") %}
+              <td>{{ place.actions[action] }}</td>
+              {% endfor %}
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}<p class="note">No place actions yet.</p>{% endif %}
+    </section>
+
+    <section>
+      <h2>Shared search text</h2>
+      <p class="note">
+        Only from people who chose to share it, without names. Deleted within
+        30 days.
+      </p>
+      {% if report.samples %}
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Text</th><th>Times</th></tr></thead>
+          <tbody>
+            {% for sample in report.samples %}
+            <tr><td>{{ sample.text }}</td><td>{{ sample.times }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}<p class="note">Nobody has shared search text yet.</p>{% endif %}
+    </section>
+  </main>
+</body>
+</html>
