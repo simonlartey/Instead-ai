@@ -114,6 +114,12 @@ class Config:
         "America/New_York",
     )
 
+    # Only accounts with this email domain may write tips.
+    TIP_EMAIL_DOMAIN = os.environ.get(
+        "TIP_EMAIL_DOMAIN",
+        "colby.edu",
+    ).strip().lower()
+
     ADMIN_EMAILS = frozenset(
         email.strip().lower()
         for email in os.environ.get(
