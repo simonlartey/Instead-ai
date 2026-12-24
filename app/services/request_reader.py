@@ -48,7 +48,9 @@ OPEN_NOW = re.compile(
     re.IGNORECASE,
 )
 CHEAP = re.compile(
-    r"\b(?:cheap|affordable|inexpensive|budget|low[ -]cost)\b"
+    # "My budget is flexible" does not ask for a low price.
+    r"\b(?:cheap|affordable|inexpensive|low[ -]cost|"
+    r"budget[ -]friendly|on a (?:\w+ )?budget)\b"
 )
 NEGATION = re.compile(
     r"\b(?:not|no|never|don't|doesn't|isn't)(?: \w+){0,3} $"

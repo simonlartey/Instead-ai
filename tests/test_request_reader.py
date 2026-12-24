@@ -37,7 +37,9 @@ def test_distances_are_read(text, meters):
     ("text", "needs"),
     (
         ("Cheap food", SearchFilters(price_levels=(1,))),
+        ("food on a tight budget", SearchFilters(price_levels=(1,))),
         ("not a cheap place", SearchFilters()),
+        ("my budget is flexible", SearchFilters()),
         ("open right now", SearchFilters(open_now=True)),
         ("it does not need to be open now", SearchFilters()),
         ("open late", SearchFilters()),
