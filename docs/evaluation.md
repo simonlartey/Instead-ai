@@ -239,3 +239,52 @@ python -m simulation remove
 - The person codes start with `invented-`, so `remove` finds all of them. It deletes both towns, and also requests that demo people made there by hand.
 
 `demo` puts about 3,750 events and 450 finished totals into the database. The relay and the worker counted them in one to two minutes on a 2017 laptop, and every total matched a direct count.
+
+## Finding gaps
+
+`app/gaps` compares needs with the catalog, and `docs/adr/0008-gaps.md` explains its rules. This scores its decisions against the answers of the towns:
+
+```bash
+python -m evaluation.gaps --split choosing
+```
+
+It needs a migrated database without the towns, loads them and removes them again. It uses the `demo` towns with the seeds 1 to 5, and takes about 10 minutes.
+
+- **A gap is right** if the answer for this need is "gap". A need that is partly covered is not a gap.
+- **Searches alone** is the simple way to compare with: at least 5 people search, at least 5 answer, and less than half of them found something. The limit comes from the tuning stories, where any limit from 0.2 to 0.7 works.
+- **Goal:** 0.80 for precision and for recall.
+
+| Stories | Needs | Real gaps | Catalog: precision, recall | Searches alone: precision, recall |
+|---|---|---|---|---|
+| Tuning | 6 | 1 | 1.00, 1.00 | 1.00, 1.00 |
+| Choosing | 5 | 1 | 1.00, 1.00 | 0.25, 1.00 |
+| Final, scored once | 4 | 2 | **1.00, 1.00** | 0.91, 1.00 |
+
+Each need is in 5 versions of the towns, with the same result each time. In the choosing stories, searches alone call three more needs a gap: import groceries, which exist farther away, and nails and rides, where the catalog knows too little. Both needs with unknown supply in these stories were called "unknown" or "said no". The need of only 3 people never showed.
+
+### What this does not show
+
+- **It is close to a test of the code.** The answers follow the same written rule as the decisions, and the towns were made to have clear answers. A perfect score shows that the rule works through events, groups, hours and distances. It does not show that the rule is right for a real town.
+- **The sets are very small.** There are 4 real gaps in all splits, and other seeds change the people and events, but not the stories.
+- **The final stories were not unseen.** They are described above, and an early trial of the finished rules showed the decisions about them. No rule was changed after that trial.
+- **Days are easier here than in life.** Invented people ask on the days on which they want something.
+- **Sentences are left out.** They can't make a gap, whatever is read from them. The database also refuses it.
+
+### With damaged data
+
+Some offers of the choosing stories lose data, at random and 10 times for each seed. "False" counts the needs without a real gap that were called one.
+
+| Damage | Offers | Gaps still found | False gaps | Supply not known |
+|---|---|---|---|---|
+| None | | 5 of 5 | 0 of 20 | 10 of 25 |
+| No price | 50% | 50 of 50 | 0 of 200 | 101 of 250 |
+| Availability and needs not known | 10% | 16 of 50 | 0 of 200 | 134 of 250 |
+| | 50% | 0 of 50 | 0 of 200 | 154 of 250 |
+| Old | 10% | 24 of 50 | 0 of 200 | 126 of 250 |
+| | 50% | 0 of 50 | 0 of 200 | 152 of 250 |
+| Not in the catalog at all | 50% | 50 of 50 | 2 of 200 | 100 of 250 |
+| | 75% | 48 of 50 | 11 of 200 | 109 of 250 |
+| Just the offers that fit are not in the catalog | | 0 of 5 | **5 of 20** | 20 of 25 |
+
+- **Missing or old data never makes a false gap,** in any split. It turns gaps into "not known", and quickly: one old offer that might fit is enough. So real gaps stay hidden until the catalog is kept up to date.
+- **A shop that the catalog doesn't know can make a false gap.** No rule can see it. Only the answers of people help a little: if most find something, the result is "unclear". Before a gap is shown to anyone, it should say how many offers it is based on.
