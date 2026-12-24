@@ -323,3 +323,10 @@ def test_tip_text_is_never_rendered_as_html(client):
 
     assert "item.textContent = tip.text" in tips_script
     assert "innerHTML" not in tips_script
+
+
+def test_privacy_page_explains_tips(client):
+    html = client.get("/privacy").text
+
+    assert 'id="tips"' in html
+    assert "the account that wrote it" in html
