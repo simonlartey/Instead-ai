@@ -134,16 +134,13 @@ const BROWSER_SAVED_PLACES_KEY =
   "cityguide:saved-places";
 
 const SAVED_PLACES_ENDPOINT = "/api/v1/saved-places";
-const SAVED_PLACES_PAGE_SIZE = 10;
 const MAX_SAVED_PLACES = 100;
 const SAVED_PLACE_ID_PATTERN = /^[A-Za-z0-9_-]{1,255}$/;
 
 // Newest first.
 let savedPlaceIds = new Set();
 let savedPlacesRequest = null;
-let savedPlaceDetailsRequest = null;
 let savedPlacesMessageTimer = null;
-let visibleSavedPlaceCount = SAVED_PLACES_PAGE_SIZE;
 const pendingSavedPlaceIds = new Set();
 
 // Kept until the page is closed. Null means unavailable.
@@ -625,20 +622,7 @@ const initializeSavedPlaces = () => {
     void toggleSavedPlace(placeId);
   });
 
-  document
-    .querySelector("[data-saved-places-more]")
-    ?.addEventListener("click", () => {
-      const showsEveryLoadedPlace =
-        getVisibleSavedPlaceIds().every((placeId) =>
-          savedPlaceDetails.has(placeId)
-        );
-
-      if (savedPlaceIds.size > 0 && showsEveryLoadedPlace) {
-        visibleSavedPlaceCount += SAVED_PLACES_PAGE_SIZE;
-      }
-
-      void renderSavedPlacesView();
-    });
+  initializeSavedPlacesView();
 
   loadSavedPlaces().catch((error) => {
     console.warn(error);
@@ -735,6 +719,10 @@ const setSelectedLocation = ({
 
   if (activeDashboardView === "categories") {
     renderDiscoveryHub();
+  }
+
+  if (activeDashboardView === "saved") {
+    drawSavedPlaces();
   }
 
   if (dashboardMap) {
@@ -1823,174 +1811,6 @@ const createInspectorResult = (place, index) => {
   result.append(rank, copy);
 
   return result;
-};
-
-const createSavedPlaceCard = (placeId, index) => {
-  const place = savedPlaceDetails.get(placeId);
-  const card = document.createElement("article");
-  const image = createRecommendationImage(
-    {
-      name: place?.name || "Place",
-      primaryPhoto: place?.photos?.[0],
-    },
-    index
-  );
-  const copy = document.createElement("div");
-  const heading = document.createElement("div");
-  const name = document.createElement("h2");
-  const description = document.createElement("p");
-  const saveButton = document.createElement("button");
-  const saveIcon = document.createElement("span");
-
-  card.className = "recommendation-card saved-place-card";
-  copy.className = "recommendation-copy";
-  heading.className = "recommendation-heading";
-  description.className = "recommendation-description";
-
-  name.textContent = place?.name || "Place unavailable";
-  description.textContent = place
-    ? place.address
-    : "The details of this place could not be loaded. " +
-      "It may have closed or moved.";
-
-  saveButton.type = "button";
-  saveButton.className = "save-place-button";
-  saveButton.dataset.placeId = placeId;
-  saveButton.setAttribute("data-place-save-button", "");
-  saveIcon.setAttribute("aria-hidden", "true");
-  saveIcon.setAttribute("data-lucide", "heart");
-  saveButton.append(saveIcon);
-
-  heading.append(name, saveButton);
-  copy.append(heading, description);
-  card.append(image, copy);
-
-  if (!place) {
-    return card;
-  }
-
-  const tag = document.createElement("span");
-  const actions = document.createElement("div");
-
-  tag.className = "recommendation-tag";
-  tag.textContent = place.permanently_closed
-    ? "Permanently closed"
-    : place.category;
-
-  actions.className =
-    "recommendation-actions saved-place-actions";
-  actions.dataset.placeId = placeId;
-  actions.append(
-    createPlaceAction({
-      iconName: "navigation",
-      label: "Directions",
-      ariaLabel: `Get directions to ${place.name}`,
-      url: buildDirectionsUrl(place),
-    })
-  );
-
-  copy.append(tag);
-  card.append(actions);
-
-  return card;
-};
-
-const getVisibleSavedPlaceIds = () =>
-  Array.from(savedPlaceIds).slice(0, visibleSavedPlaceCount);
-
-const fetchSavedPlaceDetails = async () => {
-  let placeIds;
-
-  while (
-    (placeIds = getVisibleSavedPlaceIds()
-      .filter((placeId) => !savedPlaceDetails.has(placeId))
-      .slice(0, SAVED_PLACES_PAGE_SIZE)).length > 0
-  ) {
-    const result = await requestSavedPlaces(
-      "/details",
-      placeIds
-    );
-
-    result.places.forEach((place) => {
-      savedPlaceDetails.set(place.id, place);
-    });
-    result.unavailable.forEach((placeId) => {
-      savedPlaceDetails.set(placeId, null);
-    });
-
-    // Places removed on another device are not returned.
-    placeIds.forEach((placeId) => {
-      if (!savedPlaceDetails.has(placeId)) {
-        savedPlaceIds.delete(placeId);
-      }
-    });
-  }
-};
-
-const loadSavedPlaceDetails = () => {
-  // Every lookup is paid for, so only one request runs at a time.
-  savedPlaceDetailsRequest ||=
-    fetchSavedPlaceDetails().finally(() => {
-      savedPlaceDetailsRequest = null;
-    });
-
-  return savedPlaceDetailsRequest;
-};
-
-const renderSavedPlacesView = async () => {
-  const list = document.querySelector(
-    SELECTORS.savedPlacesList
-  );
-  const emptyState = document.querySelector(
-    SELECTORS.savedPlacesEmpty
-  );
-  const status = document.querySelector(
-    "[data-saved-places-status]"
-  );
-  const moreButton = document.querySelector(
-    "[data-saved-places-more]"
-  );
-
-  if (!list || !emptyState || !status || !moreButton) {
-    return;
-  }
-
-  let failure = "";
-
-  status.textContent = "Loading your saved places…";
-  emptyState.hidden = true;
-  moreButton.hidden = true;
-
-  try {
-    await loadSavedPlaces();
-    await loadSavedPlaceDetails();
-  } catch (error) {
-    console.warn(error);
-    failure = describeSavedPlacesError(
-      "Some saved places could not be loaded.",
-      error
-    );
-  }
-
-  const placeIds = getVisibleSavedPlaceIds().filter(
-    (placeId) => savedPlaceDetails.has(placeId)
-  );
-
-  list.replaceChildren(
-    ...placeIds.map(createSavedPlaceCard)
-  );
-  list.hidden = placeIds.length === 0;
-  emptyState.hidden =
-    Boolean(failure) || savedPlaceIds.size > 0;
-  status.textContent = failure;
-  moreButton.textContent = failure
-    ? "Try again"
-    : "Show more";
-  moreButton.hidden =
-    !failure && savedPlaceIds.size <= visibleSavedPlaceCount;
-
-  placeIds.forEach(updateSavedPlaceButtons);
-  hydrateDashboardIcons();
 };
 
 const createDiscoveryIcon = (iconName) => {

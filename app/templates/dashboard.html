@@ -615,6 +615,61 @@
             </button>
           </header>
 
+          <div
+            class="saved-places-tools"
+            data-saved-places-tools
+            hidden
+          >
+            <label class="saved-places-search">
+              <span
+                aria-hidden="true"
+                data-lucide="search"
+              ></span>
+              <input
+                type="search"
+                placeholder="Search by name"
+                aria-label="Search your saved places by name"
+                autocomplete="off"
+                data-saved-places-search
+              >
+            </label>
+
+            <select
+              aria-label="City"
+              data-saved-places-filter="city"
+            >
+              <option value="">All cities</option>
+            </select>
+
+            <select
+              aria-label="Type of place"
+              data-saved-places-filter="category"
+            >
+              <option value="">All types</option>
+            </select>
+
+            <select
+              aria-label="Sort by"
+              data-saved-places-filter="sort"
+            >
+              <option value="recent">Recently saved</option>
+              <option value="nearest">Nearest</option>
+              <option value="rated">Top rated</option>
+            </select>
+
+            <button
+              type="button"
+              aria-pressed="false"
+              data-saved-places-open-now
+            >
+              <span
+                aria-hidden="true"
+                data-lucide="clock-3"
+              ></span>
+              Open now
+            </button>
+          </div>
+
           <section
             class="saved-places-empty"
             data-saved-places-empty
@@ -645,6 +700,21 @@
 
           <p
             class="saved-places-status"
+            data-saved-places-live-status
+            role="status"
+          ></p>
+
+          <p
+            class="saved-places-no-match"
+            role="status"
+            data-saved-places-no-match
+            hidden
+          >
+            No saved place matches. Try another name or filter.
+          </p>
+
+          <p
+            class="saved-places-status"
             data-saved-places-status
             role="status"
           ></p>
@@ -652,9 +722,9 @@
           <button
             type="button"
             class="saved-places-explore-button"
-            data-saved-places-more
+            data-saved-places-retry
             hidden
-          >Show more</button>
+          >Try again</button>
         </div>
       </section>
 
@@ -1678,6 +1748,11 @@
   <script
     defer
     src="{{ url_for('static', filename='vendor/lucide/lucide.js') }}"
+  ></script>
+
+  <script
+    defer
+    src="{{ url_for('static', filename='js/saved-places.js') }}"
   ></script>
 
   <script

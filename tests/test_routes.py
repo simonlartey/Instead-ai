@@ -773,8 +773,8 @@ def test_dashboard_contains_saved_places_view(client, app):
     assert "No saved places yet" in html
 
     assert "data-saved-places-status" in html
-    assert "data-saved-places-more" in html
-    assert "loadSavedPlaceDetails" in javascript
+    assert "data-saved-places-retry" in html
+    assert "js/saved-places.js" in html
     assert "renderSavedPlacesView" in javascript
     assert "setDashboardView" in javascript
     assert (
