@@ -11,3 +11,4 @@ class SearchIntent:
     preferences: tuple[str, ...] = field(default_factory=tuple)
     max_distance_meters: int | None = None
     open_now: bool | None = None
+    soft_needs: tuple[str, ...] = field(default_factory=tuple)

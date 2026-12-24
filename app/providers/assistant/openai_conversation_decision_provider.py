@@ -147,7 +147,10 @@ class OpenAIConversationDecisionProvider(
             "category": intent.category,
             "cuisine": intent.cuisine,
             "price_levels": list(intent.price_levels),
-            "preferences": list(intent.preferences),
+            "preferences": [
+                *intent.soft_needs,
+                *intent.preferences,
+            ],
             "max_distance_meters": intent.max_distance_meters,
             "open_now": intent.open_now,
         }

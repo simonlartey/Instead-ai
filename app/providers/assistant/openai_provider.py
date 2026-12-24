@@ -4,7 +4,12 @@ from typing import Any
 from openai import OpenAI
 
 from app.models.search_intent import SearchIntent
+from app.models.soft_needs import SOFT_NEEDS
 from app.providers.assistant.base import AssistantProvider
+from app.schemas.search_intent import (
+    PRICE_LEVELS,
+    build_search_intent,
+)
 
 
 ASSISTANT_PLACE_FIELDS = (
@@ -65,8 +70,18 @@ class OpenAIAssistantProvider(AssistantProvider):
                 "search_query, category, cuisine, price_levels, "
                 "preferences, max_distance_meters, open_now. "
                 "Use null for unknown scalar values and empty arrays for "
-                "unknown list values. Preserve Google Places price-level "
-                "values when applicable."
+                "unknown list values. Include only needs that the user "
+                "stated. "
+                "price_levels may contain: "
+                f"{', '.join(sorted(PRICE_LEVELS))}. "
+                "max_distance_meters is a whole number. Use it only when "
+                "the user limits the distance or the walking time. "
+                "open_now is true only when the user wants to go now, "
+                "today or tonight. "
+                "For preferences, use these words when they fit: "
+                f"{', '.join(SOFT_NEEDS)}. "
+                "Write any other preference in a few plain words. Leave "
+                "out anything the user does not want."
             ),
             input=query,
         )
@@ -74,51 +89,7 @@ class OpenAIAssistantProvider(AssistantProvider):
         output_text = self._extract_output_text(response)
         payload = json.loads(output_text)
 
-        if not isinstance(payload, dict):
-            raise ValueError(
-                "OpenAI intent response must be a JSON object"
-            )
-
-        price_levels = payload.get("price_levels")
-        preferences = payload.get("preferences")
-
-        if not isinstance(price_levels, list):
-            price_levels = []
-
-        if not isinstance(preferences, list):
-            preferences = []
-
-        search_query = payload.get("search_query")
-
-        if not isinstance(search_query, str):
-            search_query = ""
-
-        return SearchIntent(
-            original_query=query,
-            search_query=search_query.strip() or query.strip(),
-            category=self._optional_string(
-                payload.get("category")
-            ),
-            cuisine=self._optional_string(
-                payload.get("cuisine")
-            ),
-            price_levels=tuple(
-                value
-                for value in price_levels
-                if isinstance(value, str)
-            ),
-            preferences=tuple(
-                value
-                for value in preferences
-                if isinstance(value, str)
-            ),
-            max_distance_meters=self._optional_integer(
-                payload.get("max_distance_meters")
-            ),
-            open_now=self._optional_boolean(
-                payload.get("open_now")
-            ),
-        )
+        return build_search_intent(query, payload)
 
     @staticmethod
     def _grounding_instructions() -> str:
@@ -274,29 +245,3 @@ class OpenAIAssistantProvider(AssistantProvider):
             )
 
         return normalized_output
-
-    @staticmethod
-    def _optional_string(value: Any) -> str | None:
-        if not isinstance(value, str):
-            return None
-
-        normalized_value = value.strip()
-
-        return normalized_value or None
-
-    @staticmethod
-    def _optional_integer(value: Any) -> int | None:
-        if isinstance(value, bool):
-            return None
-
-        if isinstance(value, int):
-            return value
-
-        return None
-
-    @staticmethod
-    def _optional_boolean(value: Any) -> bool | None:
-        if isinstance(value, bool):
-            return value
-
-        return None
