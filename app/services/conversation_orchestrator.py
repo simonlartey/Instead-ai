@@ -14,6 +14,7 @@ from app.services.request_reader import (
     move_search,
     names_only_a_move,
     names_only_relative_needs,
+    read_plain_wishes,
     tighten,
 )
 
@@ -73,6 +74,14 @@ class ConversationOrchestrator:
                     action=ConversationAction.REFINE_RESULTS,
                     filter_updates=updates,
                 )
+
+        wishes = read_plain_wishes(normalized_message)
+
+        if wishes is not None:
+            return ConversationDecision(
+                action=ConversationAction.REFINE_RESULTS,
+                filter_updates=wishes,
+            )
 
         conversation_history = [
             {

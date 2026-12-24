@@ -46,7 +46,9 @@ SOFT_NEEDS = {
 
 
 def _normalize(text: str) -> str:
-    return " ".join(re.split(r"[\s_-]+", text.lower())).strip()
+    """Write a phrase one way, also when it is plural."""
+
+    return " ".join(re.split(r"[\s_-]+", text.lower())).strip().rstrip("s")
 
 
 _NEEDS_BY_PHRASE = {
@@ -54,6 +56,18 @@ _NEEDS_BY_PHRASE = {
     for need, phrases in SOFT_NEEDS.items()
     for phrase in (need, *phrases)
 }
+
+
+# Longer phrases first, so that "wifi" does not cut "free wifi" in two.
+SOFT_NEED_PHRASE = re.compile(
+    r"\b(?:"
+    + "|".join(
+        re.escape(phrase).replace(r"\ ", "[ -]")
+        for phrase in sorted(_NEEDS_BY_PHRASE, key=len, reverse=True)
+    )
+    + r")s?\b",
+    re.IGNORECASE,
+)
 
 
 def find_soft_need(text: str) -> str | None:

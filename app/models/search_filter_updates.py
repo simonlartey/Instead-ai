@@ -27,6 +27,8 @@ class SearchFilterUpdates:
     minimum_rating: float | None = None
     max_distance_meters: int | None = None
     near_place: str | None = None
+    # Added to the ones that a search already has.
+    soft_needs: tuple[str, ...] = ()
     removed: tuple[str, ...] = ()
 
     @classmethod
@@ -100,9 +102,11 @@ class SearchFilterUpdates:
         """
         Forget the needs that a follow-up replaces or removes.
 
-        The new values are kept in the filters. A named place is not a
-        filter, so it is kept here.
+        The new values are kept in the filters. A named place and soft
+        needs are not filters, so they are kept here.
         """
+
+        intent = self._add_soft_needs(intent)
 
         if self.near_place or "near_place" in self.removed:
             intent = replace(
@@ -122,7 +126,27 @@ class SearchFilterUpdates:
 
     def has_updates(self) -> bool:
         return bool(
-            self.removed or self.near_place or self._new_values()
+            self.removed
+            or self.near_place
+            or self.soft_needs
+            or self._new_values()
+        )
+
+    def _add_soft_needs(self, intent: SearchIntent) -> SearchIntent:
+        """Add them to the words too, so that Google can use them."""
+
+        added = [
+            need
+            for need in self.soft_needs
+            if need not in intent.soft_needs
+        ]
+        words = [need.replace("_", " ") for need in added]
+
+        return replace(
+            intent,
+            original_query=", ".join((intent.original_query, *words)),
+            search_query=" ".join((intent.search_query, *words)),
+            soft_needs=(*intent.soft_needs, *added),
         )
 
     def _new_values(self) -> dict[str, Any]:

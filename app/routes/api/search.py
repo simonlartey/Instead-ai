@@ -324,8 +324,11 @@ def continue_search(session_id: str):
             conversation_manager=conversation_manager,
         )
 
+        refined_intent = decision.filter_updates.apply_to_intent(
+            session.intent
+        )
         search_request = SearchRequest(
-            query=session.original_query,
+            query=refined_intent.original_query,
             location=session.location,
             filters=refined_filters,
         )
@@ -333,9 +336,7 @@ def continue_search(session_id: str):
         try:
             execution = search_service.execute(
                 search_request,
-                intent=decision.filter_updates.apply_to_intent(
-                    session.intent
-                ),
+                intent=refined_intent,
             )
         except PlacesProviderError:
             current_app.logger.exception(
@@ -362,7 +363,7 @@ def continue_search(session_id: str):
         conversation_manager.replace_search_state(
             session_id=session_id,
             owner_id=g.current_user.id,
-            original_query=session.original_query,
+            original_query=search_request.query,
             intent=execution.intent,
             places=execution.places,
             ranked_places=execution.ranked_places,
@@ -375,7 +376,7 @@ def continue_search(session_id: str):
             {
                 "session_id": session_id,
                 "action": decision.action.value,
-                "query": session.original_query,
+                "query": search_request.query,
                 "result_count": len(
                     execution.ranked_places
                 ),

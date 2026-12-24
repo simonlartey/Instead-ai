@@ -78,6 +78,8 @@ Instead preserves the active search session and classifies follow-up messages in
 
 A follow-up that only says "closer" or "cheaper" is handled without AI. In any follow-up that refines the results, these words always make the current limit stricter, and the other needs stay.
 
+A follow-up that only adds known needs, such as "a place with wifi", is handled without AI too. The earlier request, its limits and the place it is near stay. A question such as "does it have wifi?" and a message with "not" or "without" still go to the assistant.
+
 ### Searching near a named place
 
 A request or follow-up such as "somewhere close to Logan Airport" is searched and measured from that place instead of the chosen location, and the answer says so with the address that was found. The place stays until the user names another one or asks for places near them. Words such as "near" do not set a limit in miles.

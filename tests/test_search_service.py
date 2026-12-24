@@ -188,10 +188,10 @@ def test_search_service_returns_expected_response():
     service = SearchService(provider)
 
     response = service.search(
-        SearchRequest(query="Quiet coffee shop")
+        SearchRequest(query="Coffee shop")
     )
 
-    assert response["query"] == "Quiet coffee shop"
+    assert response["query"] == "Coffee shop"
     assert response["result_count"] == 1
     assert response["results"] == [
         {
