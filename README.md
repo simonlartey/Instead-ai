@@ -378,7 +378,8 @@ Configuration is loaded from environment variables through `config.py`. Never co
 | `OPENAI_API_KEY` | For OpenAI mode | None | OpenAI API credential. |
 | `ASSISTANT_MODEL` | For OpenAI mode | None | OpenAI model used by assistant providers. |
 | `SEARCH_RATE_LIMIT` | No | `10 per minute;100 per day` | Searches and follow-ups allowed per user. |
-| `DISCOVERY_RATE_LIMIT` | No | `20 per hour` | Discovery requests allowed per user. |
+| `DISCOVERY_RATE_LIMIT` | No | `30 per hour` | Discovery collections each user may load. One collection makes 1 to 3 Google searches. |
+| `DISCOVERY_PHOTO_RATE_LIMIT` | No | `20 per hour` | Times each user may load the photos on the four Discover cards. Each time makes 4 Google searches. Past the limit, the cards show icons only. |
 | `PHOTO_RATE_LIMIT` | No | `300 per hour` | Place-photo requests allowed per user. |
 | `SAVED_PLACES_RATE_LIMIT` | No | `30 per hour` | Requests for saved place details allowed per user. Each request looks up at most 10 places with Google. |
 | `USAGE_VIEWER_EMAILS` | For the usage dashboard | None | Comma-separated accounts that may open `/admin/usage`. Their own activity is not counted. |
@@ -540,6 +541,31 @@ git diff --check
 git status
 ```
 
+### Search scores
+
+Score search on an invented town, without a network connection or API key:
+
+```bash
+python -m evaluation
+```
+
+The test set in `evaluation/data` has 60 places, 86 student tips and 40 questions. Everything in it is made up. It prints, for each question and overall:
+
+- **NDCG@5:** how close the first five results are to the best possible order (1.0 is perfect).
+- **Firm needs:** the share of a question's firm needs, such as "open now" or "vegan", met by the first three results. Few places meet every need, so the best possible share is printed too.
+- **Time:** how long the app takes to search, without Google or OpenAI.
+
+A place is graded 2 if it meets every need, 1 if it meets every firm need, and 0 otherwise. Some tips are misleading on purpose, such as "This used to have outlets".
+
+CI runs `python -m evaluation --check`, which fails if a score is below `evaluation/baseline.json`. After an intended change, run `python -m evaluation --save-baseline`.
+
+Ten questions are held out. Use `--held-out` only to confirm a finished change, so that search is not tuned to them.
+
+Limits:
+
+- The AI step is not run. Each question includes the structured request that the AI would ideally return, so mistakes in that step are not measured.
+- Google is not called. Every question ranks the whole town, while Google would return at most 10 places that already fit the request. Scores are for comparing versions of the ranking, not for describing live results.
+
 The test suite covers application setup, authentication, OAuth, providers, schemas, filtering, ranking, search sessions, conversational actions, student deals, moderation, error handling, and multi-step integration flows.
 
 ## API Overview
@@ -627,7 +653,18 @@ POST /api/v1/discovery
 Content-Type: application/json
 ```
 
-This endpoint supports discovery-oriented requests used by the application’s local recommendation experience.
+Returns one collection (`trending`, `students` or `hidden-gems`) for a location:
+
+```json
+{
+  "collection": "students",
+  "location": {"latitude": 44.5520, "longitude": -69.6317}
+}
+```
+
+The dashboard requests each collection when it scrolls into view. Results are not stored on the server, because Google does not allow its place details to be kept.
+
+`POST /api/v1/discovery/photos` takes the same `location` and returns a photo reference for each card at the top of the page (`eat`, `relax`, `explore` and `shop`), or `null` when no photo is found. The dashboard requests them when Discover is opened.
 
 ### Place-photo proxy
 

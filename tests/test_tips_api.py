@@ -9,7 +9,6 @@ from app.models import PlaceTip, TipStatus, User
 
 TIP = {
     "place_id": "place-1",
-    "place_name": "Corner Cafe",
     "text": "Ask for the student menu.",
 }
 
@@ -58,10 +57,7 @@ def test_student_tip_is_saved_as_pending(app, client):
         assert tip.text == "Quiet upstairs. Good for studying."
         assert tip.status is TipStatus.PENDING
         assert tip.author_id == user_id
-        assert (tip.place_id, tip.place_name) == (
-            "place-1",
-            "Corner Cafe",
-        )
+        assert tip.place_id == "place-1"
 
 
 def test_signed_out_visitor_cannot_submit(client):
@@ -115,8 +111,6 @@ def test_no_one_can_submit_when_the_domain_is_blank(app, client):
         {"text": "broken \ud83d character"},
         {"place_id": ""},
         {"place_id": "x" * 256},
-        {"place_name": None},
-        {"place_name": "x" * 201},
     ),
 )
 def test_invalid_tips_are_rejected(app, client, overrides):
@@ -196,7 +190,6 @@ def add_tips(app, *tips):
             db.session.add(
                 PlaceTip(
                     place_id=place_id,
-                    place_name="Corner Cafe",
                     author_id=user.id,
                     text=text,
                     status=status,

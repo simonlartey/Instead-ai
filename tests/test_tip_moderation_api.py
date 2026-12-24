@@ -4,6 +4,7 @@ import pytest
 
 from app.extensions import db
 from app.models import PlaceTip, TipStatus, User
+from app.providers.places.errors import PlacesProviderError
 
 
 ADMIN_EMAIL = "admin@example.com"
@@ -43,7 +44,6 @@ def author_id(app):
 def add_tip(app, author_id, **overrides):
     values = {
         "place_id": "place-1",
-        "place_name": "Corner Cafe",
         "text": "Ask for the student menu.",
         "author_id": author_id,
     }
@@ -182,3 +182,62 @@ def test_only_admins_can_remove_tips_on_the_dashboard(
 
     assert marker in admin_client.get("/dashboard").text
     assert marker not in signed_in_client.get("/dashboard").text
+
+
+def test_place_names_are_looked_up_live_for_review(
+    app,
+    admin_client,
+    author_id,
+):
+    requested = []
+
+    class Provider:
+        def get_place(self, place_id):
+            requested.append(place_id)
+
+            if place_id == "gone":
+                raise PlacesProviderError("Not found.")
+
+            return {"id": place_id, "name": "Corner Cafe"}
+
+    app.extensions["places_provider"] = Provider()
+    second_author = add_user(app, "second@colby.edu")
+
+    add_tip(app, author_id)
+    add_tip(app, second_author)
+    add_tip(app, author_id, place_id="gone")
+    add_tip(app, author_id, place_id="../unsafe")
+
+    data = admin_client.get("/api/v1/admin/tips/pending").get_json()
+
+    assert [tip["place_name"] for tip in data["tips"]] == [
+        "Corner Cafe",
+        "Corner Cafe",
+        None,
+        None,
+    ]
+    assert sorted(requested) == ["gone", "place-1"]
+
+
+def test_review_looks_up_a_limited_number_of_places(
+    app,
+    admin_client,
+    author_id,
+):
+    requested = []
+
+    class Provider:
+        def get_place(self, place_id):
+            requested.append(place_id)
+
+            return {"id": place_id, "name": "Corner Cafe"}
+
+    app.extensions["places_provider"] = Provider()
+
+    for number in range(22):
+        add_tip(app, author_id, place_id=f"place-{number}")
+
+    data = admin_client.get("/api/v1/admin/tips/pending").get_json()
+
+    assert data["tip_count"] == 22
+    assert len(requested) == 20

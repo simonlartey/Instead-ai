@@ -15,9 +15,6 @@ from app.services.conversation_manager import ConversationManager
 from app.services.conversation_orchestrator import (
     ConversationOrchestrator,
 )
-from app.services.discovery_cache import (
-    DiscoveryCache,
-)
 from app.services.usage_service import UsageService
 from config import Config
 
@@ -84,12 +81,6 @@ def create_app(config_class=Config):
 
     app.extensions["places_provider"] = create_places_provider(
         app.config
-    )
-
-    app.extensions["discovery_cache"] = (
-        DiscoveryCache(
-            ttl_seconds=21_600,
-        )
     )
 
     db.init_app(app)

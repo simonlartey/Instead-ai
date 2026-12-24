@@ -1,9 +1,15 @@
 from typing import Any
+from unittest.mock import Mock
+
+import pytest
 
 from app.providers.places.base import PlacesProvider
 from app.providers.places.errors import PlacesProviderError
 from app.schemas.discovery import DiscoveryRequest
-from app.schemas.search import SearchLocation
+from app.schemas.search import (
+    SearchLocation,
+    SearchValidationError,
+)
 from app.services.discovery_service import (
     DiscoveryService,
 )
@@ -63,62 +69,90 @@ class DiscoveryTestPlacesProvider(PlacesProvider):
         ]
 
 
-def test_discovery_service_returns_grouped_places():
-    service = DiscoveryService(
-        places_provider=DiscoveryTestPlacesProvider()
-    )
-
-    response = service.discover(
+def discover(collection, provider=None):
+    return DiscoveryService(
+        places_provider=provider or DiscoveryTestPlacesProvider()
+    ).discover(
         DiscoveryRequest(
             location=SearchLocation(
                 latitude=43.6591,
                 longitude=-70.2568,
-            )
+            ),
+            collection=collection,
         )
     )
 
-    assert len(response["sections"]) == 3
 
-    assert response["sections"][0]["id"] == (
-        "trending"
+@pytest.mark.parametrize(
+    "collection",
+    ("trending", "students", "hidden-gems"),
+)
+def test_discovery_service_returns_one_collection(collection):
+    section = discover(collection)
+
+    assert section["id"] == collection
+    assert len(section["places"]) == 4
+    assert all(
+        place["id"] and place["name"] and place["discovery_query"]
+        for place in section["places"]
     )
 
-    assert response["sections"][0]["title"] == (
-        "Trending Near You"
+
+def test_discovery_stops_searching_when_a_collection_is_full():
+    provider = Mock(wraps=DiscoveryTestPlacesProvider())
+
+    discover("trending", provider)
+
+    assert provider.search.call_count == 1
+
+
+def test_discovery_searches_at_most_three_times():
+    provider = Mock()
+    provider.search.return_value = []
+
+    assert discover("trending", provider)["places"] == []
+    assert provider.search.call_count == 3
+
+
+def photo_place(place_id, has_photo=True):
+    photos = [{"name": f"places/{place_id}/photos/1"}]
+
+    return {"id": place_id, "photos": photos if has_photo else []}
+
+
+def find_mood_photos(provider):
+    return DiscoveryService(provider).find_mood_photos(
+        SearchLocation(latitude=43.6591, longitude=-70.2568)
     )
 
-    assert response["sections"][0][
-        "description"
-    ] == "See what is trending right now."
 
-    assert response["sections"][1]["id"] == (
-        "students"
-    )
+def test_each_mood_gets_a_photo_of_a_different_place():
+    provider = Mock(wraps=DiscoveryTestPlacesProvider())
 
-    assert response["sections"][2]["id"] == (
-        "hidden-gems"
-    )
+    photos = find_mood_photos(provider)
 
-    assert len(response["moods"]) == 4
+    assert photos == {
+        "eat": {"name": "places/a/photos/1"},
+        "relax": {"name": "places/b/photos/2"},
+        "explore": {"name": "places/c/photos/3"},
+        "shop": {"name": "places/d/photos/4"},
+    }
+    assert provider.search.call_count == 4
 
-    assert [
-        mood["id"] for mood in response["moods"]
-    ] == [
-        "eat",
-        "relax",
-        "explore",
-        "shop",
+
+def test_places_without_photos_are_skipped():
+    provider = Mock()
+    provider.search.return_value = [
+        photo_place("plain", has_photo=False),
+        photo_place("pictured"),
     ]
 
-    for mood in response["moods"]:
-        assert mood["place"] is not None
-        assert mood["place"]["id"]
-        assert mood["place"]["discovery_query"]
+    photos = find_mood_photos(provider)
 
-    for section in response["sections"]:
-        assert len(section["places"]) == 4
+    assert photos["eat"] == {"name": "places/pictured/photos/1"}
+    assert photos["shop"] is None
 
-        for place in section["places"]:
-            assert place["id"]
-            assert place["name"]
-            assert place["discovery_query"]
+
+def test_unknown_collection_is_rejected():
+    with pytest.raises(SearchValidationError):
+        discover("unknown")

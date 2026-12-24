@@ -12,7 +12,10 @@ from app.models.conversation_action import (
     ConversationAction,
 )
 from app.providers.places.errors import PlacesProviderError
-from app.schemas.discovery import DiscoveryRequest
+from app.schemas.discovery import (
+    DiscoveryRequest,
+    parse_location,
+)
 from app.schemas.search import (
     SearchFilters,
     SearchRequest,
@@ -57,6 +60,13 @@ search_limit = limiter.shared_limit(
 discovery_limit = limiter.limit(
     _configured_limit(
         "DISCOVERY_RATE_LIMIT",
+        "30 per hour",
+    )
+)
+# Counted apart from the collections, so photos never use up theirs.
+discovery_photo_limit = limiter.limit(
+    _configured_limit(
+        "DISCOVERY_PHOTO_RATE_LIMIT",
         "20 per hour",
     )
 )
@@ -489,7 +499,7 @@ def continue_search(session_id: str):
 @api_login_required
 @discovery_limit
 def get_discovery_collections():
-    """Return location-aware discovery collections."""
+    """Return one discovery collection for a location."""
 
     if not request.is_json:
         return jsonify(
@@ -517,22 +527,6 @@ def get_discovery_collections():
             }
         ), 400
 
-    discovery_cache = current_app.extensions[
-        "discovery_cache"
-    ]
-
-    cache_key = discovery_cache.build_key(
-        discovery_request.location.latitude,
-        discovery_request.location.longitude,
-    )
-
-    cached_response = discovery_cache.get(
-        cache_key
-    )
-
-    if cached_response is not None:
-        return jsonify(cached_response), 200
-
     places_provider = current_app.extensions[
         "places_provider"
     ]
@@ -545,6 +539,15 @@ def get_discovery_collections():
         response = service.discover(
             discovery_request
         )
+    except SearchValidationError as error:
+        return jsonify(
+            {
+                "error": {
+                    "code": "invalid_discovery_request",
+                    "message": str(error),
+                }
+            }
+        ), 400
     except PlacesProviderError:
         current_app.logger.exception(
             "Places provider failed during discovery."
@@ -555,19 +558,55 @@ def get_discovery_collections():
                 "error": {
                     "code": "discovery_unavailable",
                     "message": (
-                        "Local discovery collections are "
-                        "temporarily unavailable."
+                        "This collection is temporarily "
+                        "unavailable."
                     ),
                 }
             }
         ), 503
 
-    discovery_cache.set(
-        cache_key,
-        response,
+    return jsonify(response), 200
+
+
+@search_api_bp.post("/discovery/photos")
+@api_login_required
+@discovery_photo_limit
+def get_discovery_photos():
+    """Return a photo for each mood card on the Discover page."""
+
+    try:
+        location = parse_location(request.get_json(silent=True))
+    except SearchValidationError as error:
+        return jsonify(
+            {
+                "error": {
+                    "code": "invalid_discovery_request",
+                    "message": str(error),
+                }
+            }
+        ), 400
+
+    service = DiscoveryService(
+        places_provider=current_app.extensions["places_provider"]
     )
 
-    return jsonify(response), 200
+    try:
+        photos = service.find_mood_photos(location)
+    except PlacesProviderError:
+        current_app.logger.exception(
+            "Places provider failed while finding mood photos."
+        )
+
+        return jsonify(
+            {
+                "error": {
+                    "code": "discovery_unavailable",
+                    "message": "Photos are temporarily unavailable.",
+                }
+            }
+        ), 503
+
+    return jsonify({"photos": photos}), 200
 
 
 @search_api_bp.get("/place-photo")

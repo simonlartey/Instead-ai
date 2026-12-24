@@ -1,43 +1,24 @@
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
 from app.providers.places.base import PlacesProvider
 from app.schemas.discovery import DiscoveryRequest
+from app.schemas.search import SearchLocation, SearchValidationError
 
-DISCOVERY_MOODS = (
-    {
-        "id": "eat",
-        "query": (
-            "popular local restaurants and food "
-            "nearby"
-        ),
-    },
-    {
-        "id": "relax",
-        "query": (
-            "relaxing cafes parks and peaceful "
-            "places nearby"
-        ),
-    },
-    {
-        "id": "explore",
-        "query": (
-            "interesting attractions activities and "
-            "places to explore nearby"
-        ),
-    },
-    {
-        "id": "shop",
-        "query": (
-            "popular local shops boutiques and "
-            "markets nearby"
-        ),
-    },
-)
+# What to search for to find a photo for each mood card.
+MOOD_PHOTO_QUERIES = {
+    "eat": "popular local restaurants and food nearby",
+    "relax": "relaxing cafes parks and peaceful places nearby",
+    "explore": (
+        "interesting attractions activities and "
+        "places to explore nearby"
+    ),
+    "shop": "popular local shops boutiques and markets nearby",
+}
 
 DISCOVERY_SECTIONS = (
     {
         "id": "trending",
-        "eyebrow": "Popular around your area",
         "title": "Trending Near You",
         "description": (
             "See what is trending right now."
@@ -50,7 +31,6 @@ DISCOVERY_SECTIONS = (
     },
     {
         "id": "students",
-        "eyebrow": "Made for campus life",
         "title": "For Students",
         "description": (
             "Useful picks for your budget and lifestyle."
@@ -63,7 +43,6 @@ DISCOVERY_SECTIONS = (
     },
     {
         "id": "hidden-gems",
-        "eyebrow": "Go beyond the obvious",
         "title": "Hidden Gems",
         "description": (
             "Local places worth discovering."
@@ -88,77 +67,65 @@ class DiscoveryService:
         self,
         request: DiscoveryRequest,
     ) -> dict[str, Any]:
-        moods = self._build_moods(
+        """Search for one collection. Google results are not kept."""
+
+        definition = next(
+            (
+                section
+                for section in DISCOVERY_SECTIONS
+                if section["id"] == request.collection
+            ),
+            None,
+        )
+
+        if definition is None:
+            raise SearchValidationError(
+                "The collection does not exist."
+            )
+
+        return self._build_section(
+            definition,
             latitude=request.location.latitude,
             longitude=request.location.longitude,
         )
 
-        sections = [
-            self._build_section(
-                definition,
-                latitude=request.location.latitude,
-                longitude=request.location.longitude,
-            )
-            for definition in DISCOVERY_SECTIONS
-        ]
-
-        return {
-            "location": {
-                "latitude": request.location.latitude,
-                "longitude": request.location.longitude,
-            },
-            "moods": moods,
-            "sections": sections,
-        }
-
-    def _build_moods(
+    def find_mood_photos(
         self,
-        *,
-        latitude: float,
-        longitude: float,
-    ) -> list[dict[str, Any]]:
-        moods: list[dict[str, Any]] = []
-        selected_ids: set[str] = set()
+        location: SearchLocation,
+    ) -> dict[str, dict[str, Any] | None]:
+        """Find a photo of a different place for each mood card."""
 
-        for definition in DISCOVERY_MOODS:
-            results = self.places_provider.search(
-                query=definition["query"],
-                latitude=latitude,
-                longitude=longitude,
+        def search(query: str) -> list[dict[str, Any]]:
+            return self.places_provider.search(
+                query=query,
+                latitude=location.latitude,
+                longitude=location.longitude,
             )
 
-            place = self._select_place(
-                results,
-                selected_ids,
+        with ThreadPoolExecutor(len(MOOD_PHOTO_QUERIES)) as executor:
+            results = list(
+                executor.map(search, MOOD_PHOTO_QUERIES.values())
             )
 
-            if place is None:
-                moods.append(
-                    {
-                        "id": definition["id"],
-                        "place": None,
-                    }
-                )
-                continue
+        photos = {}
+        used_ids = set()
 
-            normalized_place = place.copy()
-            normalized_place["discovery_query"] = (
-                definition["query"]
+        for mood, places in zip(MOOD_PHOTO_QUERIES, results):
+            place = next(
+                (
+                    place
+                    for place in places
+                    if place.get("photos")
+                    and place.get("id") not in used_ids
+                ),
+                None,
             )
+            photos[mood] = place["photos"][0] if place else None
 
-            moods.append(
-                {
-                    "id": definition["id"],
-                    "place": normalized_place,
-                }
-            )
+            if place:
+                used_ids.add(place.get("id"))
 
-            place_id = normalized_place.get("id")
-
-            if isinstance(place_id, str):
-                selected_ids.add(place_id)
-
-        return moods
+        return photos
 
     def _build_section(
         self,
@@ -212,36 +179,5 @@ class DiscoveryService:
 
         return {
             "id": definition["id"],
-            "eyebrow": definition["eyebrow"],
-            "title": definition["title"],
-            "description": definition["description"],
             "places": selected_places,
         }
-
-    @staticmethod
-    def _select_place(
-        places: list[dict[str, Any]],
-        selected_ids: set[str],
-    ) -> dict[str, Any] | None:
-        for place in places:
-            place_id = place.get("id")
-
-            if (
-                isinstance(place_id, str)
-                and place_id
-                and place_id not in selected_ids
-                and place.get("photos")
-            ):
-                return place
-
-        for place in places:
-            place_id = place.get("id")
-
-            if (
-                isinstance(place_id, str)
-                and place_id
-                and place_id not in selected_ids
-            ):
-                return place
-
-        return None

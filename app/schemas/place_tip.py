@@ -64,7 +64,6 @@ class PlaceTipSubmission:
     """Validated tip sent by a student."""
 
     place_id: str
-    place_name: str
     text: str
 
     @classmethod
@@ -79,11 +78,6 @@ class PlaceTipSubmission:
                 data.get("place_id"),
                 label="Place ID",
                 max_length=255,
-            ),
-            place_name=_clean_text(
-                data.get("place_name"),
-                label="Place name",
-                max_length=200,
             ),
             text=_clean_text(
                 data.get("text"),

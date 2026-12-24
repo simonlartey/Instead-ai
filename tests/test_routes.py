@@ -823,24 +823,23 @@ def test_dashboard_contains_discovery_hub(client, app):
     )
     assert "data-discovery-location" in html
     assert "data-discovery-mood-grid" in html
-    assert "data-discovery-status" in html
-    assert "data-discovery-collections" in html
+    assert html.count("data-discovery-collection=") == 3
+    assert "Trending Near You" in html
     assert "discovery-surprise-button" in html
     assert 'id="categories-title"' in html
     assert "Discover" in html
     assert "Surprise me" in html
 
     assert "DISCOVERY_MOODS" in javascript
-    assert "fetchDiscoveryCollections" in javascript
+    assert "IntersectionObserver" in javascript
     assert '"/api/v1/discovery"' in javascript
     assert "createDiscoveryMood" in javascript
     assert "createDiscoveryTile" in javascript
-    assert "createDiscoveryCollection" in javascript
+    assert "loadDiscoveryCollection" in javascript
     assert "renderDiscoveryHub" in javascript
     assert "launchDiscoverySearch" in javascript
     assert "initializeDiscoveryHub" in javascript
-    assert "discoveryCacheKey" in javascript
-    assert "discoveryMoodPreviews" in javascript
+    assert '"/api/v1/discovery/photos"' in javascript
     assert "discovery-mood-photo" in javascript
     assert "buildPlacePhotoUrl" in javascript
     assert "updateDiscoveryLocation" in javascript
@@ -861,7 +860,7 @@ def test_dashboard_contains_discovery_hub(client, app):
     assert ".discovery-track" in stylesheet
     assert ".discovery-tile" in stylesheet
     assert ".discovery-tile-photo" in stylesheet
-    assert ".discovery-loading-state" in stylesheet
+    assert ".discovery-collection--waiting" in stylesheet
     assert ".discovery-photo-attribution" in stylesheet
     assert ".message-avatar-logo" in stylesheet
 

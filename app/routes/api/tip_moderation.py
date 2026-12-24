@@ -1,14 +1,20 @@
 from datetime import timezone
 
-from flask import Blueprint, jsonify
+from flask import Blueprint, current_app, jsonify
 
 from app.authentication import admin_api_required
 from app.models.place_tip import PlaceTip
+from app.schemas.saved_place import PLACE_ID_PATTERN
+from app.services.place_lookup import look_up_places
 from app.services.place_tip_service import (
     InvalidTipStatusTransitionError,
     PlaceTipService,
     TipNotFoundError,
 )
+
+
+# Each name is one paid lookup when the review screen is opened.
+MAX_PLACE_NAMES = 20
 
 
 tip_moderation_api_bp = Blueprint(
@@ -18,7 +24,30 @@ tip_moderation_api_bp = Blueprint(
 )
 
 
-def _serialize_pending_tip(tip: PlaceTip) -> dict:
+def _look_up_place_names(tips: list[PlaceTip]) -> dict[str, str]:
+    """Return current names for the first places awaiting review."""
+
+    place_ids = [
+        place_id
+        for place_id in dict.fromkeys(tip.place_id for tip in tips)
+        if PLACE_ID_PATTERN.fullmatch(place_id)
+    ]
+    places = look_up_places(
+        current_app.extensions["places_provider"],
+        place_ids[:MAX_PLACE_NAMES],
+    )
+
+    return {
+        place_id: place["name"]
+        for place_id, place in places.items()
+        if place is not None
+    }
+
+
+def _serialize_pending_tip(
+    tip: PlaceTip,
+    place_name: str | None,
+) -> dict:
     """Serialize a tip for review, without saying who wrote it."""
 
     created_at = tip.created_at
@@ -30,7 +59,7 @@ def _serialize_pending_tip(tip: PlaceTip) -> dict:
     return {
         "id": tip.id,
         "place_id": tip.place_id,
-        "place_name": tip.place_name,
+        "place_name": place_name,
         "text": tip.text,
         "created_at": created_at.isoformat(),
     }
@@ -75,9 +104,11 @@ def _moderation_response(change_status, tip_id: int):
 def list_pending_tips():
     """Return tips awaiting review."""
 
+    pending = PlaceTipService().list_pending_tips()
+    names = _look_up_place_names(pending)
     tips = [
-        _serialize_pending_tip(tip)
-        for tip in PlaceTipService().list_pending_tips()
+        _serialize_pending_tip(tip, names.get(tip.place_id))
+        for tip in pending
     ]
 
     return jsonify(

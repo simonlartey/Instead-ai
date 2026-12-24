@@ -1,0 +1,115 @@
+import json
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+from app.providers.places.google_provider import GooglePlacesProvider
+
+
+DATA = Path(__file__).parent / "data"
+DAYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
+DAY_MINUTES = 24 * 60
+
+# Where every question is asked. The point is in the open ocean.
+CAMPUS = (40.0, -40.0)
+
+
+def parse_time(value: str) -> tuple[int, int]:
+    """Turn a time such as "thu 19:30" into a day and minutes."""
+
+    day, clock = value.split()
+
+    return DAYS.index(day), _minutes(clock)
+
+
+def _minutes(clock: str) -> int:
+    hours, minutes = clock.split(":")
+
+    return int(hours) * 60 + int(minutes)
+
+
+@dataclass(frozen=True)
+class Place:
+    """An invented place, with what student tips say about it."""
+
+    id: str
+    name: str
+    type: str
+    type_label: str
+    latitude: float
+    longitude: float
+    price: int | None
+    rating: float
+    reviews: int
+    hours: tuple
+    facts: frozenset[str]
+
+    @classmethod
+    def from_dict(cls, data: dict[str, Any], facts) -> "Place":
+        return cls(
+            **{**data, "hours": tuple(data["hours"])},
+            facts=frozenset(facts),
+        )
+
+    @property
+    def miles(self) -> float:
+        return GooglePlacesProvider._calculate_distance_miles(
+            *CAMPUS,
+            self.latitude,
+            self.longitude,
+        )
+
+    def is_open(self, time: str) -> bool:
+        """Closing times after midnight are written as 25:00 and up."""
+
+        day, minute = parse_time(time)
+        today = self.hours[day]
+        yesterday = self.hours[day - 1]
+
+        return bool(
+            today
+            and _minutes(today[0]) <= minute < _minutes(today[1])
+        ) or bool(
+            yesterday
+            and minute + DAY_MINUTES < _minutes(yesterday[1])
+        )
+
+
+@dataclass(frozen=True)
+class Question:
+    id: str
+    held_out: bool
+    text: str
+    asked_at: str
+    intent: dict[str, Any]
+    firm_needs: list[dict[str, Any]]
+    soft_needs: list[dict[str, Any]]
+    grades: dict[str, int]
+
+
+def _load(name: str) -> list[dict[str, Any]]:
+    data = json.loads((DATA / f"{name}.json").read_text("utf-8"))
+
+    return data[name]
+
+
+def load_tips() -> list[dict[str, Any]]:
+    return _load("tips")
+
+
+def load_places() -> list[Place]:
+    facts: dict[str, set[str]] = {}
+
+    for tip in load_tips():
+        facts.setdefault(tip["place_id"], set()).update(
+            tip["supports"]
+        )
+
+    return [
+        Place.from_dict(place, facts.get(place["id"], ()))
+        for place in _load("places")
+    ]
+
+
+def load_questions() -> list[Question]:
+    return [Question(**question) for question in _load("questions")]

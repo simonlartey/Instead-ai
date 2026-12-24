@@ -1,4 +1,3 @@
-from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
@@ -8,11 +7,8 @@ from app.extensions import db
 from app.models.saved_place import SavedPlace
 from app.models.user import User
 from app.providers.places.base import PlacesProvider
-from app.providers.places.errors import PlacesProviderError
-from app.schemas.saved_place import (
-    MAX_DETAILS_PER_REQUEST,
-    MAX_SAVED_PLACES,
-)
+from app.schemas.saved_place import MAX_SAVED_PLACES
+from app.services.place_lookup import look_up_places
 
 
 class SavedPlaceLimitError(ValueError):
@@ -82,25 +78,16 @@ class SavedPlaceService:
         """
 
         saved = set(self.list_place_ids())
-        place_ids = [
-            place_id for place_id in place_ids if place_id in saved
-        ]
-
-        def look_up(place_id: str) -> dict[str, Any] | None:
-            try:
-                return provider.get_place(place_id)
-            except PlacesProviderError:
-                return None
-
-        # Looked up together so slow places do not add up.
-        with ThreadPoolExecutor(MAX_DETAILS_PER_REQUEST) as executor:
-            results = list(executor.map(look_up, place_ids))
+        results = look_up_places(
+            provider,
+            [place_id for place_id in place_ids if place_id in saved],
+        )
 
         return (
-            [place for place in results if place is not None],
+            [place for place in results.values() if place is not None],
             [
                 place_id
-                for place_id, place in zip(place_ids, results)
+                for place_id, place in results.items()
                 if place is None
             ],
         )

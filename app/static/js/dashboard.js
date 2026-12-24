@@ -68,16 +68,8 @@ const SELECTORS = {
     "[data-discovery-location]",
   discoveryMoodGrid:
     "[data-discovery-mood-grid]",
-  discoveryCollections:
-    "[data-discovery-collections]",
   discoveryQuery:
     "[data-discovery-query]",
-  discoveryStatus:
-    "[data-discovery-status]",
-  discoveryStatusTitle:
-    "[data-discovery-status-title]",
-  discoveryStatusMessage:
-    "[data-discovery-status-message]",
   studentDealsView:
     '[data-dashboard-view="deals"]',
   studentDealsGrid:
@@ -667,10 +659,10 @@ let lastAppliedFilterSignature = "";
 const activeResultFilters = new Set();
 
 let activeDashboardView = "explore";
-let discoveryCacheKey = null;
-let discoveryMoodPreviews = new Map();
-let discoverySections = [];
-let discoveryRequestId = 0;
+let discoveryObserver = null;
+let discoveryLocationId = 0;
+let discoveryMoodPhotos = {};
+let moodPhotosLocationId = null;
 let latestSearchRequestId = 0;
 let activeSearchSessionId = null;
 let dashboardMap = null;
@@ -739,15 +731,10 @@ const setSelectedLocation = ({
   updateLocationLabels();
   updateDiscoveryLocation();
 
-  discoveryCacheKey = null;
-  discoveryMoodPreviews = new Map();
-  discoverySections = [];
-  discoveryRequestId += 1;
+  resetDiscoveryCollections();
 
   if (activeDashboardView === "categories") {
-    void renderDiscoveryHub({
-      force: true,
-    });
+    renderDiscoveryHub();
   }
 
   if (dashboardMap) {
@@ -1978,17 +1965,8 @@ const createDiscoveryMood = (mood) => {
     `${mood.title}: ${mood.description}`
   );
 
-  const previewPlace =
-    discoveryMoodPreviews.get(mood.id);
-
-  const primaryPhoto = Array.isArray(
-    previewPlace?.photos
-  )
-    ? previewPlace.photos[0]
-    : null;
-
   const photoUrl = buildPlacePhotoUrl(
-    primaryPhoto,
+    discoveryMoodPhotos[mood.id],
     800
   );
 
@@ -2155,53 +2133,6 @@ const createDiscoveryTile = (place) => {
   return button;
 };
 
-const createDiscoveryCollection = (
-  collection
-) => {
-  const section = document.createElement("section");
-
-  section.className = "discovery-collection";
-  section.setAttribute(
-    "aria-labelledby",
-    `discovery-${collection.id}-title`
-  );
-
-  const heading = document.createElement("header");
-  heading.className = "discovery-section-heading";
-
-  const headingCopy = document.createElement("div");
-
-  const title = document.createElement("h2");
-  title.id = `discovery-${collection.id}-title`;
-  title.textContent = collection.title;
-
-  const description = document.createElement("p");
-  description.className =
-    "discovery-section-description";
-  description.textContent =
-    collection.description || "";
-
-  headingCopy.append(
-    title,
-    description
-  );
-
-  heading.append(headingCopy);
-
-  const track = document.createElement("div");
-  track.className = "discovery-track";
-
-  track.replaceChildren(
-    ...collection.places.map(
-      createDiscoveryTile
-    )
-  );
-
-  section.append(heading, track);
-
-  return section;
-};
-
 const updateDiscoveryLocation = () => {
   const location = document.querySelector(
     SELECTORS.discoveryLocation
@@ -2219,46 +2150,7 @@ const updateDiscoveryLocation = () => {
   location.textContent = locationName;
 };
 
-const setDiscoveryStatus = ({
-  title,
-  message,
-  isError = false,
-  hidden = false,
-}) => {
-  const status = document.querySelector(
-    SELECTORS.discoveryStatus
-  );
-
-  const titleElement = document.querySelector(
-    SELECTORS.discoveryStatusTitle
-  );
-
-  const messageElement = document.querySelector(
-    SELECTORS.discoveryStatusMessage
-  );
-
-  if (
-    !status ||
-    !titleElement ||
-    !messageElement
-  ) {
-    return;
-  }
-
-  titleElement.textContent = title;
-  messageElement.textContent = message;
-
-  status.classList.toggle(
-    "discovery-loading-state--error",
-    isError
-  );
-
-  status.hidden = hidden;
-};
-
-const fetchDiscoveryCollections = async ({
-  signal,
-} = {}) => {
+const fetchDiscoveryCollection = async (collection) => {
   const response = await fetch(
     "/api/v1/discovery",
     {
@@ -2266,8 +2158,8 @@ const fetchDiscoveryCollections = async ({
       headers: {
         "Content-Type": "application/json",
       },
-      signal,
       body: JSON.stringify({
+        collection,
         location: {
           latitude: selectedLocation.latitude,
           longitude: selectedLocation.longitude,
@@ -2275,171 +2167,152 @@ const fetchDiscoveryCollections = async ({
       }),
     }
   );
-
-  let data = {};
-
-  try {
-    data = await response.json();
-  } catch {
-    data = {};
-  }
+  const data = await response.json().catch(() => ({}));
 
   if (!response.ok) {
     throw new Error(
       data.error?.message ||
-        "CityGuide could not load local collections."
+        "This collection could not be loaded."
     );
   }
 
-  return data;
+  return data.places;
 };
 
-const renderDiscoveryHub = async ({
-  force = false,
-} = {}) => {
-  const moodGrid = document.querySelector(
-    SELECTORS.discoveryMoodGrid
+const loadDiscoveryCollection = async (section) => {
+  const status = section.querySelector(
+    "[data-discovery-collection-status]"
   );
-
-  const collections = document.querySelector(
-    SELECTORS.discoveryCollections
+  const retryButton = section.querySelector(
+    "[data-discovery-retry]"
   );
+  const locationId = discoveryLocationId;
 
-  if (!moodGrid || !collections) {
-    return;
-  }
+  // Each load is a paid search, so it happens once per location.
+  discoveryObserver?.unobserve(section);
+  retryButton.hidden = true;
+  status.textContent = "Finding places near you…";
 
-  moodGrid.replaceChildren(
-    ...DISCOVERY_MOODS.map(
-      createDiscoveryMood
-    )
-  );
-
-  updateDiscoveryLocation();
-  hydrateDashboardIcons();
-
-  const locationKey = [
-    selectedLocation.latitude.toFixed(5),
-    selectedLocation.longitude.toFixed(5),
-  ].join(":");
-
-  if (
-    !force &&
-    discoveryCacheKey === locationKey &&
-    discoverySections.length > 0
-  ) {
-    collections.replaceChildren(
-      ...discoverySections.map(
-        createDiscoveryCollection
-      )
-    );
-
-    collections.hidden = false;
-
-    setDiscoveryStatus({
-      title: "",
-      message: "",
-      hidden: true,
-    });
-
-    hydrateDashboardIcons();
-    return;
-  }
-
-  const requestId = ++discoveryRequestId;
-
-  collections.hidden = true;
-
-  setDiscoveryStatus({
-    title: "Finding places near you",
-    message:
-      "CityGuide is preparing local collections.",
-  });
+  let places = [];
+  let message = "";
+  let failed = false;
 
   try {
-    const response =
-      await fetchDiscoveryCollections();
-
-    if (requestId !== discoveryRequestId) {
-      return;
-    }
-
-    discoveryCacheKey = locationKey;
-
-    discoveryMoodPreviews = new Map(
-      Array.isArray(response.moods)
-        ? response.moods
-            .filter(
-              (mood) =>
-                typeof mood?.id === "string" &&
-                mood.place
-            )
-            .map((mood) => [
-              mood.id,
-              mood.place,
-            ])
-        : []
+    places = await fetchDiscoveryCollection(
+      section.dataset.discoveryCollection
     );
-
-    discoverySections = Array.isArray(
-      response.sections
-    )
-      ? response.sections.filter(
-          (section) =>
-            Array.isArray(section.places) &&
-            section.places.length > 0
-        )
-      : [];
-
-    if (discoverySections.length === 0) {
-      setDiscoveryStatus({
-        title: "No collections found",
-        message:
-          "Try another location or begin with one of the mood options above.",
-      });
-
-      return;
-    }
-
-    moodGrid.replaceChildren(
-      ...DISCOVERY_MOODS.map(
-        createDiscoveryMood
-      )
-    );
-
-    collections.replaceChildren(
-      ...discoverySections.map(
-        createDiscoveryCollection
-      )
-    );
-
-    collections.hidden = false;
-
-    setDiscoveryStatus({
-      title: "",
-      message: "",
-      hidden: true,
-    });
-
-    hydrateDashboardIcons();
+    message =
+      places.length === 0
+        ? "No places were found here. Try another location."
+        : "";
   } catch (error) {
-    if (requestId !== discoveryRequestId) {
-      return;
+    console.warn(error);
+    failed = true;
+    message =
+      error instanceof TypeError
+        ? "Check your connection and try again."
+        : error.message;
+  }
+
+  // The person may have chosen another location in the meantime.
+  if (locationId !== discoveryLocationId) {
+    return;
+  }
+
+  status.textContent = message;
+  retryButton.hidden = !failed;
+  section
+    .querySelector("[data-discovery-collection-places]")
+    .replaceChildren(...places.map(createDiscoveryTile));
+  section.classList.toggle(
+    "discovery-collection--waiting",
+    failed
+  );
+  hydrateDashboardIcons();
+};
+
+const resetDiscoveryCollections = () => {
+  discoveryLocationId += 1;
+  discoveryMoodPhotos = {};
+
+  document
+    .querySelectorAll("[data-discovery-collection]")
+    .forEach((section) => {
+      section
+        .querySelector("[data-discovery-collection-places]")
+        .replaceChildren();
+      section.querySelector(
+        "[data-discovery-collection-status]"
+      ).textContent = "";
+      section.querySelector(
+        "[data-discovery-retry]"
+      ).hidden = true;
+      section.classList.add("discovery-collection--waiting");
+
+      // Observing again reports sections that are already visible.
+      discoveryObserver?.unobserve(section);
+      discoveryObserver?.observe(section);
+    });
+};
+
+const renderDiscoveryMoods = () => {
+  document
+    .querySelector(SELECTORS.discoveryMoodGrid)
+    ?.replaceChildren(
+      ...DISCOVERY_MOODS.map(createDiscoveryMood)
+    );
+  hydrateDashboardIcons();
+};
+
+const loadDiscoveryMoodPhotos = async () => {
+  const locationId = discoveryLocationId;
+
+  // The photos take paid searches, so they load once per location.
+  if (moodPhotosLocationId === locationId) {
+    return;
+  }
+
+  moodPhotosLocationId = locationId;
+
+  try {
+    const response = await fetch("/api/v1/discovery/photos", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        location: {
+          latitude: selectedLocation.latitude,
+          longitude: selectedLocation.longitude,
+        },
+      }),
+    });
+
+    if (!response.ok) {
+      throw new Error("The mood photos could not be loaded.");
     }
 
-    console.error(
-      "CityGuide discovery failed:",
-      error
-    );
+    const { photos } = await response.json();
 
-    setDiscoveryStatus({
-      title: "Local collections unavailable",
-      message:
-        error.message ||
-        "Try again in a moment.",
-      isError: true,
-    });
+    if (locationId === discoveryLocationId) {
+      discoveryMoodPhotos = photos;
+      renderDiscoveryMoods();
+    }
+  } catch (error) {
+    // The cards still work without photos. Opening the page again
+    // tries again.
+    console.warn(error);
+
+    if (moodPhotosLocationId === locationId) {
+      moodPhotosLocationId = null;
+    }
   }
+};
+
+const renderDiscoveryHub = () => {
+  renderDiscoveryMoods();
+  updateDiscoveryLocation();
+  void loadDiscoveryMoodPhotos();
 };
 
 const launchDiscoverySearch = (query) => {
@@ -2478,9 +2351,28 @@ const initializeDiscoveryHub = () => {
     return;
   }
 
+  // Sections in a hidden view are not visible, so nothing loads
+  // until the page is opened and scrolled to them.
+  discoveryObserver = new IntersectionObserver((entries) => {
+    entries
+      .filter((entry) => entry.isIntersecting)
+      .forEach((entry) => {
+        void loadDiscoveryCollection(entry.target);
+      });
+  });
+  resetDiscoveryCollections();
+
   categoriesView.addEventListener(
     "click",
     (event) => {
+      if (event.target.closest("[data-discovery-retry]")) {
+        void loadDiscoveryCollection(
+          event.target.closest("[data-discovery-collection]")
+        );
+
+        return;
+      }
+
       const trigger = event.target.closest(
         SELECTORS.discoveryQuery
       );
@@ -3860,12 +3752,10 @@ const createTipReviewCard = (tip) => {
   const details = document.createElement("div");
   details.className = "deal-review-details";
 
-  // The writer sends the place name, so the link shows which place
-  // the tip is really about.
   const placeUrl = new URL(
     "https://www.google.com/maps/search/?api=1"
   );
-  placeUrl.searchParams.set("query", tip.place_name);
+  placeUrl.searchParams.set("query", tip.place_name || "Place");
   placeUrl.searchParams.set("query_place_id", tip.place_id);
 
   details.append(
@@ -3875,8 +3765,8 @@ const createTipReviewCard = (tip) => {
       wide: true,
     }),
     createDealReviewDetail({
-      label: "Place name sent with the tip",
-      value: tip.place_name,
+      label: "Place",
+      value: tip.place_name || "Name unavailable",
     }),
     createDealReviewDetail({
       label: "Check the place",
@@ -4143,7 +4033,7 @@ const setDashboardView = (viewName) => {
   }
 
   if (activeDashboardView === "categories") {
-    void renderDiscoveryHub();
+    renderDiscoveryHub();
   }
 
   if (activeDashboardView === "deals") {
@@ -5230,7 +5120,6 @@ const submitPlaceTip = async (form) => {
       },
       body: JSON.stringify({
         place_id: place.id,
-        place_name: String(place.name).slice(0, 200),
         text: form.elements.text.value,
       }),
     });

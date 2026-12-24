@@ -53,7 +53,6 @@ class PlaceTipService:
 
         tip = PlaceTip(
             place_id=submission.place_id,
-            place_name=submission.place_name,
             text=submission.text,
             author_id=author.id,
         )
