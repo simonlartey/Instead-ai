@@ -165,6 +165,7 @@ def score_question(question: Question, places: list[Place]) -> Score:
             ),
         ),
         assistant_provider=PreparedAssistant(question),
+        clock=lambda: find_date(question.asked_at),
     )
     request = SearchRequest(
         query=question.text,

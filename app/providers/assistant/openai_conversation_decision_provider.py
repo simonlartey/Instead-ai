@@ -80,7 +80,10 @@ class OpenAIConversationDecisionProvider(
                 "remove, a list of those names that no longer matter. "
                 "near_place is a place, area or address that the user "
                 "names, such as Logan Airport. Remove it when the user "
-                "wants to be near where they are now. Do not choose a "
+                "wants to be near where they are now. open_now does "
+                "not fit another time, such as until 1 AM: use "
+                "run_new_search and keep the time in rewritten_query. Do "
+                "not choose a "
                 "distance for words such as near or close to. "
                 "For words such as cheaper or closer, choose a limit "
                 "stricter than in the current intent or, without "
@@ -169,6 +172,7 @@ class OpenAIConversationDecisionProvider(
             ],
             "max_distance_meters": intent.max_distance_meters,
             "open_now": intent.open_now,
+            "open_at": intent.open_at.words if intent.open_at else None,
             "minimum_rating": intent.minimum_rating,
             "near_place": intent.near_place,
         }

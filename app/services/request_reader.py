@@ -7,12 +7,14 @@ from app.models.search_filter_updates import (
 )
 from app.models.search_intent import SearchIntent
 from app.models.soft_needs import SOFT_NEED_PHRASE, find_soft_need
+from app.models.stated_time import StatedTime
 from app.schemas.search import SearchFilters
 from app.schemas.search_intent import (
     apply_filters,
     firm_needs,
 )
 from app.services.need_checker import METERS_PER_MILE
+from app.services.time_reader import ANY_TIME, read_time, split_time
 
 
 WALKING_METERS_PER_MINUTE = 80
@@ -66,7 +68,8 @@ NAME_END = (
     r"(?=$|[,;!?]|(?<!\bst)(?<!\bmt)\.(?: |$)| "
     r"(?:also|and|because|but|for|if|instead|less|now|open|please|"
     r"right now|since|so|that|today|tomorrow|tonight|too|under|when|"
-    r"where|which|while|with|within)\b)"
+    r"where|which|while|with|within|after|before|past|until|till|"
+    r"late (?:at )?night|at (?:\d+|midnight|noon)|\d{1,2} ?[ap]m)\b)"
 )
 # "Near me" and "near a park" do not name a place, and neither does
 # "near the water". The assistant can still read those.
@@ -120,7 +123,7 @@ FILLER = re.compile(
 
 # Words around a wish, such as "it should also have good wifi".
 WISH_FILLER = re.compile(
-    r"\b(?:also|fast|good|has|have|having|must|plus|should|strong|"
+    r"\b(?:also|fast|good|has|have|having|must|open|plus|should|strong|"
     r"that|which|with)\b"
 )
 
@@ -157,7 +160,7 @@ def read_plain_wishes(message: str) -> SearchFilterUpdates | None:
     if QUESTION.match(text) or "?" in text:
         return None
 
-    rest = text
+    open_at, rest = split_time(text)
 
     for pattern in (
         DISTANCE, WALK, OPEN_NOW, CHEAP, SOFT_NEED_PHRASE, WISH_FILLER,
@@ -173,7 +176,8 @@ def read_plain_wishes(message: str) -> SearchFilterUpdates | None:
         price_levels=stated.price_levels or None,
         open_now=stated.open_now,
         max_distance_meters=stated.max_distance_meters,
-        soft_needs=read_soft_needs(text),
+        open_at=open_at,
+        soft_needs=read_soft_needs(split_time(text)[1]),
     )
 
     return updates if updates.has_updates() else None
@@ -211,6 +215,73 @@ def add_stated_needs(intent: SearchIntent) -> SearchIntent:
             ),
         ),
     )
+
+
+def add_stated_time(intent: SearchIntent) -> SearchIntent:
+    """
+    Read a time other than now from the words of a request.
+
+    It replaces "open now", also when the assistant chose that, unless
+    the request says both.
+    """
+
+    text = intent.original_query
+    open_at = read_open_time(text)
+
+    if open_at is None:
+        return intent
+
+    return replace(
+        intent,
+        open_at=open_at,
+        open_now=True if says_now(text) else None,
+        # Other names for the same wish.
+        soft_needs=tuple(
+            need for need in intent.soft_needs if need != "late_night"
+        ),
+        preferences=tuple(
+            text for text in intent.preferences if read_time(text) is None
+        ),
+    )
+
+
+def read_open_time(text: str) -> StatedTime | None:
+    """Read a time that is not in a name, such as "24 Hour Fitness"."""
+
+    return read_time(NAMED_PLACE.sub(" ", " ".join(text.split())))
+
+
+def says_now(text: str) -> bool:
+    return _find(OPEN_NOW, _normalize(text)) is not None
+
+
+def add_time(
+    message: str, updates: SearchFilterUpdates
+) -> SearchFilterUpdates:
+    """Use the time in a follow-up instead of "open now"."""
+
+    open_at = read_open_time(message)
+
+    if open_at is None:
+        return updates
+
+    return replace(
+        updates,
+        open_at=open_at,
+        open_now=True if says_now(message) else None,
+        removed=tuple(n for n in updates.removed if n != "open_now"),
+    )
+
+
+def keep_filters(message: str, filters: SearchFilters) -> SearchFilters:
+    """Drop an earlier "open now" when a follow-up names a time."""
+
+    if ANY_TIME.search(message) or (
+        read_open_time(message) is not None and not says_now(message)
+    ):
+        return replace(filters, open_now=None)
+
+    return filters
 
 
 def read_named_place(text: str) -> str | None:
@@ -311,6 +382,7 @@ def continue_from(
     """
 
     text = _normalize(message)
+    intent = _continue_time(previous, message, intent)
 
     if (
         firm_needs(previous).max_distance_meters is None
@@ -339,6 +411,34 @@ def continue_from(
     )
 
 
+def _continue_time(
+    previous: SearchIntent,
+    message: str,
+    intent: SearchIntent,
+) -> SearchIntent:
+    """Keep the time of the conversation until a message replaces it."""
+
+    if ANY_TIME.search(message):
+        return replace(intent, open_at=None, open_now=None)
+
+    if open_at := read_open_time(message):
+        return replace(
+            intent,
+            open_at=open_at,
+            open_now=True if says_now(message) else None,
+        )
+
+    if says_now(message):
+        return replace(intent, open_at=None, open_now=True)
+
+    if previous.open_at is None:
+        return intent
+
+    return replace(
+        intent, open_at=previous.open_at, open_now=previous.open_now
+    )
+
+
 def read_without_assistant(query: str) -> SearchIntent:
     """
     Read a request when the assistant cannot.
@@ -347,7 +447,7 @@ def read_without_assistant(query: str) -> SearchIntent:
     the words to search for, so they are left out of them.
     """
 
-    search_query = query
+    search_query = split_time(query)[1]
 
     near_place = read_named_place(query)
     patterns = [DISTANCE, WALK, OPEN_NOW]
@@ -361,7 +461,7 @@ def read_without_assistant(query: str) -> SearchIntent:
     return SearchIntent(
         original_query=query,
         search_query=" ".join(search_query.split()) or query,
-        soft_needs=read_soft_needs(query),
+        soft_needs=read_soft_needs(search_query),
         near_place=near_place,
     )
 

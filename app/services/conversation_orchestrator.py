@@ -12,6 +12,7 @@ from app.providers.assistant.conversation_decision_provider import (
 )
 from app.schemas.search_intent import MAX_QUERY_LENGTH
 from app.services.request_reader import (
+    add_time,
     is_question,
     leaves_named_place,
     move_search,
@@ -123,7 +124,7 @@ class ConversationOrchestrator:
                 normalized_message,
                 tighten(
                     normalized_message,
-                    decision.filter_updates,
+                    add_time(normalized_message, decision.filter_updates),
                     session.intent,
                     session.ranked_places,
                 ),

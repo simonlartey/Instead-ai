@@ -24,6 +24,7 @@ from app.schemas.search import (
     SearchValidationError,
 )
 from app.services.discovery_service import DiscoveryService
+from app.services.request_reader import keep_filters
 from app.services.search_service import SearchService
 
 
@@ -403,10 +404,11 @@ def continue_search(session_id: str):
             conversation_manager=conversation_manager,
         )
 
+        filters = keep_filters(message, session.filters)
         search_request = SearchRequest(
             query=decision.rewritten_query,
             location=session.location,
-            filters=session.filters,
+            filters=filters,
         )
 
         try:
@@ -446,6 +448,7 @@ def continue_search(session_id: str):
             ranked_places=execution.ranked_places,
             user_message=message,
             assistant_response=assistant_response,
+            filters=filters,
         )
         record_finished_search(
             g.current_user, execution.intent, session.location
@@ -461,9 +464,7 @@ def continue_search(session_id: str):
                 ),
                 "results": execution.ranked_places,
                 "response": assistant_response,
-                "filters": _serialize_search_filters(
-                    session.filters
-                ),
+                "filters": _serialize_search_filters(filters),
                 "filter_status": {
                     "mode": execution.filter_mode,
                     "title": execution.filter_title,

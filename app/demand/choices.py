@@ -162,6 +162,7 @@ def describe_search(intent: "SearchIntent") -> dict:
         "time_window": (
             TimeWindow.LATE_NIGHT
             if "late_night" in intent.soft_needs
+            or (intent.open_at is not None and intent.open_at.is_late)
             else None
         ),
         "needs": sorted(set(Need) & set(intent.soft_needs)),
