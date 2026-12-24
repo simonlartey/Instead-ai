@@ -1,3 +1,4 @@
+from app.routes.api.admin import admin_api_bp
 from app.routes.api.deal_moderation import (
     deal_moderation_api_bp,
 )
@@ -13,6 +14,7 @@ from app.routes.api.tips import tips_api_bp
 from app.routes.api.usage import usage_api_bp
 
 __all__ = [
+    "admin_api_bp",
     "deal_moderation_api_bp",
     "deals_api_bp",
     "demand_api_bp",

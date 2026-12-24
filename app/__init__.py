@@ -161,6 +161,7 @@ def create_app(config_class=Config):
     )
     from app.oauth import create_google_blueprint
     from app.routes.api import (
+        admin_api_bp,
         deal_moderation_api_bp,
         deals_api_bp,
         demand_api_bp,
@@ -187,6 +188,7 @@ def create_app(config_class=Config):
     app.register_blueprint(auth_bp)
     app.register_blueprint(search_api_bp)
     app.register_blueprint(usage_api_bp)
+    app.register_blueprint(admin_api_bp)
     app.register_blueprint(tips_api_bp)
     app.register_blueprint(saved_lists_api_bp)
     app.register_blueprint(saved_places_api_bp)

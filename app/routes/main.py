@@ -4,11 +4,19 @@ from flask import (
     current_app,
     g,
     render_template,
+    request,
 )
 
 from app.authentication import login_required
-from app.demand.choices import FORM_CHOICES
+from app.demand.choices import CATEGORY_LABELS, FORM_CHOICES
 from app.demand.consent import find_consent
+from app.demand.report import (
+    TIME_LABELS,
+    ReportError,
+    build_demand_report,
+    build_jobs_report,
+    parse_report_choice,
+)
 from app.services.discovery_service import DISCOVERY_SECTIONS
 from app.services.place_tip_service import can_submit_tips
 from app.services.usage_service import can_view_usage
@@ -63,4 +71,24 @@ def usage():
         report=current_app.extensions[
             "usage_service"
         ].build_report(),
+    )
+
+
+@main_bp.get("/admin/demand")
+@login_required
+def demand():
+    if not can_view_usage(g.current_user):
+        abort(404)
+
+    try:
+        report = build_demand_report(**parse_report_choice(request.args))
+    except ReportError:
+        abort(404)
+
+    return render_template(
+        "demand.html",
+        report=report,
+        jobs=build_jobs_report(),
+        category_labels=CATEGORY_LABELS,
+        time_labels=TIME_LABELS,
     )

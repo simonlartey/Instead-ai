@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Local demand — Instead</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/usage.css') }}" />
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Local demand</h1>
+      <a href="{{ url_for('main.usage') }}">Usage</a>
+    </header>
+
+    {% if report.community %}
+    <p class="note">
+      How many different people gave each signal on one day. Numbers are
+      rounded down to a multiple of {{ report.community.minimum_group_size }},
+      and fewer people than that are never shown.
+    </p>
+
+    <form class="choices" method="get">
+      <label>
+        Area
+        <select name="community_id">
+          {% for item in report.communities %}
+          <option value="{{ item.id }}" {% if item.id == report.community.id %}selected{% endif %}>{{ item.name }}{% if item.is_synthetic and "invented" not in item.name %} (invented data){% endif %}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>
+        Day
+        <input type="date" name="day" value="{{ report.day }}" min="{{ report.earliest_day }}" max="{{ report.latest_day }}" />
+      </label>
+      <button type="submit">Show</button>
+    </form>
+
+    {% if report.community.is_synthetic %}
+    <p class="invented"><strong>Invented data.</strong> No real person is counted here.</p>
+    {% endif %}
+
+    {% set signals = ("requested", "not_found", "searched") %}
+    {% set shown = namespace(rows=0) %}
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr><th>What</th><th>When it is needed</th><th>Asked for it</th><th>Did not find it</th><th>Searched for it</th></tr>
+        </thead>
+        <tbody>
+          {% for total in report.totals if total.requested.status == "ok" or total.not_found.status == "ok" or total.searched.status == "ok" %}
+          {% set shown.rows = shown.rows + 1 %}
+          <tr>
+            <td>{{ category_labels[total.category] }}</td>
+            <td>{{ time_labels[total.time_window] }}</td>
+            {% for signal in signals %}
+            {% if total[signal].status == "ok" %}<td>{{ total[signal].at_least }} or more</td>{% else %}<td class="quiet">Not enough data</td>{% endif %}
+            {% endfor %}
+          </tr>
+          {% endfor %}
+          <tr><td colspan="2">{{ "Everything else" if shown.rows else "Everything" }}</td><td class="quiet" colspan="3">Not enough data</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">
+      A search shows what people look for. It does not mean that something
+      is missing, so the columns are never added together.
+    </p>
+    {% else %}
+    <p class="note">There are no areas yet.</p>
+    {% endif %}
+
+    <section>
+      <h2>Delivery of events</h2>
+      <dl class="stats">
+        <div><dt>Waiting to be sent</dt><dd>{{ jobs.waiting }}</dd></div>
+        <div><dt>Sent</dt><dd>{{ jobs.sent }}</dd></div>
+        <div><dt>Handled</dt><dd>{{ jobs.handled }}</dd></div>
+        <div><dt>Failed</dt><dd>{{ jobs.failed }}</dd></div>
+        <div><dt>Oldest unfinished, seconds</dt><dd>{{ jobs.lag_seconds }}</dd></div>
+      </dl>
+      <p class="note">All areas together, for events that are not deleted yet.</p>
+      {% if jobs.failed_reasons %}
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Why events failed</th><th>Events</th></tr></thead>
+          <tbody>
+            {% for item in jobs.failed_reasons %}
+            <tr><td>{{ item.reason }}</td><td>{{ item.count }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% endif %}
+    </section>
+  </main>
+</body>
+</html>

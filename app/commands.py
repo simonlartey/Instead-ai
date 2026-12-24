@@ -15,6 +15,7 @@ from app.demand.service_role import (
 from app.demand.totals import find_wrong_totals, recount
 from app.extensions import db
 from app.models import Community
+from app.services.demo_demand import add_demo_demand
 from app.services.demo_service import (
     DemoError,
     add_demo_community,
@@ -64,6 +65,26 @@ def seed() -> None:
         raise click.ClickException(str(error)) from error
 
     click.echo(f"Demo people added: {added}.")
+
+
+@demo_commands.command("demand")
+@click.option("--people", type=click.IntRange(1, 1000), default=40)
+@click.option("--days", type=click.IntRange(1, 28), default=7)
+def add_demand(people: int, days: int) -> None:
+    """Add invented searches and requests. Safe to repeat."""
+
+    if current_app.config.get("ENVIRONMENT") not in DEMO_ENVIRONMENTS:
+        raise click.ClickException(
+            "Set APP_ENV to development or demo first."
+        )
+
+    try:
+        check_database(current_app._get_current_object())
+        added = add_demo_demand(people=people, days=days)
+    except (DemoError, StartupError) as error:
+        raise click.ClickException(str(error)) from error
+
+    click.echo(f"Invented events added: {added}.")
 
 
 community_commands = AppGroup(

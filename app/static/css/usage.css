@@ -96,3 +96,48 @@ th {
 tbody tr {
   border-top: 1px solid rgba(24, 19, 22, 0.1);
 }
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+  margin: 20px 0 12px;
+}
+
+.choices label {
+  display: grid;
+  gap: 4px;
+  font-size: 0.9rem;
+}
+
+.choices select,
+.choices input,
+.choices button {
+  min-height: 40px;
+  padding: 6px 12px;
+  color: inherit;
+  background: #fff;
+  border: 1px solid rgba(24, 19, 22, 0.3);
+  border-radius: 8px;
+  font: inherit;
+}
+
+.choices button {
+  color: #fff;
+  background: #8a5514;
+  border-color: #8a5514;
+  cursor: pointer;
+}
+
+.invented {
+  margin: 12px 0;
+  padding: 10px 14px;
+  background: #fbe9c8;
+  border: 1px solid #d9a653;
+  border-radius: 8px;
+}
+
+.quiet {
+  color: rgba(24, 19, 22, 0.62);
+}
