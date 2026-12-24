@@ -80,6 +80,26 @@ def remove_saved_places():
     return _saved_places_response()
 
 
+def _look_up_saved_places(get_details):
+    place_ids = parse_saved_place_ids(
+        request.get_json(silent=True),
+        max_count=MAX_DETAILS_PER_REQUEST,
+    )
+    places, unavailable = SavedPlaceService(
+        g.current_user.id
+    ).load_details(
+        place_ids,
+        get_details,
+    )
+
+    return jsonify(
+        {
+            "places": places,
+            "unavailable": unavailable,
+        }
+    ), 200
+
+
 @saved_places_api_bp.post("/details")
 @api_login_required
 @limiter.limit(
@@ -89,22 +109,24 @@ def remove_saved_places():
     )
 )
 def load_saved_place_details():
-    """Look up some of the signed-in user's saved places."""
+    """Return names and addresses, which every card needs."""
 
-    place_ids = parse_saved_place_ids(
-        request.get_json(silent=True),
-        max_count=MAX_DETAILS_PER_REQUEST,
-    )
-    places, unavailable = SavedPlaceService(
-        g.current_user.id
-    ).load_details(
-        place_ids,
-        current_app.extensions["places_provider"],
+    return _look_up_saved_places(
+        current_app.extensions["places_provider"].get_place
     )
 
-    return jsonify(
-        {
-            "places": places,
-            "unavailable": unavailable,
-        }
-    ), 200
+
+@saved_places_api_bp.post("/live-details")
+@api_login_required
+@limiter.limit(
+    lambda: current_app.config.get(
+        "SAVED_PLACES_LIVE_RATE_LIMIT",
+        "90 per hour",
+    )
+)
+def load_live_details():
+    """Return ratings and hours, for the cards on screen."""
+
+    return _look_up_saved_places(
+        current_app.extensions["places_provider"].get_live_details
+    )

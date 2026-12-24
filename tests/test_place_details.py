@@ -30,6 +30,14 @@ def test_google_place_is_looked_up_with_few_fields(
         "id": "newer-id",
         "displayName": {"text": "Test Cafe"},
         "formattedAddress": "1 Test Street",
+        "addressComponents": [
+            {"longText": "Boston", "types": ["locality", "political"]},
+            {
+                "longText": "Massachusetts",
+                "shortText": "MA",
+                "types": ["administrative_area_level_1"],
+            },
+        ],
         "location": {"latitude": 44.5, "longitude": -69.6},
         "primaryTypeDisplayName": {"text": "Cafe"},
         "businessStatus": "OPERATIONAL",
@@ -49,6 +57,7 @@ def test_google_place_is_looked_up_with_few_fields(
         "name": "Test Cafe",
         "category": "Cafe",
         "address": "1 Test Street",
+        "city": "Boston, MA",
         "latitude": 44.5,
         "longitude": -69.6,
         "permanently_closed": False,
@@ -67,12 +76,73 @@ def test_google_place_is_looked_up_with_few_fields(
         headers={
             "X-Goog-Api-Key": "test-api-key",
             "X-Goog-FieldMask": (
-                "id,photos,displayName,formattedAddress,location,"
+                "id,photos,displayName,formattedAddress,"
+                "addressComponents,location,"
                 "primaryTypeDisplayName,businessStatus"
             ),
         },
         timeout=5,
     )
+
+
+def test_live_details_ask_only_for_what_costs_more(provider, session):
+    session.get.return_value.json.return_value = {
+        "id": "newer-id",
+        "rating": 4.5,
+        "userRatingCount": 120,
+        "priceLevel": "PRICE_LEVEL_MODERATE",
+        "currentOpeningHours": {"openNow": True},
+        "nationalPhoneNumber": "(555) 010-0100",
+        "websiteUri": "https://example.com",
+        "googleMapsUri": "https://maps.google.com/?cid=1",
+    }
+
+    assert provider.get_live_details("place-1") == {
+        "id": "place-1",
+        "rating": 4.5,
+        "review_count": 120,
+        "price_level": 2,
+        "open_now": True,
+        "phone": "(555) 010-0100",
+        "website": "https://example.com",
+        "maps_url": "https://maps.google.com/?cid=1",
+    }
+    assert session.get.call_args.kwargs["headers"][
+        "X-Goog-FieldMask"
+    ] == (
+        "id,rating,userRatingCount,priceLevel,"
+        "currentOpeningHours.openNow,nationalPhoneNumber,websiteUri,"
+        "googleMapsUri"
+    )
+
+
+@pytest.mark.parametrize(
+    ("components", "city"),
+    (
+        (None, None),
+        (["Boston"], None),
+        ([{"longText": "Brooklyn", "types": ["sublocality_level_1"]}], "Brooklyn"),
+        (
+            [
+                {"longText": "Queens County", "types": ["administrative_area_level_2"]},
+                {"longText": "New York", "types": ["locality"]},
+            ],
+            "New York",
+        ),
+    ),
+)
+def test_a_city_is_found_in_the_address(
+    provider,
+    session,
+    components,
+    city,
+):
+    session.get.return_value.json.return_value = {
+        "id": "place-1",
+        "addressComponents": components,
+    }
+
+    assert provider.get_place("place-1")["city"] == city
 
 
 def test_google_place_can_be_permanently_closed(provider, session):

@@ -1,6 +1,6 @@
 from typing import Any
 
-from app.providers.places.base import PlacesProvider
+from app.providers.places.base import LIVE_DETAILS, PlacesProvider
 from app.providers.places.errors import PlacesProviderError
 
 
@@ -119,10 +119,20 @@ class MockPlacesProvider(PlacesProvider):
                     "name": place["name"],
                     "category": place["category"],
                     "address": place["address"],
+                    "city": "Waterville, ME",
                     "latitude": place["latitude"],
                     "longitude": place["longitude"],
                     "permanently_closed": False,
                     "photos": [],
+                }
+
+        raise PlacesProviderError("The sample place does not exist.")
+
+    def get_live_details(self, place_id: str) -> dict[str, Any]:
+        for place in MOCK_PLACES:
+            if place["id"] == place_id:
+                return {
+                    name: place.get(name) for name in LIVE_DETAILS
                 }
 
         raise PlacesProviderError("The sample place does not exist.")

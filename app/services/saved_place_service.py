@@ -1,3 +1,4 @@
+from collections.abc import Callable
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
@@ -6,7 +7,6 @@ from sqlalchemy import delete, select
 from app.extensions import db
 from app.models.saved_place import SavedPlace
 from app.models.user import User
-from app.providers.places.base import PlacesProvider
 from app.schemas.saved_place import MAX_SAVED_PLACES
 from app.services.place_lookup import look_up_places
 
@@ -70,7 +70,7 @@ class SavedPlaceService:
     def load_details(
         self,
         place_ids: list[str],
-        provider: PlacesProvider,
+        get_details: Callable[[str], dict[str, Any]],
     ) -> tuple[list[dict[str, Any]], list[str]]:
         """Return place details, and the IDs that could not be loaded.
 
@@ -79,7 +79,7 @@ class SavedPlaceService:
 
         saved = set(self.list_place_ids())
         results = look_up_places(
-            provider,
+            get_details,
             [place_id for place_id in place_ids if place_id in saved],
         )
 
