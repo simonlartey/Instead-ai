@@ -1,5 +1,6 @@
 from sqlalchemy import exists, select
 
+from app.catalog.demo import add_demo_catalog
 from app.extensions import db
 from app.models import Community, DeploymentMark, User
 
@@ -70,20 +71,26 @@ def add_demo_people() -> int:
     return len(missing)
 
 
-def add_demo_community() -> bool:
-    """Add the invented community. Return False if it exists."""
+def add_demo_community() -> int:
+    """
+    Add the invented community and its catalog, or what is missing.
+
+    Return how many businesses are new.
+    """
 
     community = db.session.scalar(
         select(Community).filter_by(name=DEMO_COMMUNITY["name"])
     )
 
-    if community is not None:
-        return False
+    if community is None:
+        community = Community(**DEMO_COMMUNITY, is_synthetic=True)
+        db.session.add(community)
+        db.session.flush()
 
-    db.session.add(Community(**DEMO_COMMUNITY, is_synthetic=True))
-    db.session.commit()
-
-    return True
+    try:
+        return add_demo_catalog(community)
+    except ValueError as error:
+        raise DemoError(str(error)) from error
 
 
 def list_demo_people() -> list[User]:

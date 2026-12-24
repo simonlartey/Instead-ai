@@ -30,7 +30,7 @@ def build(environment, turned_on=True, marked=False):
 def demo_app(database):
     app = build("development")
     result = app.test_cli_runner().invoke(args=["demo", "seed"])
-    assert result.output == "Demo people added: 3.\n"
+    assert result.output.startswith("Demo people added: 3.\n")
 
     yield app
 
@@ -129,7 +129,9 @@ def test_demo_sign_in_needs_a_post_and_is_limited(demo_app):
 def test_seeding_again_adds_nobody(demo_app):
     result = demo_app.test_cli_runner().invoke(args=["demo", "seed"])
 
-    assert result.output == "Demo people added: 0.\n"
+    assert result.output == (
+        "Demo people added: 0.\nDemo businesses added: 0.\n"
+    )
 
 
 @pytest.mark.parametrize("environment", (None, "test", "production"))

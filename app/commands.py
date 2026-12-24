@@ -6,6 +6,7 @@ from flask import current_app
 from flask.cli import AppGroup, with_appcontext
 from sqlalchemy.exc import IntegrityError
 
+from app.catalog.coverage import measure_coverage
 from app.demand.handling import replay_failed
 from app.demand.service_role import (
     EVENTS_SERVICE_GRANTS,
@@ -50,7 +51,7 @@ def mark() -> None:
 
 @demo_commands.command("seed")
 def seed() -> None:
-    """Add invented people and their community. Safe to repeat."""
+    """Add invented people, their community and shops. Safe to repeat."""
 
     if current_app.config.get("ENVIRONMENT") not in DEMO_ENVIRONMENTS:
         raise click.ClickException(
@@ -60,11 +61,12 @@ def seed() -> None:
     try:
         check_database(current_app._get_current_object())
         added = add_demo_people()
-        add_demo_community()
+        businesses = add_demo_community()
     except (DemoError, StartupError) as error:
         raise click.ClickException(str(error)) from error
 
     click.echo(f"Demo people added: {added}.")
+    click.echo(f"Demo businesses added: {businesses}.")
 
 
 @demo_commands.command("demand")
@@ -149,6 +151,37 @@ def add_community(
         raise click.ClickException(str(error)) from error
 
     click.echo(f"Area added: {name}.")
+
+
+catalog_commands = AppGroup("catalog", help="Look at what is on offer.")
+
+
+@catalog_commands.command("check")
+def check_catalog() -> None:
+    """Show how much is known about the offers. This changes nothing."""
+
+    days = current_app.config.get("CATALOG_FRESH_DAYS", 90)
+
+    for name, categories in measure_coverage():
+        click.echo(f"{name}:")
+
+        if not categories:
+            click.echo("  No offers, so what exists there is not known.")
+            continue
+
+        click.echo(
+            f"  {'':15}{'offers':>8}{'price':>8}{'hours':>8}"
+            f"{'fresh offer':>13}{'fresh hours':>13}"
+        )
+
+        for item in categories:
+            click.echo(
+                f"  {item.category:15}{item.offers:>8}{item.with_price:>8}"
+                f"{item.with_hours:>8}{item.fresh_offers:>13}"
+                f"{item.fresh_hours:>13}"
+            )
+
+    click.echo(f"Fresh means confirmed in the last {days} days.")
 
 
 events_commands = AppGroup("events", help="Set up the events service.")
