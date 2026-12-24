@@ -8,7 +8,7 @@ from datetime import date, datetime, time, timedelta
 
 
 # Raise this when the same seed would give something else.
-VERSION = 2
+VERSION = 3
 
 LAST_DAY = date(2027, 2, 28)
 END = datetime.combine(LAST_DAY + timedelta(days=1), time())
@@ -25,11 +25,15 @@ class Profile:
     weeks: int
     # Shops of the same kind for each one in a story.
     copies: int
+    # How many people write each hand-written sentence.
+    writers: int
+    # Hand-written sentences of each split. None means all.
+    sentences: int | None = None
 
 
 PROFILES = {
     # Quick enough for every test run.
-    "tiny": Profile(380, 3, 1),
-    "demo": Profile(12_000, 12, 4),
-    "bench": Profile(100_000, 12, 10),
+    "tiny": Profile(380, 3, 1, 1, sentences=14),
+    "demo": Profile(12_000, 12, 4, 4),
+    "bench": Profile(100_000, 12, 10, 10),
 }

@@ -5,10 +5,16 @@ from datetime import date, datetime, time, timedelta
 from random import Random
 from typing import Any
 
-from app.demand.choices import TimeWindow
+from app.demand.choices import Category, TimeWindow
 from app.demand.models import EventType, Outcome
+from simulation.phrases import (
+    Phrase,
+    fill_template,
+    list_sentences,
+    mistype,
+)
 from simulation.profiles import LAST_DAY, RECENT_DAYS, Profile
-from simulation.stories import Case
+from simulation.stories import Case, Split
 
 
 # Counted back from the last day.
@@ -32,9 +38,11 @@ class Draft:
     person: str
     occurred_at: datetime
     values: dict
+    phrase: Phrase | None
+    text: str | None
     split: str
-    case: str
-    can_mix_up: bool
+    case: str | None = None
+    can_mix_up: bool = False
     is_repeat: bool = False
 
 
@@ -119,6 +127,7 @@ def _draft_event(
         "needs": sorted(case.needs),
         "outcome": None,
     }
+    phrase = text = None
 
     if kind < 30:
         values["event_type"] = EventType.SEARCH_COMPLETED
@@ -129,10 +138,25 @@ def _draft_event(
             if chance.randrange(100) < case.found_percent
             else Outcome.NOT_FOUND
         )
-    else:
+    elif kind < 70:
         values["event_type"] = EventType.NEED_REQUESTED
         values["time_window"] = case.time_window
         values["budget_cents"] = case.budget_cents
+    else:
+        phrase = fill_template(
+            chance,
+            case.split,
+            case.subject,
+            category=case.category,
+            time_window=case.time_window,
+            dollars=case.dollars,
+        )
+        text = phrase.text
+
+        if chance.randrange(100) < 10:
+            text = mistype(chance, text)
+
+        values |= _WRITTEN
 
     # Most people ask around the time when they want it.
     hours = (
@@ -146,11 +170,66 @@ def _draft_event(
         person=person,
         occurred_at=_moment(chance, day, hours),
         values=values,
+        phrase=phrase,
+        text=text,
         split=case.split,
         case=case.id,
         can_mix_up="mixed_up" in case.happens,
         is_repeat=is_repeat,
     )
+
+
+# What the event of a sentence says. Reading the sentence is the work of
+# the system, so the event must not give the answer away.
+_WRITTEN: dict[str, Any] = {
+    "event_type": EventType.NEED_REQUESTED,
+    "category": Category.OTHER,
+    "budget_cents": None,
+    "time_window": None,
+    "needs": [],
+}
+
+
+def draft_noise(
+    chance: Random,
+    split: Split,
+    town: str,
+    profile: Profile,
+    people: list[str],
+) -> list[Draft]:
+    """Write every sentence, some with mistakes and some twice."""
+
+    sentences = list_sentences(split)
+
+    if profile.sentences is not None:
+        sentences = chance.sample(sentences, profile.sentences)
+
+    drafts = []
+
+    for phrase in sentences:
+        for person in chance.sample(people, profile.writers):
+            text = phrase.text
+
+            if chance.randrange(100) < 25:
+                text = mistype(chance, text)
+
+            for _ in range(2 if chance.randrange(100) < 15 else 1):
+                day = LAST_DAY - timedelta(
+                    days=chance.randrange(RECENT_DAYS)
+                )
+                drafts.append(
+                    Draft(
+                        town=town,
+                        person=person,
+                        occurred_at=_moment(chance, day, range(8, 24)),
+                        values={**_WRITTEN, "outcome": None},
+                        phrase=phrase,
+                        text=text,
+                        split=split,
+                    )
+                )
+
+    return drafts
 
 
 def _moment(chance: Random, day: date, hours: range) -> datetime:

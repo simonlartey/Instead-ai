@@ -98,12 +98,15 @@ class Case:
     # The share of all events in both towns.
     share: float
     shops: tuple[Shop, ...] = ()
+    # What the sentences about it are called in simulation/phrases.
+    subject: str = field(kw_only=True)
     time_window: TimeWindow | None = None
     # On which days people want it, and how much more on some of them.
     days: tuple[int, ...] = ALL_WEEK
     busy_days: tuple[int, ...] = ()
     budget_cents: int | None = None
     needs: tuple[Need, ...] = ()
+    dollars: tuple[int, ...] = (10,)
     # How many answers say "found", in percent. It is evidence and not
     # the truth, so some people are wrong.
     found_percent: int = 50
@@ -139,9 +142,11 @@ CASES = (
                 ),
             ),
         ),
+        subject="late_food",
         time_window=TimeWindow.LATE_NIGHT,
         busy_days=(4, 5),
         budget_cents=2000,
+        dollars=(10, 12, 15, 18),
         found_percent=12,
         unmet_percent=100,
     ),
@@ -157,9 +162,11 @@ CASES = (
             Shop((-300, 500), 1000, ((ALL_WEEK, "00:00", "00:00"),)),
             Shop((800, -200), 1600, ((ALL_WEEK, "11:00", "21:00"),)),
         ),
+        subject="late_food",
         time_window=TimeWindow.LATE_NIGHT,
         busy_days=(4, 5),
         budget_cents=2000,
+        dollars=(12, 15, 18),
         found_percent=85,
     ),
     # Enough of everything: many people ask, and nothing is missing.
@@ -180,9 +187,11 @@ CASES = (
             ),
             Shop((-500, 200), 500, ((ALL_WEEK, "07:00", "18:00"),)),
         ),
+        subject="coffee",
         time_window=TimeWindow.MORNING,
         busy_days=WEEKDAYS,
         budget_cents=1000,
+        dollars=(6, 7, 8),
         found_percent=90,
     ),
     Case(
@@ -201,6 +210,7 @@ CASES = (
                 met=(Need.QUIET, Need.WIFI),
             ),
         ),
+        subject="quiet_study",
         time_window=TimeWindow.EVENING,
         needs=(Need.QUIET,),
         found_percent=88,
@@ -221,8 +231,10 @@ CASES = (
                 met=(Need.STUDENT_DISCOUNT,),
             ),
         ),
+        subject="gym",
         time_window=TimeWindow.MORNING,
         budget_cents=2000,
+        dollars=(18, 20),
         found_percent=85,
     ),
     # A pattern in time: weekends, a season, two lost days and a spike.
@@ -242,9 +254,11 @@ CASES = (
                 met=(Need.GROUP_FRIENDLY,),
             ),
         ),
+        subject="film",
         time_window=TimeWindow.EVENING,
         busy_days=(4, 5, 6),
         budget_cents=2000,
+        dollars=(12, 14, 16),
         found_percent=80,
         happens=frozenset({"season", "spike"}),
     ),
@@ -261,7 +275,9 @@ CASES = (
             Shop((500, -600), 3800, _DAILY),
             Shop((7000, 6000), 1600, _DAILY),
         ),
+        subject="import_groceries",
         budget_cents=2000,
+        dollars=(16, 18, 20),
         found_percent=30,
         unmet_percent=50,
     ),
@@ -281,8 +297,10 @@ CASES = (
                 not_met=(Need.DELIVERY,),
             ),
         ),
+        subject="basic_groceries",
         time_window=TimeWindow.EVENING,
         budget_cents=2000,
+        dollars=(16, 18, 20),
         found_percent=85,
     ),
     Case(
@@ -301,8 +319,10 @@ CASES = (
                 not_met=(Need.DELIVERY,),
             ),
         ),
+        subject="grocery_delivery",
         budget_cents=3500,
         needs=(Need.DELIVERY,),
+        dollars=(25, 30, 35),
         found_percent=8,
         unmet_percent=100,
     ),
@@ -320,8 +340,10 @@ CASES = (
             Shop((-200, 900), 3200, (), hours_days_ago=None),
             Shop((900, 900), None, ((WEEKDAYS, "10:00", "18:00"),)),
         ),
+        subject="nails",
         time_window=TimeWindow.AFTERNOON,
         budget_cents=3500,
+        dollars=(30, 35),
         found_percent=45,
     ),
     Case(
@@ -332,8 +354,10 @@ CASES = (
         Category.TRANSPORT,
         Truth.UNKNOWN,
         0.03,
+        subject="rides",
         time_window=TimeWindow.AFTERNOON,
         budget_cents=3500,
+        dollars=(25, 30),
         found_percent=20,
     ),
     Case(
@@ -345,8 +369,10 @@ CASES = (
         Truth.GAP,
         0.0,
         (Shop((400, 1500), 2500, ((ALL_WEEK, "06:00", "16:00"),)),),
+        subject="climbing",
         time_window=TimeWindow.EVENING,
         budget_cents=3500,
+        dollars=(30, 35),
         found_percent=0,
         unmet_percent=100,
         few_people=3,
@@ -361,9 +387,11 @@ CASES = (
         Truth.NO_GAP,
         0.05,
         (Shop((-600, -900), 4000, _OFFICE), Shop((800, 100), 4500, _OFFICE)),
+        subject="same_day_repair",
         time_window=TimeWindow.AFTERNOON,
         days=WEEKDAYS,
         budget_cents=5000,
+        dollars=(46, 48, 50),
         found_percent=82,
     ),
     Case(
@@ -374,9 +402,11 @@ CASES = (
         Category.REPAIRS,
         Truth.GAP,
         0.05,
+        subject="weekend_repair",
         time_window=TimeWindow.AFTERNOON,
         days=WEEKEND,
         budget_cents=5000,
+        dollars=(46, 48, 50),
         found_percent=10,
         unmet_percent=100,
     ),
@@ -395,9 +425,11 @@ CASES = (
                 ((ALL_WEEK[:6], "09:00", "17:00"), ((6,), CLOSED, CLOSED)),
             ),
         ),
+        subject="weekend_repair",
         time_window=TimeWindow.AFTERNOON,
         days=WEEKEND,
         budget_cents=5000,
+        dollars=(46, 48, 50),
         found_percent=45,
         unmet_percent=50,
     ),
@@ -414,10 +446,20 @@ CASES = (
             Shop((100, 400), 1200, ((ALL_WEEK, "09:00", "17:00"),)),
             Shop((-800, 1100), 900, ((ALL_WEEK, "08:00", "17:30"),)),
         ),
+        subject="supplies",
         time_window=TimeWindow.EVENING,
         budget_cents=3500,
+        dollars=(15, 20, 25),
         found_percent=15,
         unmet_percent=100,
         happens=frozenset({"mixed_up", "stop", "one_person_repeats"}),
     ),
+)
+
+# Hand-written sentences about many things. Too few people want each of
+# them to judge a gap, so only the sentences have answers.
+NOISE = (
+    (Split.TUNING, "quillbrook"),
+    (Split.CHOOSING, "fennimoor"),
+    (Split.FINAL, "quillbrook"),
 )

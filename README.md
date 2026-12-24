@@ -840,7 +840,7 @@ python -m flask --app run.py catalog check
 python -m simulation make --profile demo
 ```
 
-It only writes files, into `simulation-data/`. The profiles are `tiny` (407 events), `demo` (12,278) and `bench` (102,237), and `--seed` gives another town.
+It only writes files, into `simulation-data/`. The profiles are `tiny` (456 events), `demo` (13,000) and `bench` (104,049), and `--seed` gives another town.
 
 ### Usage counts
 

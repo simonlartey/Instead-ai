@@ -1,0 +1,23 @@
+{
+  "tuning": {
+    "price": ["under ${}", "less than ${}"],
+    "morning": ["before 9 am", "early in the morning"],
+    "afternoon": ["after lunch", "around 2 pm"],
+    "evening": ["at 7 pm", "in the evening"],
+    "late_night": ["after midnight", "at 1 am", "late at night"]
+  },
+  "choosing": {
+    "price": ["no more than {} dollars", "max ${}"],
+    "morning": ["at breakfast time", "by 8:30 am"],
+    "afternoon": ["mid afternoon", "between 1 and 4 pm"],
+    "evening": ["around 8 pm", "tonight at nine"],
+    "late_night": ["at 2 am", "way past 11 pm"]
+  },
+  "final": {
+    "price": ["{} bucks tops", "my limit is ${}"],
+    "morning": ["first thing, like 7 am", "at 10:30 am"],
+    "afternoon": ["this afternoon", "at 3 pm"],
+    "evening": ["at 6:30 pm", "this evening"],
+    "late_night": ["at half past midnight", "at 3 am"]
+  }
+}

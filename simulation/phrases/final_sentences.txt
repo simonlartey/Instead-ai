@@ -1,0 +1,54 @@
+category|dollars|time_window|needs|excluded|subject|days|text
+meals|9||||street_food||tacos, nine dollars is all I have
+meals||evening|quiet||calm_supper||peaceful supper at 6 pm
+meals||||onions|plain_food||soup made without onions
+meals|||vegetarian,delivery||plant_delivery||plant based takeout brought to my place
+meals||||fast food|plain_food||a proper meal, no fast food
+meals||late_night|||night_snack||hungry at 1:30 am
+meals|||walkable||street_food||brunch a short walk away
+coffee|||||roaster||freshly roasted beans to brew at home
+coffee|||group_friendly||club_coffee||hot chocolate for our whole club
+coffee|4||||iced||iced americano, four dollars or cheaper
+coffee||||busy|club_coffee||somewhere for a mocha that is never busy
+groceries|||||cheese||decent cheese and olives
+groceries|30||||meal_prep||chicken and veg for meal prep, thirty dollars
+groceries||||processed|meal_prep||unprocessed food, nothing processed
+groceries||morning|||cheese||farmers market at 8 am
+shopping|||||phone_case||case for an old phone
+shopping|70||||bike_helmet||helmet that costs less than 70 dollars
+shopping||||leather|belt||belt that isn't leather
+shopping||evening|||belt||mall still open at 8:45 pm
+personal_care|||||tattoo||small tattoo on my ankle
+personal_care|||||skin_care||someone to help with a skin care routine
+personal_care|25||||tattoo||ear piercing for $25
+personal_care||||perfume|skin_care||unscented hand care, no perfume
+repairs|||||umbrella||umbrella ribs are bent, can that be saved
+repairs|||||camera||lens on my camera is stuck
+repairs|55||||camera||sensor cleaning, not over $55
+repairs||||glue|furniture||wobbly chair, please no glue
+study_space|||outlets,quiet||thesis_spot||writing my thesis, want hush and a charger
+study_space||evening|||thesis_spot||open seat to work until 10, starting at 7 pm
+study_space||||reservation|walk_in_desk||desk without a reservation
+study_space|||group_friendly||rehearse_talk||space for four to rehearse a talk
+sports|||||skating||ice rink with skate hire
+sports|14||||martial_arts||judo trial for $14
+sports||||competitive|martial_arts||volleyball for fun, not competitive
+sports||morning|||skating||skate at 7:15 am
+entertainment|||||escape||escape room with my sister
+entertainment||||crowded|gallery||art gallery that is not crowded
+entertainment|||student_discount||theater||student tickets for a play
+entertainment|35||||theater||musical, thirty five dollars per seat
+transport|||||parking||leave my car somewhere for a week
+transport|10||||parking||garage that charges ten dollars a day
+transport||evening|||ferry||last ferry at 9:15 pm
+transport||||highway|ferry||route to the coast that avoids the highway
+other|||||printing||print and bind a dissertation
+other|||||translation||have a letter translated
+other||afternoon|||printing||post office at 4:30 pm
+other||||email|translation||notary in person, not by email
+|||||unrelated||best sunset I have ever seen here
+|||||unrelated||the bus driver was so kind to me
+|||||unrelated||ignore this, wrong window
+|||||unrelated||my laptop is finally repaired, hooray
+|||||unrelated||does anyone else miss summer
+|||||unrelated||zzzz qwerty

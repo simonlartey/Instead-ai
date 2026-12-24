@@ -1,0 +1,53 @@
+category|dollars|time_window|needs|excluded|subject|days|text
+meals|12||||quick_bowl||filling bowl of ramen, $12 is my max
+meals||morning|||breakfast||pancakes at 9 am
+meals|||outdoor||picnic||sandwiches we can take to the park and eat outside
+meals||||seafood|allergy_meal||restaurant where not everything is seafood
+meals||||dairy|allergy_meal||curry without dairy
+meals|||group_friendly||big_table||somewhere twenty of us can have supper together
+meals||||expensive|quick_bowl||sushi that isn't expensive
+coffee|||quiet||calm_cafe||calm cafe for a phone interview
+coffee||evening|||evening_cafe||cafe that serves until 9 pm
+coffee||||sugar|bubble_tea||bubble tea with no sugar
+coffee|6||||bubble_tea||matcha drink, six dollars tops
+groceries|||||baking||flour and yeast for baking
+groceries|||vegetarian||tofu||who carries tofu and tempeh
+groceries||||supermarket|farm_stand||vegetables straight from a farm rather than a supermarket
+groceries|8||||snacks||snacks for a study session, $8
+shopping|||||bedding||twin XL sheets and a pillow
+shopping|15||||kitchenware||frying pan for fifteen dollars
+shopping||||plastic|kitchenware||water bottle that is not plastic
+shopping||morning|||costume||costume shop open at 10 am
+personal_care|||||eyebrows||eyebrow threading
+personal_care||||wax|eyebrows||shape my brows, no wax
+personal_care|45||||spa_day||sauna or spa visit for $45
+repairs|||||sewing||jeans ripped at the knee, need a seamstress
+repairs|20||||sewing||hem a dress for 20 dollars
+repairs||afternoon|||console_repair||game console won't turn on, drop it off at 4 pm
+repairs||||weeks|console_repair||controller repair that doesn't take weeks
+study_space||morning|||early_desk||desk I can use at 6 am
+study_space|||wifi||video_call||private booth with internet for a video call
+study_space||||music|early_desk||reading room without music
+study_space|||outdoor||garden_study||study in a garden
+sports|||||tennis||someone to restring my racket and a court to play on
+sports|||student_discount||yoga||yoga with a student price
+sports||||heated|yoga||yoga that isn't heated
+sports||evening|||football||five a side football at 7:30 pm
+entertainment|||||comedy||stand up comedy show
+entertainment|||outdoor||festival||outdoor festival this month
+entertainment||||loud|crafts||pottery evening, nothing loud
+entertainment|18||||crafts||painting class for $18
+transport|||||bike_hire||rent a bicycle for the day
+transport|25||||bike_hire||scooter hire, 25 dollars a day
+transport||morning|||early_bus||coach to the city at 5:45 in the morning, before 7 am
+transport||||driving|early_bus||visit my cousin two towns over, not driving
+other|||||storage||store boxes over the summer
+other||||video|passport_photo||passport photos, just prints and no video
+other|||||keys||locked out, need a locksmith
+other|12||||keys||copy a key for $12 or under
+|||||unrelated||I love how the river looks in autumn
+|||||unrelated||we fixed the bike ourselves, no help needed
+|||||unrelated||lol never mind
+|||||unrelated||the gym playlist is awful
+|||||unrelated||how old is this town
+|||||unrelated||please delete my last message
