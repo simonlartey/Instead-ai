@@ -373,7 +373,34 @@ You need Python 3.11, Docker with Compose, and Node.js only for JavaScript synta
 
 `docker compose -f infra/compose.yaml stop` stops PostgreSQL and Redis and keeps their data.
 
-An SQLite file from an earlier version is never opened, changed or deleted. Its accounts and saved places are not copied to PostgreSQL.
+### Move from an earlier SQLite version
+
+Earlier versions kept their data in `cityguide.db`. Copy it once into the new, empty database:
+
+1. Stop the app, then make a backup of the file.
+
+   ```bash
+   cp cityguide.db cityguide-backup.db
+   ```
+
+2. Add the `DATABASE_URL` line of `.env.example` to your `.env`. Keep your `SECRET_KEY`, so that you stay signed in.
+
+3. Start PostgreSQL and Redis, and create the tables. Do not add the invented people first, because the copy needs an empty database.
+
+   ```bash
+   pip install -r requirements.txt
+   docker compose -f infra/compose.yaml up --build --detach --wait
+   flask --app run.py db upgrade
+   ```
+
+4. Copy the data, then start the app.
+
+   ```bash
+   flask --app run.py import-sqlite cityguide.db
+   python run.py
+   ```
+
+The command prints only the number of rows in each table. It copies everything or nothing, and refuses a database that already has data, a demo and production. Only this command reads an SQLite file, and nothing changes or deletes it.
 
 ## Configuration
 

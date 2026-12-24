@@ -145,7 +145,7 @@ def create_app(config_class=Config):
         return response
 
     from app import models  # noqa: F401
-    from app.commands import demo_commands
+    from app.commands import demo_commands, import_sqlite_command
     from app.oauth import create_google_blueprint
     from app.routes.api import (
         deal_moderation_api_bp,
@@ -162,6 +162,7 @@ def create_app(config_class=Config):
     from app.routes.main import main_bp
 
     app.cli.add_command(demo_commands)
+    app.cli.add_command(import_sqlite_command)
 
     app.register_blueprint(health_bp)
     app.register_blueprint(main_bp)
