@@ -1,11 +1,14 @@
 import pytest
 
+from app.models.search_filter_updates import SearchFilterUpdates
 from app.models.search_intent import SearchIntent
 from app.schemas.search import SearchFilters
 from app.services.request_reader import (
     add_stated_needs,
+    names_only_relative_needs,
     read_stated_needs,
     read_without_assistant,
+    tighten,
 )
 
 
@@ -70,3 +73,101 @@ def test_checked_needs_are_left_out_of_the_search_words(
     search_query,
 ):
     assert read_without_assistant(query).search_query == search_query
+
+
+@pytest.mark.parametrize(
+    ("message", "expected"),
+    (
+        ("something closer", True),
+        ("Anything cheaper?", True),
+        ("closer and cheaper, please", True),
+        ("closer to me", True),
+        ("closer to the station", False),
+        ("cheaper sushi", False),
+        ("is it closer than the first one", False),
+        ("not closer", False),
+        ("thanks", False),
+    ),
+)
+def test_plain_relative_follow_ups_are_recognized(message, expected):
+    assert names_only_relative_needs(message) is expected
+
+
+def change(message, places=(), updates=SearchFilterUpdates(), **needs):
+    intent = SearchIntent("food", "food", **needs)
+
+    return tighten(message, updates, intent, list(places))
+
+
+def test_closer_without_a_limit_beats_the_first_place():
+    updates = change("closer", [{"distance_miles": 1.0}])
+
+    assert updates.max_distance_meters == 1608
+
+
+def test_closer_without_any_distance_changes_nothing():
+    assert not change("closer", [{"name": "Place"}]).has_updates()
+
+
+def test_a_written_distance_is_used():
+    updates = change(
+        "closer, within 500 meters",
+        max_distance_meters=1609,
+    )
+
+    assert updates.max_distance_meters == 500
+
+
+def test_a_stricter_suggestion_is_kept():
+    updates = change(
+        "closer",
+        updates=SearchFilterUpdates(max_distance_meters=1200),
+        max_distance_meters=1609,
+    )
+
+    assert updates.max_distance_meters == 1200
+
+
+@pytest.mark.parametrize(
+    ("needs", "places", "levels"),
+    (
+        ({"price_levels": ("PRICE_LEVEL_EXPENSIVE",)}, (), (1, 2)),
+        ({"price_levels": ("PRICE_LEVEL_INEXPENSIVE",)}, (), (1,)),
+        ({}, ({"price_level": 3},), (1, 2)),
+        ({}, (), (1,)),
+    ),
+)
+def test_cheaper_means_a_lower_price(needs, places, levels):
+    assert change("cheaper", places, **needs).price_levels == levels
+
+
+def test_a_limit_that_should_tighten_is_not_removed():
+    updates = change(
+        "closer",
+        updates=SearchFilterUpdates(removed=("max_distance_meters",)),
+        max_distance_meters=1000,
+    )
+
+    assert updates == SearchFilterUpdates(max_distance_meters=500)
+
+
+@pytest.mark.parametrize(
+    ("message", "removed"),
+    (
+        ("closer with good music", ()),
+        ("closer, it doesn't need to be open", ("open_now",)),
+        ("something nice at any hour", ("open_now",)),
+    ),
+)
+def test_other_needs_are_removed_only_when_asked(message, removed):
+    updates = change(
+        message,
+        updates=SearchFilterUpdates(
+            minimum_rating=4.0,
+            removed=("open_now",),
+        ),
+        max_distance_meters=1000,
+        open_now=True,
+    )
+
+    assert updates.removed == removed
