@@ -23,5 +23,7 @@ def look_up_places(
     # Looked up together so slow places do not add up.
     with ThreadPoolExecutor(MAX_PARALLEL_LOOKUPS) as executor:
         return dict(
-            zip(place_ids, executor.map(look_up, place_ids))
+            zip(
+                place_ids, executor.map(look_up, place_ids), strict=True
+            )
         )

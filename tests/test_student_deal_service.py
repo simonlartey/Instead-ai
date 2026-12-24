@@ -305,7 +305,7 @@ def test_list_active_deals_rejects_naive_reference_time(app):
             match="Reference time must include a timezone.",
         ):
             service.list_active_deals(
-                now=datetime(2026, 8, 15, 12, 0)
+                now=datetime(2026, 8, 15, 12, 0)  # noqa: DTZ001
             )
 
 

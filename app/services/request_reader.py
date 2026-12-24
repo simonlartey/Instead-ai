@@ -33,7 +33,8 @@ NUMBER_WORDS = {
     "fifteen": 15,
     "twenty": 20,
 }
-NUMBER = rf"(\d+(?:\.\d+)?|{'|'.join(sorted(NUMBER_WORDS, key=len, reverse=True))})"
+_WORDS = "|".join(sorted(NUMBER_WORDS, key=len, reverse=True))
+NUMBER = rf"(\d+(?:\.\d+)?|{_WORDS})"
 
 DISTANCE = re.compile(
     rf"\b(?:within|under|less than|no more than|up to) {NUMBER}[ -]?"

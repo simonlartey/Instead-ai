@@ -53,7 +53,7 @@ class PlaceFilter:
         checks = [check_firm_needs(place, needs) for place in places]
         possible = [
             place
-            for place, check in zip(places, checks)
+            for place, check in zip(places, checks, strict=True)
             if NeedStatus.NOT_MET not in check.values()
         ]
 

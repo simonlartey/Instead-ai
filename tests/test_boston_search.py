@@ -168,7 +168,7 @@ def test_the_answer_follows_the_order_of_the_results(talk):
         "within 1 mile. The first is "
     )
 
-    for answer, text in zip(answers, texts):
+    for answer, text in zip(answers, texts, strict=True):
         positions = [text.index(name) for name in names(answer)]
 
         assert positions == sorted(positions)
