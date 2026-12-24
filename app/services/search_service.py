@@ -9,11 +9,16 @@ from app.providers.assistant.base import AssistantProvider
 from app.providers.places.base import PlacesProvider
 from app.schemas.search import SearchRequest
 from app.schemas.search_intent import apply_filters, firm_needs
+from app.services.answer_writer import write_answer
 from app.services.conversation_manager import ConversationManager
 from app.services.match_explainer import explain_match
 from app.services.place_filter import PlaceFilter
 from app.services.place_relevance_ranker import (
     PlaceRelevanceRanker,
+)
+from app.services.request_reader import (
+    add_stated_needs,
+    read_without_assistant,
 )
 
 
@@ -109,6 +114,7 @@ class SearchService:
             query=intent.search_query,
             latitude=latitude,
             longitude=longitude,
+            radius_meters=intent.max_distance_meters,
         )
 
         filter_result = self.place_filter.apply_with_fallback(
@@ -129,16 +135,15 @@ class SearchService:
             for place in ranked_results
         ]
 
-        assistant_response = self._generate_search_response(
-            query=search_request.query,
-            places=ranked_results,
-        )
-
         return SearchExecutionResult(
             intent=intent,
             places=filtered_results,
             ranked_places=ranked_results,
-            assistant_response=assistant_response,
+            assistant_response=write_answer(
+                intent,
+                filter_result,
+                ranked_results,
+            ),
             filter_mode=filter_result.mode,
             filter_title=filter_result.title,
             filter_message=filter_result.message,
@@ -161,32 +166,23 @@ class SearchService:
     ) -> SearchIntent:
         if self.assistant_provider is not None:
             try:
-                return self.assistant_provider.parse_search_intent(query)
+                intent = self.assistant_provider.parse_search_intent(
+                    query
+                )
             except Exception as error:
                 self._log_failure("Reading a request", error)
+            else:
+                completed = add_stated_needs(intent)
 
-        return SearchIntent(
-            original_query=query,
-            search_query=query,
-        )
+                if completed != intent:
+                    logger.warning(
+                        "The assistant left out a need that the "
+                        "request states. It was added."
+                    )
 
-    def _generate_search_response(
-        self,
-        query: str,
-        places: list[dict],
-    ) -> str | None:
-        if self.assistant_provider is None:
-            return None
+                return completed
 
-        try:
-            return self.assistant_provider.generate_search_response(
-                query=query,
-                places=places,
-            )
-        except Exception as error:
-            self._log_failure("Writing an answer", error)
-
-            return None
+        return add_stated_needs(read_without_assistant(query))
 
     @staticmethod
     def _log_failure(task: str, error: Exception) -> None:

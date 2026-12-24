@@ -53,8 +53,8 @@ def test_search_api_returns_results(client):
     data = response.get_json()
 
     assert data["query"] == "Affordable barber for textured hair"
-    assert data["result_count"] == 3
-    assert len(data["results"]) == 3
+    assert data["result_count"] == 1
+    assert data["results"][0]["price_level"] == 1
     assert str(UUID(data["search_id"])) == data["search_id"]
 
 
@@ -408,6 +408,7 @@ def test_search_api_handles_provider_failure(
         query="Coffee shops",
         latitude=None,
         longitude=None,
+        radius_meters=None,
     )
 
 
@@ -667,9 +668,6 @@ def test_search_api_uses_assistant_intent_for_places(
         original_query="Find somewhere quiet to study",
         search_query="quiet cafe",
     )
-    assistant_provider.generate_search_response.return_value = (
-        "I found no matching places."
-    )
 
     places_provider = Mock()
     places_provider.search.return_value = []
@@ -689,21 +687,18 @@ def test_search_api_uses_assistant_intent_for_places(
         "Find somewhere quiet to study"
     )
     assert response.get_json()["assistant_response"] == (
-        "I found no matching places."
+        "I could not find any places matching your request."
     )
 
     assistant_provider.parse_search_intent.assert_called_once_with(
         "Find somewhere quiet to study"
-    )
-    assistant_provider.generate_search_response.assert_called_once_with(
-        query="Find somewhere quiet to study",
-        places=[],
     )
 
     places_provider.search.assert_called_once_with(
         query="quiet cafe",
         latitude=None,
         longitude=None,
+        radius_meters=None,
     )
 
 
@@ -1335,6 +1330,7 @@ def test_search_session_supports_multi_step_conversation_flow(
         query,
         latitude=None,
         longitude=None,
+        radius_meters=None,
     ):
         if query == "barber near campus":
             return [
@@ -1354,6 +1350,7 @@ def test_search_session_supports_multi_step_conversation_flow(
             query=query,
             latitude=latitude,
             longitude=longitude,
+            radius_meters=radius_meters,
         )
 
     places_provider.search = Mock(

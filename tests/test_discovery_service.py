@@ -16,6 +16,9 @@ from app.services.discovery_service import (
 
 
 class DiscoveryTestPlacesProvider(PlacesProvider):
+    def get_live_details(self, place_id):
+        raise NotImplementedError
+
     def get_place(self, place_id: str) -> dict[str, Any]:
         raise PlacesProviderError("Not used in these tests.")
 
@@ -24,6 +27,7 @@ class DiscoveryTestPlacesProvider(PlacesProvider):
         query: str,
         latitude: float | None = None,
         longitude: float | None = None,
+        radius_meters: int | None = None,
     ) -> list[dict[str, Any]]:
         return [
             {

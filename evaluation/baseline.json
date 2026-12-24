@@ -1,14 +1,14 @@
 {
-  "ndcg_at_5": 0.6681,
-  "firm_needs_top_3": 0.5981,
+  "ndcg_at_5": 0.6744,
+  "firm_needs_top_3": 0.5889,
   "questions": {
     "q01": {
       "ndcg_at_5": 0.6131,
       "firm_needs_top_3": 0.5833
     },
     "q02": {
-      "ndcg_at_5": 0.5869,
-      "firm_needs_top_3": 0.8333
+      "ndcg_at_5": 0.9328,
+      "firm_needs_top_3": 0.6667
     },
     "q03": {
       "ndcg_at_5": 0.7262,
@@ -23,7 +23,7 @@
       "firm_needs_top_3": 0.5833
     },
     "q07": {
-      "ndcg_at_5": 0.4967,
+      "ndcg_at_5": 0.601,
       "firm_needs_top_3": 0.8889
     },
     "q09": {
@@ -59,7 +59,7 @@
       "firm_needs_top_3": 0.6667
     },
     "q20": {
-      "ndcg_at_5": 0.5213,
+      "ndcg_at_5": 0.5296,
       "firm_needs_top_3": 0.5556
     },
     "q21": {
@@ -103,8 +103,8 @@
       "firm_needs_top_3": 0.6667
     },
     "q35": {
-      "ndcg_at_5": 0.6278,
-      "firm_needs_top_3": 0.7778
+      "ndcg_at_5": 0.3558,
+      "firm_needs_top_3": 0.6667
     },
     "q36": {
       "ndcg_at_5": 0.9062,

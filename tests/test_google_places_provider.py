@@ -132,6 +132,7 @@ def test_google_provider_searches_and_normalizes_results(
                 "point_of_interest",
             ],
             "address": "123 Congress St",
+            "city": None,
             "latitude": 43.657,
             "longitude": -70.258,
             "rating": 4.8,
@@ -203,6 +204,27 @@ def test_google_provider_searches_and_normalizes_results(
         }
     }
     assert "places.photos" in request.kwargs["headers"]["X-Goog-FieldMask"]
+
+
+@pytest.mark.parametrize(
+    ("radius_meters", "sent"),
+    ((1609, 1609.0), (None, 10000.0)),
+)
+def test_the_search_radius_is_sent(radius_meters, sent):
+    session = Mock()
+    session.post.return_value.json.return_value = {"places": []}
+    provider = GooglePlacesProvider(api_key="test-key", session=session)
+
+    provider.search(
+        "food",
+        latitude=42.3555,
+        longitude=-71.0565,
+        radius_meters=radius_meters,
+    )
+
+    body = session.post.call_args.kwargs["json"]
+
+    assert body["locationBias"]["circle"]["radius"] == sent
 
 
 def test_current_day_hours_returns_first_day_without_offset():
@@ -317,6 +339,7 @@ def test_google_provider_matches_dashboard_place_schema(
         "primary_type",
         "types",
         "address",
+        "city",
         "latitude",
         "longitude",
         "rating",

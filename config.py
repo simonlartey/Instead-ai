@@ -97,6 +97,11 @@ class Config:
         "30 per hour",
     )
 
+    SAVED_PLACES_LIVE_RATE_LIMIT = os.environ.get(
+        "SAVED_PLACES_LIVE_RATE_LIMIT",
+        "90 per hour",
+    )
+
     DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
 
     if DATABASE_URL.startswith("postgres://"):

@@ -789,22 +789,342 @@ svg {
   line-height: 1.55;
 }
 
-.saved-places-list {
-  display: grid;
-  gap: 14px;
+.saved-places-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 34px;
 }
 
-.saved-place-card {
+.saved-places-tools[hidden],
+.saved-places-tools [hidden],
+.saved-places-no-match[hidden] {
+  display: none;
+}
+
+.saved-places-search {
+  position: relative;
+  flex: 1 1 240px;
+}
+
+.saved-places-search svg {
+  position: absolute;
+  top: 50%;
+  left: 14px;
+  width: 17px;
+  height: 17px;
+  color: var(--dashboard-muted);
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+
+.saved-places-search input,
+.saved-places-tools select {
+  width: 100%;
+  min-height: 44px;
+  color: var(--dashboard-text);
+  background-color: var(--dashboard-surface-raised);
+  border: 1px solid var(--dashboard-border);
+  border-radius: 12px;
+  font-family: inherit;
+  font-size: 0.88rem;
+}
+
+.saved-places-search input {
+  padding: 0 14px 0 40px;
+}
+
+.saved-places-search input::placeholder {
+  color: var(--dashboard-muted);
+}
+
+.saved-places-tools select {
+  width: auto;
+  max-width: 220px;
+  padding: 0 12px;
+}
+
+.saved-places-tools button {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 14px;
+  color: var(--dashboard-text);
+  background: var(--dashboard-surface-raised);
+  border: 1px solid var(--dashboard-border);
+  border-radius: 12px;
+  font-size: 0.88rem;
+}
+
+.saved-places-tools button[aria-pressed="true"] {
+  color: #f4d9ae;
+  background: var(--dashboard-accent-soft);
+  border-color: var(--dashboard-accent);
+}
+
+.saved-places-tools button svg {
+  width: 16px;
+  height: 16px;
+}
+
+.saved-places-list {
+  display: grid;
+  gap: 40px;
+}
+
+.saved-city-toggle {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  align-items: center;
+  gap: 12px;
+  color: var(--dashboard-text);
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  text-align: left;
+}
+
+.saved-city-name {
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.saved-city-summary {
+  color: var(--dashboard-muted);
+  font-size: 0.86rem;
+  font-weight: 400;
+}
+
+.saved-city-toggle svg {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
+  margin-left: auto;
+  color: var(--dashboard-muted);
+  transition: transform 160ms ease;
+}
+
+.saved-city-toggle[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+.saved-city-grid {
+  display: grid;
+  grid-template-columns:
+    repeat(auto-fill, minmax(min(100%, 290px), 1fr));
+  gap: 26px 20px;
+  margin-top: 14px;
+}
+
+.saved-city-grid[hidden] {
+  display: none;
+}
+
+.saved-card {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
   overflow-wrap: anywhere;
 }
 
-/* A place that cannot be loaded has no actions beside its text. */
-.saved-place-card .recommendation-copy:last-child {
-  grid-column: 2 / -1;
+.saved-card-photo {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  background:
+    linear-gradient(
+      150deg,
+      rgba(201, 137, 43, 0.3),
+      var(--dashboard-surface-soft) 70%
+    );
+  border-radius: 16px;
 }
 
-.saved-place-card .saved-place-actions {
-  grid-template-columns: minmax(0, 1fr);
+/* Seen when a place has no photo. */
+.saved-card-photo > svg {
+  position: absolute;
+  inset: 0;
+  width: 34px;
+  height: 34px;
+  margin: auto;
+  color: rgba(244, 217, 174, 0.55);
+}
+
+.saved-card-photo > img ~ svg {
+  display: none;
+}
+
+.saved-card-photo img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.saved-card-photo .save-place-button {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 44px;
+  height: 44px;
+  background: rgba(3, 9, 13, 0.72);
+  border-radius: 50%;
+}
+
+.saved-card-photo .save-place-button:hover {
+  background: rgba(3, 9, 13, 0.92);
+}
+
+.saved-card-credit {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  max-width: calc(100% - 16px);
+  padding: 3px 8px;
+  overflow: hidden;
+  color: #e6ecea;
+  background: rgba(3, 9, 13, 0.72);
+  border-radius: 6px;
+  font-size: 0.68rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.saved-card-copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  padding-top: 13px;
+}
+
+.saved-card-copy h3 {
+  font-size: 1.06rem;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+}
+
+/* Keeps its height while the rating is loading. */
+.saved-card-facts {
+  display: flex;
+  min-height: 1.5em;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin-top: 5px;
+  color: #c3cdc9;
+  font-size: 0.84rem;
+  line-height: 1.5;
+}
+
+.saved-card-status {
+  color: #7fcf9f;
+}
+
+.saved-card-status--closed {
+  color: #e29a8a;
+}
+
+.saved-card-address {
+  margin: 3px 0 14px;
+  color: var(--dashboard-muted);
+  font-size: 0.84rem;
+  line-height: 1.5;
+}
+
+.saved-card-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: auto;
+}
+
+.saved-card-actions a,
+.saved-card-actions button {
+  display: inline-flex;
+  width: 44px;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: #e0e7e4;
+  background: var(--dashboard-surface-soft);
+  border: 1px solid var(--dashboard-border);
+  border-radius: 12px;
+  font-size: 0.86rem;
+  text-decoration: none;
+}
+
+.saved-card-actions > :first-child {
+  flex: 1;
+  color: #f4d9ae;
+  background: var(--dashboard-accent-soft);
+  border-color: rgba(201, 137, 43, 0.3);
+  font-weight: 650;
+}
+
+.saved-card-actions a:hover {
+  color: white;
+  border-color: var(--dashboard-accent);
+}
+
+.saved-card-actions svg {
+  width: 17px;
+  height: 17px;
+}
+
+.saved-city-more {
+  min-height: 44px;
+  margin-top: 22px;
+  padding: 0 18px;
+  color: var(--dashboard-text);
+  background: transparent;
+  border: 1px solid var(--dashboard-border);
+  border-radius: 12px;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.saved-city-more:hover {
+  border-color: var(--dashboard-accent);
+}
+
+.saved-places-no-match {
+  color: var(--dashboard-muted);
+}
+
+@media (max-width: 600px) {
+  .saved-places-search {
+    flex-basis: 100%;
+  }
+
+  .saved-places-tools select,
+  .saved-places-tools button {
+    max-width: none;
+    flex: 1 1 40%;
+  }
+
+  .saved-city-toggle {
+    flex-wrap: wrap;
+    gap: 0 10px;
+  }
+
+  .saved-city-toggle svg {
+    order: 1;
+  }
+
+  .saved-city-summary {
+    order: 2;
+    flex-basis: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .saved-city-toggle svg {
+    transition: none;
+  }
 }
 
 .saved-places-status {
@@ -814,10 +1134,6 @@ svg {
 
 .saved-places-status:not(:empty) {
   margin: 18px 0;
-}
-
-.saved-places-list + .saved-places-status + button {
-  margin-top: 14px;
 }
 
 .saved-places-explore-button[hidden] {
