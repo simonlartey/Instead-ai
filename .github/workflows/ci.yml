@@ -22,22 +22,8 @@ jobs:
         python-version:
           - "3.11"
 
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: instead_test
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U postgres"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
-
     env:
-      POSTGRES_URL: postgresql://postgres:postgres@localhost:5432/instead_test
+      POSTGRES_URL: postgresql://instead:local-only@127.0.0.1:55432/instead_test
 
     steps:
       - name: Check out repository
@@ -58,6 +44,9 @@ jobs:
         run: |
           python -m compileall app config.py run.py
 
+      - name: Start PostgreSQL
+        run: docker compose -f infra/compose.yaml up --build --detach --wait postgres
+
       - name: Check migrations on PostgreSQL
         env:
           DATABASE_URL: ${{ env.POSTGRES_URL }}
@@ -73,6 +62,24 @@ jobs:
 
       - name: Check search scores
         run: python -m evaluation --check
+
+  demo:
+    name: Demo stack
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Build and start the demo
+        run: docker compose -f infra/compose.demo.yaml up --build --detach --wait
+
+      - name: Sign in and search
+        run: python3 infra/check_demo.py
+
+      - name: Show the logs
+        if: failure()
+        run: docker compose -f infra/compose.demo.yaml logs --no-color
 
   audit:
     name: Dependency audit
