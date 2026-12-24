@@ -1,10 +1,20 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
+from app.models.search_intent import SearchIntent
 from app.schemas.search import (
     SearchFilters,
     SearchValidationError,
 )
+
+
+# The value of each filter when it is not in use.
+UNUSED_VALUES = {
+    "price_levels": (),
+    "open_now": None,
+    "minimum_rating": None,
+    "max_distance_meters": None,
+}
 
 
 @dataclass(frozen=True)
@@ -15,6 +25,7 @@ class SearchFilterUpdates:
     open_now: bool | None = None
     minimum_rating: float | None = None
     max_distance_meters: int | None = None
+    removed: tuple[str, ...] = ()
 
     @classmethod
     def from_dict(
@@ -26,46 +37,41 @@ class SearchFilterUpdates:
                 "Filter updates must be an object."
             )
 
-        price_levels = None
+        filters = SearchFilters.from_dict(data)
+        removed = cls._parse_removed(data.get("remove"))
+        price_levels = filters.price_levels or None
+        open_now = filters.open_now
 
-        if "price_levels" in data:
-            price_levels = (
-                SearchFilters._parse_price_levels(
-                    data["price_levels"]
-                )
-            )
+        if data.get("price_levels") == []:
+            removed.add("price_levels")
 
-        open_now = None
-
-        if "open_now" in data:
-            open_now = SearchFilters._parse_open_now(
-                data["open_now"]
-            )
-
-        minimum_rating = None
-
-        if "minimum_rating" in data:
-            minimum_rating = (
-                SearchFilters._parse_minimum_rating(
-                    data["minimum_rating"]
-                )
-            )
-
-        max_distance_meters = None
-
-        if "max_distance_meters" in data:
-            max_distance_meters = (
-                SearchFilters._parse_max_distance_meters(
-                    data["max_distance_meters"]
-                )
-            )
+        # "It does not need to be open" is not a wish for closed places.
+        if open_now is False:
+            removed.add("open_now")
+            open_now = None
 
         return cls(
             price_levels=price_levels,
             open_now=open_now,
-            minimum_rating=minimum_rating,
-            max_distance_meters=max_distance_meters,
+            minimum_rating=filters.minimum_rating,
+            max_distance_meters=filters.max_distance_meters,
+            removed=tuple(sorted(removed)),
         )
+
+    @staticmethod
+    def _parse_removed(value: Any) -> set[str]:
+        if value is None:
+            return set()
+
+        if not isinstance(value, list) or not all(
+            isinstance(name, str) and name in UNUSED_VALUES
+            for name in value
+        ):
+            raise SearchValidationError(
+                "Removed filters must be a list of filter names."
+            )
+
+        return set(value)
 
     def apply(
         self,
@@ -73,35 +79,34 @@ class SearchFilterUpdates:
     ) -> SearchFilters:
         """Merge supplied updates into an existing filter set."""
 
-        return SearchFilters(
-            price_levels=(
-                self.price_levels
-                if self.price_levels is not None
-                else current_filters.price_levels
-            ),
-            open_now=(
-                self.open_now
-                if self.open_now is not None
-                else current_filters.open_now
-            ),
-            minimum_rating=(
-                self.minimum_rating
-                if self.minimum_rating is not None
-                else current_filters.minimum_rating
-            ),
-            max_distance_meters=(
-                self.max_distance_meters
-                if self.max_distance_meters is not None
-                else current_filters.max_distance_meters
-            ),
+        return replace(
+            current_filters,
+            **{name: UNUSED_VALUES[name] for name in self.removed},
+            **self._new_values(),
+        )
+
+    def apply_to_intent(self, intent: SearchIntent) -> SearchIntent:
+        """
+        Forget the needs that a follow-up replaces or removes.
+
+        The new values are kept in the filters.
+        """
+
+        return replace(
+            intent,
+            **{
+                name: UNUSED_VALUES[name]
+                for name in (*self.removed, *self._new_values())
+            },
         )
 
     def has_updates(self) -> bool:
-        return any(
-            (
-                self.price_levels is not None,
-                self.open_now is not None,
-                self.minimum_rating is not None,
-                self.max_distance_meters is not None,
-            )
-        )
+        return bool(self.removed or self._new_values())
+
+    def _new_values(self) -> dict[str, Any]:
+        return {
+            name: value
+            for name in UNUSED_VALUES
+            if name not in self.removed
+            and (value := getattr(self, name)) is not None
+        }

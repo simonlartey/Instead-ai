@@ -2,14 +2,20 @@ from dataclasses import dataclass
 from typing import Any
 
 from app.schemas.search import SearchFilters
+from app.services.need_checker import NeedStatus, check_firm_needs
 
 
-METERS_PER_MILE = 1609.344
+NEED_DESCRIPTIONS = {
+    "open_now": "open now",
+    "price": "in your price range",
+    "distance": "within your distance",
+    "rating": "at your minimum rating",
+}
 
 
 @dataclass
 class PlaceFilterResult:
-    """Describe the outcome of applying search filters."""
+    """Describe the outcome of applying the firm needs."""
 
     places: list[dict[str, Any]]
     mode: str
@@ -18,31 +24,20 @@ class PlaceFilterResult:
 
 
 class PlaceFilter:
-    """Apply validated search filters to normalized places."""
+    """Keep the places that can meet the firm needs of a search."""
 
     def apply_with_fallback(
         self,
         places: list[dict[str, Any]],
-        filters: SearchFilters,
+        needs: SearchFilters,
     ) -> PlaceFilterResult:
         """
-        Return exact matches when available.
+        Leave out places that are known to miss a need.
 
-        When filters remove every retrieved place, return the original
-        candidates as clearly identified fallback alternatives instead
-        of presenting the search as completely empty.
+        A place with an unknown detail stays, because it may fit. When
+        no place is known to meet every need, the closest ones are
+        returned with a message about what was missed.
         """
-
-        exact_matches = self.apply(
-            places,
-            filters,
-        )
-
-        if exact_matches:
-            return PlaceFilterResult(
-                places=exact_matches,
-                mode="exact",
-            )
 
         if not places:
             return PlaceFilterResult(
@@ -55,426 +50,55 @@ class PlaceFilter:
                 ),
             )
 
-        if not self._has_active_filters(filters):
-            return PlaceFilterResult(
-                places=[],
-                mode="empty",
-                title="No matching places found",
-                message=(
-                    "Try changing your wording or broadening "
-                    "your search."
-                ),
-            )
+        checks = [check_firm_needs(place, needs) for place in places]
+        possible = [
+            place
+            for place, check in zip(places, checks)
+            if NeedStatus.NOT_MET not in check.values()
+        ]
 
-        title, message = self._build_fallback_message(
-            filters
-        )
-
-        fallback_places = self._select_fallback_places(
-            places,
-            filters,
-        )
+        if any(self._meets_all(check) for check in checks):
+            return PlaceFilterResult(places=possible, mode="exact")
 
         return PlaceFilterResult(
-            places=fallback_places,
+            places=possible or list(places),
             mode="fallback",
-            title=title,
-            message=message,
-        )
-
-    def apply(
-        self,
-        places: list[dict[str, Any]],
-        filters: SearchFilters,
-    ) -> list[dict[str, Any]]:
-        return [
-            place
-            for place in places
-            if self._matches_filters(place, filters)
-        ]
-
-    def _matches_filters(
-        self,
-        place: dict[str, Any],
-        filters: SearchFilters,
-    ) -> bool:
-        return (
-            self._matches_price_levels(
-                place,
-                filters.price_levels,
-            )
-            and self._matches_open_status(
-                place,
-                filters.open_now,
-            )
-            and self._matches_minimum_rating(
-                place,
-                filters.minimum_rating,
-            )
-            and self._matches_maximum_distance(
-                place,
-                filters.max_distance_meters,
-            )
+            title="No place is a full match",
+            message=self._describe_missed_needs(checks),
         )
 
     @staticmethod
-    def _matches_price_levels(
-        place: dict[str, Any],
-        price_levels: tuple[int, ...],
-    ) -> bool:
-        if not price_levels:
-            return True
-
-        price_level = place.get("price_level")
-
-        if (
-            isinstance(price_level, bool)
-            or not isinstance(price_level, int)
-        ):
-            return False
-
-        return price_level in price_levels
-
-    @staticmethod
-    def _matches_open_status(
-        place: dict[str, Any],
-        open_now: bool | None,
-    ) -> bool:
-        if open_now is None:
-            return True
-
-        place_open_now = place.get("open_now")
-
-        if not isinstance(place_open_now, bool):
-            return False
-
-        return place_open_now is open_now
-
-    @staticmethod
-    def _matches_minimum_rating(
-        place: dict[str, Any],
-        minimum_rating: float | None,
-    ) -> bool:
-        if minimum_rating is None:
-            return True
-
-        rating = place.get("rating")
-
-        if isinstance(rating, bool) or not isinstance(
-            rating,
-            (int, float),
-        ):
-            return False
-
-        return float(rating) >= minimum_rating
-
-    @staticmethod
-    def _matches_maximum_distance(
-        place: dict[str, Any],
-        max_distance_meters: int | None,
-    ) -> bool:
-        if max_distance_meters is None:
-            return True
-
-        distance_miles = place.get("distance_miles")
-
-        if isinstance(distance_miles, bool) or not isinstance(
-            distance_miles,
-            (int, float),
-        ):
-            return False
-
-        distance_meters = (
-            float(distance_miles) * METERS_PER_MILE
+    def _meets_all(check: dict[str, NeedStatus]) -> bool:
+        return all(
+            status is NeedStatus.MET for status in check.values()
         )
 
-        return distance_meters <= max_distance_meters
-
     @staticmethod
-    def _has_active_filters(
-        filters: SearchFilters,
-    ) -> bool:
-        return bool(
-            filters.price_levels
-            or filters.open_now is not None
-            or filters.minimum_rating is not None
-            or filters.max_distance_meters is not None
-        )
+    def _describe_missed_needs(
+        checks: list[dict[str, NeedStatus]],
+    ) -> str:
+        sentences = []
 
-    def _select_fallback_places(
-        self,
-        places: list[dict[str, Any]],
-        filters: SearchFilters,
-    ) -> list[dict[str, Any]]:
-        active_filter_count = sum(
-            (
-                bool(filters.price_levels),
-                filters.open_now is not None,
-                filters.minimum_rating is not None,
-                filters.max_distance_meters is not None,
-            )
-        )
+        for need in checks[0]:
+            description = NEED_DESCRIPTIONS[need]
+            statuses = {check[need] for check in checks}
 
-        if active_filter_count > 1:
-            return self._rank_combined_fallbacks(
-                places,
-                filters,
-            )
+            if NeedStatus.MET in statuses:
+                continue
 
-        if filters.price_levels:
-            return self._select_price_fallbacks(
-                places
-            )
-
-        if filters.open_now is not None:
-            return self._select_open_status_fallbacks(
-                places
-            )
-
-        if filters.minimum_rating is not None:
-            return self._rank_rating_fallbacks(
-                places
-            )
-
-        if filters.max_distance_meters is not None:
-            return self._rank_distance_fallbacks(
-                places
-            )
-
-        return list(places)
-
-    @staticmethod
-    def _select_price_fallbacks(
-        places: list[dict[str, Any]],
-    ) -> list[dict[str, Any]]:
-        unknown_price_places = [
-            place
-            for place in places
-            if place.get("price_level") is None
-        ]
-
-        if unknown_price_places:
-            return unknown_price_places
-
-        return list(places)
-
-    @staticmethod
-    def _select_open_status_fallbacks(
-        places: list[dict[str, Any]],
-    ) -> list[dict[str, Any]]:
-        unknown_hours_places = [
-            place
-            for place in places
-            if place.get("open_now") is None
-        ]
-
-        if unknown_hours_places:
-            return unknown_hours_places
-
-        return list(places)
-
-    @staticmethod
-    def _rank_rating_fallbacks(
-        places: list[dict[str, Any]],
-    ) -> list[dict[str, Any]]:
-        return sorted(
-            places,
-            key=lambda place: (
-                isinstance(
-                    place.get("rating"),
-                    (int, float),
+            if NeedStatus.UNKNOWN in statuses:
+                sentences.append(
+                    f"No place is confirmed to be {description}."
                 )
-                and not isinstance(
-                    place.get("rating"),
-                    bool,
-                ),
-                place.get("rating")
-                if isinstance(
-                    place.get("rating"),
-                    (int, float),
-                )
-                and not isinstance(
-                    place.get("rating"),
-                    bool,
-                )
-                else 0,
-                place.get("review_count")
-                if isinstance(
-                    place.get("review_count"),
-                    int,
-                )
-                and not isinstance(
-                    place.get("review_count"),
-                    bool,
-                )
-                else 0,
-            ),
-            reverse=True,
-        )
+            else:
+                sentences.append(f"No place is {description}.")
 
-    @staticmethod
-    def _rank_distance_fallbacks(
-        places: list[dict[str, Any]],
-    ) -> list[dict[str, Any]]:
-        return sorted(
-            places,
-            key=lambda place: (
-                not (
-                    isinstance(
-                        place.get("distance_miles"),
-                        (int, float),
-                    )
-                    and not isinstance(
-                        place.get("distance_miles"),
-                        bool,
-                    )
-                ),
-                (
-                    float(place["distance_miles"])
-                    if isinstance(
-                        place.get("distance_miles"),
-                        (int, float),
-                    )
-                    and not isinstance(
-                        place.get("distance_miles"),
-                        bool,
-                    )
-                    else float("inf")
-                ),
-            ),
-        )
-
-    def _rank_combined_fallbacks(
-        self,
-        places: list[dict[str, Any]],
-        filters: SearchFilters,
-    ) -> list[dict[str, Any]]:
-        return sorted(
-            places,
-            key=lambda place: (
-                -self._count_matching_filters(
-                    place,
-                    filters,
-                ),
-                self._fallback_distance(
-                    place
-                ),
-                str(place.get("name", "")),
-            ),
-        )
-
-    def _count_matching_filters(
-        self,
-        place: dict[str, Any],
-        filters: SearchFilters,
-    ) -> int:
-        matches = 0
-
-        if (
-            filters.price_levels
-            and self._matches_price_levels(
-                place,
-                filters.price_levels,
+        if not sentences:
+            needs = " and ".join(
+                NEED_DESCRIPTIONS[need] for need in checks[0]
             )
-        ):
-            matches += 1
+            sentences.append(f"No place is confirmed to be {needs}.")
 
-        if (
-            filters.open_now is not None
-            and self._matches_open_status(
-                place,
-                filters.open_now,
-            )
-        ):
-            matches += 1
+        sentences.append("Showing the closest matches.")
 
-        if (
-            filters.minimum_rating is not None
-            and self._matches_minimum_rating(
-                place,
-                filters.minimum_rating,
-            )
-        ):
-            matches += 1
-
-        if (
-            filters.max_distance_meters is not None
-            and self._matches_maximum_distance(
-                place,
-                filters.max_distance_meters,
-            )
-        ):
-            matches += 1
-
-        return matches
-
-    @staticmethod
-    def _fallback_distance(
-        place: dict[str, Any],
-    ) -> float:
-        distance = place.get("distance_miles")
-
-        if (
-            isinstance(distance, (int, float))
-            and not isinstance(distance, bool)
-        ):
-            return float(distance)
-
-        return float("inf")
-
-    @staticmethod
-    def _build_fallback_message(
-        filters: SearchFilters,
-    ) -> tuple[str, str]:
-        active_filter_count = sum(
-            (
-                bool(filters.price_levels),
-                filters.open_now is not None,
-                filters.minimum_rating is not None,
-                filters.max_distance_meters is not None,
-            )
-        )
-
-        if active_filter_count > 1:
-            return (
-                "No exact matches for every selected filter",
-                (
-                    "Showing the most relevant nearby alternatives. "
-                    "Some selected details could not be verified."
-                ),
-            )
-
-        if filters.price_levels:
-            return (
-                "Selected pricing could not be verified",
-                (
-                    "Showing relevant alternatives because the "
-                    "retrieved places did not include verified pricing "
-                    "in the selected range."
-                ),
-            )
-
-        if filters.open_now is not None:
-            return (
-                "Matching hours could not be confirmed",
-                (
-                    "Showing relevant alternatives because no place "
-                    "had confirmed hours matching this filter."
-                ),
-            )
-
-        if filters.minimum_rating is not None:
-            return (
-                "No places met the selected rating",
-                (
-                    "Showing the highest-ranked nearby alternatives "
-                    "instead."
-                ),
-            )
-
-        return (
-            "No places were found within that distance",
-            (
-                "Showing the closest relevant alternatives instead."
-            ),
-        )
+        return " ".join(sentences)

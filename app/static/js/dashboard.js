@@ -4171,6 +4171,10 @@ const buildActiveSearchFilters = () => {
 const buildFilterSignature = (filters) =>
   JSON.stringify(filters);
 
+const isKnownNumber = (value) =>
+  typeof value === "number" && Number.isFinite(value);
+
+// Places with an unknown detail stay, as they do on the server.
 const placeMatchesActiveFilters = (place) => {
   if (activeResultFilters.size === 0) {
     return true;
@@ -4193,11 +4197,9 @@ const placeMatchesActiveFilters = (place) => {
   );
 
   if (selectedPriceLevels.size > 0) {
-    const priceLevel = Number(place.price_level);
-
     if (
-      !Number.isFinite(priceLevel) ||
-      !selectedPriceLevels.has(priceLevel)
+      isKnownNumber(place.price_level) &&
+      !selectedPriceLevels.has(place.price_level)
     ) {
       return false;
     }
@@ -4205,28 +4207,24 @@ const placeMatchesActiveFilters = (place) => {
 
   if (
     activeResultFilters.has("open") &&
-    place.open_now !== true
+    place.open_now === false
   ) {
     return false;
   }
 
   if (activeResultFilters.has("rated")) {
-    const rating = Number(place.rating);
-
     if (
-      !Number.isFinite(rating) ||
-      rating < FILTER_SETTINGS.rated.minimumRating
+      isKnownNumber(place.rating) &&
+      place.rating < FILTER_SETTINGS.rated.minimumRating
     ) {
       return false;
     }
   }
 
   if (activeResultFilters.has("nearby")) {
-    const distance = Number(place.distance_miles);
-
     if (
-      !Number.isFinite(distance) ||
-      distance >
+      isKnownNumber(place.distance_miles) &&
+      place.distance_miles >
         FILTER_SETTINGS.nearby.maximumDistanceMiles
     ) {
       return false;

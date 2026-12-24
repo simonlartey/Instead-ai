@@ -7,6 +7,7 @@ from app.models.search_intent import SearchIntent
 from app.providers.assistant.base import AssistantProvider
 from app.providers.places.base import PlacesProvider
 from app.schemas.search import SearchRequest
+from app.schemas.search_intent import apply_filters, firm_needs
 from app.services.conversation_manager import ConversationManager
 from app.services.place_filter import PlaceFilter
 from app.services.place_relevance_ranker import (
@@ -73,7 +74,15 @@ class SearchService:
     def execute(
         self,
         search_request: SearchRequest,
+        intent: SearchIntent | None = None,
     ) -> SearchExecutionResult:
+        """
+        Run a search.
+
+        A follow-up passes the intent it refines, so that the request
+        is not interpreted again.
+        """
+
         latitude = None
         longitude = None
 
@@ -81,7 +90,10 @@ class SearchService:
             latitude = search_request.location.latitude
             longitude = search_request.location.longitude
 
-        intent = self._parse_search_intent(search_request.query)
+        intent = apply_filters(
+            intent or self._parse_search_intent(search_request.query),
+            search_request.filters,
+        )
 
         results = self.places_provider.search(
             query=intent.search_query,
@@ -91,7 +103,7 @@ class SearchService:
 
         filter_result = self.place_filter.apply_with_fallback(
             results,
-            search_request.filters,
+            firm_needs(intent),
         )
 
         filtered_results = filter_result.places

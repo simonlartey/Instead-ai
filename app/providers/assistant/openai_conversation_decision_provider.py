@@ -68,20 +68,27 @@ class OpenAIConversationDecisionProvider(
                 "refine_results, run_new_search, clarify. "
                 "Use answer_existing when the user asks a question "
                 "that can be answered from the existing places. "
-                "Use refine_results when the user adds or changes "
-                "constraints while keeping the same kind of place. "
+                "Use refine_results when the user only changes price, "
+                "opening hours, rating or distance. "
                 "For refine_results, include filter_updates as an "
-                "object containing one or more of: price_levels, "
-                "open_now, minimum_rating, max_distance_meters. "
+                "object containing only what changes: price_levels "
+                "(whole numbers from 1, cheapest, to 4), open_now, "
+                "minimum_rating, max_distance_meters, and remove, a "
+                "list of those names that no longer matter. "
+                "For words such as cheaper or closer, choose a limit "
+                "stricter than in the current intent or, without "
+                "one, than the current places. "
                 "Use run_new_search when the user changes what kind "
-                "of place they want. Include a complete rewritten_query. "
+                "of place they want or adds any other wish. Include a "
+                "complete rewritten_query that keeps the earlier "
+                "needs that still apply. "
                 "Use clarify when the request is too ambiguous to act "
                 "on safely. Include a concise clarification_question. "
                 "Use null for fields that do not apply, including "
                 "filter_updates for actions other than refine_results."
             ),
             input=(
-                "Original search intent:\n"
+                "Current search intent:\n"
                 f"{json.dumps(self._serialize_intent(original_intent))}"
                 "\n\nConversation history:\n"
                 f"{json.dumps(conversation_history, ensure_ascii=False)}"
@@ -153,6 +160,7 @@ class OpenAIConversationDecisionProvider(
             ],
             "max_distance_meters": intent.max_distance_meters,
             "open_now": intent.open_now,
+            "minimum_rating": intent.minimum_rating,
         }
 
     @staticmethod

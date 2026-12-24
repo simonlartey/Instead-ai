@@ -1,4 +1,5 @@
 from collections.abc import Callable
+from dataclasses import replace
 from typing import Any
 
 from app.models.search_intent import SearchIntent
@@ -7,11 +8,11 @@ from app.schemas.search import SearchFilters, SearchValidationError
 
 
 PRICE_LEVELS = {
-    "PRICE_LEVEL_FREE",
-    "PRICE_LEVEL_INEXPENSIVE",
-    "PRICE_LEVEL_MODERATE",
-    "PRICE_LEVEL_EXPENSIVE",
-    "PRICE_LEVEL_VERY_EXPENSIVE",
+    "PRICE_LEVEL_FREE": 1,
+    "PRICE_LEVEL_INEXPENSIVE": 1,
+    "PRICE_LEVEL_MODERATE": 2,
+    "PRICE_LEVEL_EXPENSIVE": 3,
+    "PRICE_LEVEL_VERY_EXPENSIVE": 4,
 }
 MAX_TEXT_LENGTH = 100
 MAX_QUERY_LENGTH = 500
@@ -58,6 +59,48 @@ def build_search_intent(query: str, payload: Any) -> SearchIntent:
         # place should be closed.
         open_now=payload.get("open_now") is True or None,
     )
+
+
+def firm_needs(intent: SearchIntent) -> SearchFilters:
+    """Return the needs that rule places out."""
+
+    return SearchFilters(
+        price_levels=tuple(
+            sorted({PRICE_LEVELS[level] for level in intent.price_levels})
+        ),
+        open_now=intent.open_now,
+        minimum_rating=intent.minimum_rating,
+        max_distance_meters=intent.max_distance_meters,
+    )
+
+
+def apply_filters(
+    intent: SearchIntent,
+    filters: SearchFilters,
+) -> SearchIntent:
+    """Let filters that the user set replace the needs in the request."""
+
+    changes = {}
+
+    if filters.price_levels:
+        changes["price_levels"] = tuple(
+            name
+            for name, level in PRICE_LEVELS.items()
+            if level in filters.price_levels
+            and name != "PRICE_LEVEL_FREE"
+        )
+
+    for name in (
+        "open_now",
+        "minimum_rating",
+        "max_distance_meters",
+    ):
+        value = getattr(filters, name)
+
+        if value is not None:
+            changes[name] = value
+
+    return replace(intent, **changes)
 
 
 def _parse_text(

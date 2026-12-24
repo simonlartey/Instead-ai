@@ -164,6 +164,7 @@ class ConversationManager:
                     session.intent.max_distance_meters
                 ),
                 "open_now": session.intent.open_now,
+                "minimum_rating": session.intent.minimum_rating,
             },
             "conversation_history": [
                 {
