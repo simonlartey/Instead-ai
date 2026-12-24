@@ -15,18 +15,9 @@ from app.catalog.models import (
     OpeningException,
     OpeningInterval,
 )
-from app.demand.choices import TimeWindow
+from app.demand.choices import WINDOW_HOURS, TimeWindow
 from app.demand.models import Community
 from app.extensions import db
-
-
-# As in TIME_WINDOW_LABELS. The last one ends on the next day.
-WINDOW_HOURS = {
-    TimeWindow.MORNING: (time(6), time(12)),
-    TimeWindow.AFTERNOON: (time(12), time(17)),
-    TimeWindow.EVENING: (time(17), time(22)),
-    TimeWindow.LATE_NIGHT: (time(22), time(6)),
-}
 
 # Closing at 10:05 PM is not being open late at night.
 SHORTEST_VISIT = timedelta(hours=1)

@@ -11,7 +11,7 @@ from pathlib import Path
 from random import Random
 from typing import NamedTuple
 
-from simulation.stories import Split
+from simulation.stories import CASES, Split
 
 
 FOLDER = Path(__file__).parent
@@ -121,6 +121,31 @@ def _fill(
         excluded=_list(row["excluded"]),
         group=row["subject"],
     )
+
+
+def list_filled(split: Split) -> list[Phrase]:
+    """Fill each template once, with what its first group wants."""
+
+    words = _words()[split]
+    filled = []
+
+    for number, row in enumerate(_read(f"{split}_templates")):
+        case = next(
+            case for case in CASES if case.subject == row["subject"]
+        )
+        times = words[case.time_window] if case.time_window else [None]
+        filled.append(
+            _fill(
+                row,
+                category=case.category,
+                time_window=case.time_window,
+                time=times[number % len(times)],
+                price=words["price"][number % len(words["price"])],
+                dollars=case.dollars[number % len(case.dollars)],
+            )
+        )
+
+    return filled
 
 
 def list_examples(split: Split) -> list[str]:
