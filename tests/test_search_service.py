@@ -29,6 +29,7 @@ class RecordingPlacesProvider:
         query: str,
         latitude: float | None = None,
         longitude: float | None = None,
+        radius_meters: int | None = None,
     ) -> list[dict]:
         self.received_query = query
         self.received_latitude = latitude
@@ -53,6 +54,7 @@ class StaticPlacesProvider:
         query: str,
         latitude: float | None = None,
         longitude: float | None = None,
+        radius_meters: int | None = None,
     ) -> list[dict]:
         return self.places
 
@@ -253,6 +255,7 @@ def test_search_service_handles_empty_provider_results():
             query: str,
             latitude: float | None = None,
             longitude: float | None = None,
+            radius_meters: int | None = None,
         ) -> list[dict]:
             return []
 
@@ -925,4 +928,17 @@ def test_assistant_failures_are_logged_without_the_search_text(caplog):
     assert provider.received_query == query
     assert "Reading a request failed with ValueError" in caplog.text
     assert "Writing an answer failed with TimeoutError" in caplog.text
+    assert query not in caplog.text
+
+
+def test_a_need_that_the_assistant_left_out_is_logged(caplog):
+    query = "cafe within a mile"
+
+    execution = SearchService(
+        places_provider=RecordingPlacesProvider(),
+        assistant_provider=RecordingAssistantProvider(),
+    ).execute(SearchRequest(query=query))
+
+    assert execution.intent.max_distance_meters == 1609
+    assert "The assistant left out a need" in caplog.text
     assert query not in caplog.text

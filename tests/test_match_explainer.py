@@ -117,7 +117,7 @@ def test_met_needs_come_first():
 
 
 class Places:
-    def search(self, query, latitude=None, longitude=None):
+    def search(self, query, **kwargs):
         return [
             {
                 "id": "a",

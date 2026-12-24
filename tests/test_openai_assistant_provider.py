@@ -80,6 +80,17 @@ def test_parse_search_intent_returns_structured_intent():
     client.responses.create.assert_called_once()
 
 
+def test_parse_search_intent_reads_json_in_a_code_block():
+    provider, _ = build_provider(
+        '```json\n{"search_query": "food", "open_now": true}\n```'
+    )
+
+    intent = provider.parse_search_intent("food open now")
+
+    assert intent.search_query == "food"
+    assert intent.open_now is True
+
+
 def test_parse_search_intent_uses_safe_defaults():
     provider, _ = build_provider("{}")
 

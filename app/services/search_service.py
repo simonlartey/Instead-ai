@@ -15,6 +15,10 @@ from app.services.place_filter import PlaceFilter
 from app.services.place_relevance_ranker import (
     PlaceRelevanceRanker,
 )
+from app.services.request_reader import (
+    add_stated_needs,
+    read_without_assistant,
+)
 
 
 logger = logging.getLogger(__name__)
@@ -109,6 +113,7 @@ class SearchService:
             query=intent.search_query,
             latitude=latitude,
             longitude=longitude,
+            radius_meters=intent.max_distance_meters,
         )
 
         filter_result = self.place_filter.apply_with_fallback(
@@ -161,14 +166,23 @@ class SearchService:
     ) -> SearchIntent:
         if self.assistant_provider is not None:
             try:
-                return self.assistant_provider.parse_search_intent(query)
+                intent = self.assistant_provider.parse_search_intent(
+                    query
+                )
             except Exception as error:
                 self._log_failure("Reading a request", error)
+            else:
+                completed = add_stated_needs(intent)
 
-        return SearchIntent(
-            original_query=query,
-            search_query=query,
-        )
+                if completed != intent:
+                    logger.warning(
+                        "The assistant left out a need that the "
+                        "request states. It was added."
+                    )
+
+                return completed
+
+        return add_stated_needs(read_without_assistant(query))
 
     def _generate_search_response(
         self,

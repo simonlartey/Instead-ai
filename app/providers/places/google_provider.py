@@ -52,6 +52,8 @@ class GooglePlacesProvider(PlacesProvider):
         )
     )
 
+    DEFAULT_RADIUS_METERS = 10000
+
     PRICE_LEVELS = {
         "PRICE_LEVEL_FREE": 1,
         "PRICE_LEVEL_INEXPENSIVE": 1,
@@ -78,6 +80,7 @@ class GooglePlacesProvider(PlacesProvider):
         query: str,
         latitude: float | None = None,
         longitude: float | None = None,
+        radius_meters: int | None = None,
     ) -> list[dict[str, Any]]:
         payload: dict[str, Any] = {
             "textQuery": query,
@@ -91,7 +94,9 @@ class GooglePlacesProvider(PlacesProvider):
                         "latitude": latitude,
                         "longitude": longitude,
                     },
-                    "radius": 10000.0,
+                    "radius": float(
+                        radius_meters or self.DEFAULT_RADIUS_METERS
+                    ),
                 }
             }
 
