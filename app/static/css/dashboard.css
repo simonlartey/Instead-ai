@@ -472,6 +472,18 @@ svg {
   font-weight: 400;
 }
 
+.profile-menu-link {
+  display: block;
+  padding: 8px;
+  color: #e8edeb;
+  font-size: 0.82rem;
+}
+
+.profile-menu-link:hover,
+.composer-disclaimer a {
+  text-decoration: underline;
+}
+
 .profile-menu-signout {
   display: flex;
   width: 100%;

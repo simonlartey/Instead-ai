@@ -249,6 +249,13 @@
               </span>
             </label>
 
+            <a
+              class="profile-menu-link"
+              href="{{ url_for('main.privacy') }}#usage"
+            >
+              How your data is used
+            </a>
+
             <div
               class="profile-menu-divider"
               aria-hidden="true"
@@ -1339,6 +1346,9 @@
 
         <p class="composer-disclaimer">
           Instead can make mistakes. Check important information.
+          We count activity to improve Instead, and save search text only
+          if you <a href="{{ url_for('main.privacy') }}#usage">choose to
+          share it</a>.
         </p>
       </footer>
     </main>
