@@ -129,9 +129,9 @@ const SELECTORS = {
 };
 
 const DEFAULT_LOCATION = Object.freeze({
-  label: "Portland, ME",
-  latitude: 43.6591,
-  longitude: -70.2568,
+  label: "Waterville, ME",
+  latitude: 44.552,
+  longitude: -69.6317,
 });
 
 const LOCATION_STORAGE_KEY =
