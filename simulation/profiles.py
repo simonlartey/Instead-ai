@@ -1,0 +1,31 @@
+"""How large the towns are, and which days they cover.
+
+Times are local and belong to a fixed calendar that ends on a Sunday.
+"""
+
+from dataclasses import dataclass
+from datetime import date
+
+
+# Raise this when the same seed would give something else.
+VERSION = 1
+
+LAST_DAY = date(2027, 2, 28)
+
+MINIMUM_GROUP = 5
+
+
+@dataclass(frozen=True)
+class Profile:
+    events: int
+    weeks: int
+    # Shops of the same kind for each one in a story.
+    copies: int
+
+
+PROFILES = {
+    # Quick enough for every test run.
+    "tiny": Profile(380, 3, 1),
+    "demo": Profile(12_000, 12, 4),
+    "bench": Profile(100_000, 12, 10),
+}

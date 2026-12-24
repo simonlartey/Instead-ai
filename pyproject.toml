@@ -48,7 +48,7 @@ extend-immutable-calls = [
 python_version = "3.11"
 # The newer packages. Not checked yet: the rest of app/, config.py,
 # infra/ and the tests.
-files = ["app/demand", "app/catalog", "evaluation"]
+files = ["app/demand", "app/catalog", "evaluation", "simulation"]
 explicit_package_bases = true
 # Do not report errors in older code that these files import.
 follow_imports = "silent"
