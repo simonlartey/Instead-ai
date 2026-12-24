@@ -53,6 +53,8 @@ An offer fits if everything about it is known and right: the category, the price
 - **Gap:** none fits, and that is known.
 - **Unknown:** none fits for sure, and something is missing or old. An empty catalog is also unknown.
 
+A test loads the towns and checks each answer against the catalog with this rule.
+
 **Importance** is the number of different people in the last three weeks, times the part of the need that is not covered.
 
 ## The answers stay apart
@@ -73,4 +75,17 @@ There are 157 hand-written sentences and 71 templates. Two sentences are compare
 
 A test fails at 0.45. `python -m simulation similar` shows more. This compares letters and not meaning, and each split has sentences about every category.
 
-The database has a table for them, `need_phrases`. It refuses a sentence for a real area, and deletes each one together with its event, so within 30 days. The event contract and Redis have no place for text.
+## In a database
+
+```bash
+python -m simulation load simulation-data/demo-1
+python -m simulation remove
+```
+
+- `load` works only with `APP_ENV` set to `development`, `test` or `demo`. It moves the calendar by whole weeks, so that a Saturday stays a Saturday. The last day is the most recent Sunday before today.
+- Events of the last three weeks go into the same tables as real ones and wait in the outbox. The relay and the worker count them. Older days are loaded as finished totals, because real events of that age would be deleted.
+- Late and repeated events are sorted out while loading, as the database would do. The relay then sends each event that is left.
+- Sentences are in `need_phrases`. The database refuses one for a real area, and deletes it together with its event, so within 30 days. The event contract and Redis have no place for text.
+- The person codes start with `invented-`, so `remove` finds all of them. It deletes both towns, and also requests that demo people made there by hand.
+
+`demo` puts about 3,750 events and 450 finished totals into the database. The relay and the worker counted them in one to two minutes on a 2017 laptop, and every total matched a direct count.

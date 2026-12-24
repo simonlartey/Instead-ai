@@ -838,9 +838,15 @@ python -m flask --app run.py catalog check
 
 ```bash
 python -m simulation make --profile demo
+python -m simulation load simulation-data/demo-1
+python -m simulation remove
 ```
 
-It only writes files, into `simulation-data/`. The profiles are `tiny` (456 events), `demo` (13,000) and `bench` (104,049), and `--seed` gives another town.
+- `make` only writes files. The profiles are `tiny` (456 events), `demo` (13,000) and `bench` (104,049), and `--seed` gives another town.
+- `load` adds the towns to a development, test or demo database, never to a real area. Repeating it changes nothing.
+- `remove` deletes both towns and everything in them, and nothing else. Do this before you load another profile.
+
+Nothing is loaded by itself.
 
 ### Usage counts
 
