@@ -1,7 +1,7 @@
-from flask import Blueprint, current_app, jsonify, request
+from flask import Blueprint, current_app, g, jsonify, request
 
 from app.authentication import api_login_required
-from app.extensions import limiter
+from app.extensions import db, limiter
 from app.models.usage import UsageAction
 from app.services.usage_service import PLACE_ACTIONS
 
@@ -57,3 +57,19 @@ def record_place_action():
     )
 
     return "", 204
+
+
+@usage_api_bp.put("/usage/search-text-sharing")
+@api_login_required
+def update_search_text_sharing():
+    """Turn saving of the user's future search text on or off."""
+
+    enabled = _json_object().get("enabled")
+
+    if not isinstance(enabled, bool):
+        return _invalid("Enabled must be true or false.")
+
+    g.current_user.shares_search_text = enabled
+    db.session.commit()
+
+    return jsonify({"enabled": enabled}), 200

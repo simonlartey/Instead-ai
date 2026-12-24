@@ -531,6 +531,40 @@ const initializeUsageCounts = () => {
   });
 };
 
+const initializeSearchTextSharing = () => {
+  const toggle = document.querySelector(
+    "[data-search-text-sharing]"
+  );
+
+  toggle?.addEventListener("change", async () => {
+    const enabled = toggle.checked;
+
+    toggle.disabled = true;
+
+    try {
+      const response = await fetch(
+        "/api/v1/usage/search-text-sharing",
+        {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ enabled }),
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error("The setting was not saved.");
+      }
+    } catch (error) {
+      console.warn(error);
+      toggle.checked = !enabled;
+    } finally {
+      toggle.disabled = false;
+    }
+  });
+};
+
 const initializeSavedPlaces = () => {
   document.addEventListener("click", (event) => {
     const button = event.target.closest(
@@ -6424,6 +6458,7 @@ const initializeDashboard = () => {
   initializeRecommendationCards();
   initializeSavedPlaces();
   initializeUsageCounts();
+  initializeSearchTextSharing();
   initializeDashboardNavigation();
   initializeDiscoveryHub();
   initializeStudentDeals();

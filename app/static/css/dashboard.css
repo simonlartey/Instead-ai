@@ -448,6 +448,30 @@ svg {
   background: var(--dashboard-border);
 }
 
+.profile-menu-sharing {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px;
+  color: #e8edeb;
+  font-size: 0.82rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.profile-menu-sharing input {
+  margin-top: 3px;
+  accent-color: var(--dashboard-accent);
+}
+
+.profile-menu-sharing small {
+  display: block;
+  margin-top: 2px;
+  color: var(--dashboard-muted);
+  font-size: 0.74rem;
+  font-weight: 400;
+}
+
 .profile-menu-signout {
   display: flex;
   width: 100%;

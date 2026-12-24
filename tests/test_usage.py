@@ -27,6 +27,13 @@ def daily_counts(app):
         }
 
 
+def set_sharing(client, enabled):
+    return client.put(
+        "/api/v1/usage/search-text-sharing",
+        json={"enabled": enabled},
+    )
+
+
 def test_search_is_counted_without_saving_text(
     app,
     signed_in_client,
@@ -38,6 +45,45 @@ def test_search_is_counted_without_saving_text(
 
     with app.app_context():
         assert db.session.scalars(db.select(SearchSample)).all() == []
+
+
+def test_shared_text_has_no_link_to_the_account(
+    app,
+    signed_in_client,
+):
+    assert set_sharing(signed_in_client, True).status_code == 200
+
+    search = signed_in_client.post("/api/v1/search", json=SEARCH)
+    signed_in_client.post(
+        f"/api/v1/search/{search.get_json()['search_id']}/continue",
+        json={"message": "Which is closest?"},
+    )
+    set_sharing(signed_in_client, False)
+    signed_in_client.post(
+        "/api/v1/search",
+        json={"query": "Not shared"},
+    )
+
+    with app.app_context():
+        samples = db.session.scalars(db.select(SearchSample)).all()
+
+        assert {sample.text for sample in samples} == {
+            "Quiet cafe near campus",
+            "Which is closest?",
+        }
+        assert {column.name for column in SearchSample.__table__.c} == {
+            "id",
+            "week",
+            "text",
+            "is_follow_up",
+        }
+        assert all(sample.week.weekday() == 0 for sample in samples)
+
+
+def test_sharing_rejects_values_that_are_not_boolean(
+    signed_in_client,
+):
+    assert set_sharing(signed_in_client, "yes").status_code == 400
 
 
 def test_contact_details_are_removed_from_shared_text():

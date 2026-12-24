@@ -234,6 +234,26 @@
               aria-hidden="true"
             ></div>
 
+            <label class="profile-menu-sharing">
+              <input
+                type="checkbox"
+                data-search-text-sharing
+                {% if current_user.shares_search_text %}checked{% endif %}
+              />
+              <span>
+                Share my search text
+                <small>
+                  Helps improve results. Kept for up to 30 days and not
+                  linked to your account.
+                </small>
+              </span>
+            </label>
+
+            <div
+              class="profile-menu-divider"
+              aria-hidden="true"
+            ></div>
+
             <form
               action="{{ url_for('auth.logout') }}"
               method="post"
