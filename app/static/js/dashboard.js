@@ -5052,9 +5052,71 @@ const renderPlaceTips = () => {
       ...tips.map((tip) => {
         const item = document.createElement("li");
         item.textContent = tip.text;
+
+        if ("canRemoveTips" in section.dataset) {
+          item.append(createTipRemoveButton(tip));
+        }
+
         return item;
       })
     );
+};
+
+const createTipRemoveButton = (tip) => {
+  const button = document.createElement("button");
+
+  button.type = "button";
+  button.className = "place-tip-remove";
+  button.textContent = "Remove";
+  button.setAttribute("aria-label", `Remove tip: ${tip.text}`);
+  button.addEventListener("click", () => {
+    void removeApprovedTip(tip, button);
+  });
+
+  return button;
+};
+
+const removeApprovedTip = async (tip, button) => {
+  if (
+    !window.confirm(
+      "Remove this tip? Students will no longer see it, " +
+      "and it cannot be put back here."
+    )
+  ) {
+    return;
+  }
+
+  const status = document.querySelector(
+    "[data-tip-removal-status]"
+  );
+  let message = "The tip was removed.";
+
+  button.disabled = true;
+
+  try {
+    const response = await fetch(
+      `/api/v1/admin/tips/${tip.id}/remove`,
+      { method: "POST" }
+    );
+
+    if (!response.ok) {
+      throw new Error("The tip was not removed.");
+    }
+
+    Object.keys(placeTips).forEach((placeId) => {
+      placeTips[placeId] = placeTips[placeId].filter(
+        (other) => other.id !== tip.id
+      );
+    });
+    renderTipCounts();
+    renderPlaceTips();
+  } catch (error) {
+    console.warn(error);
+    message = "The tip could not be removed. Please try again.";
+    button.disabled = false;
+  }
+
+  status.textContent = message;
 };
 
 const showPlaceTips = (placeId) => {
@@ -5068,6 +5130,14 @@ const showPlaceTips = (placeId) => {
   if (section.dataset.tipsPlaceId !== (placeId || "")) {
     section.dataset.tipsPlaceId = placeId || "";
     resetPlaceTipForm();
+
+    const status = section.querySelector(
+      "[data-tip-removal-status]"
+    );
+
+    if (status) {
+      status.textContent = "";
+    }
   }
 
   section.hidden = !placeId;

@@ -172,3 +172,13 @@ def test_dashboard_shows_the_tip_review_only_to_admins(
     sign_in(client, add_user(app, ADMIN_EMAIL))
 
     assert "data-tip-review-list" in client.get("/dashboard").text
+
+
+def test_only_admins_can_remove_tips_on_the_dashboard(
+    admin_client,
+    signed_in_client,
+):
+    marker = "data-can-remove-tips"
+
+    assert marker in admin_client.get("/dashboard").text
+    assert marker not in signed_in_client.get("/dashboard").text
