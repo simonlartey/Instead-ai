@@ -1525,6 +1525,39 @@ const normalizePlaceForDashboard = (place, index) => ({
     : [],
 });
 
+const REASON_ICONS = {
+  met: { name: "check", label: "" },
+  not_met: { name: "x", label: "Does not match: " },
+  unknown: { name: "circle-help", label: "" },
+};
+
+const createReasonItem = (reason) => {
+  const { status, text } =
+    typeof reason === "string"
+      ? { status: "met", text: reason }
+      : reason;
+  const { name, label } =
+    REASON_ICONS[status] || REASON_ICONS.unknown;
+  const listItem = document.createElement("li");
+  const icon = document.createElement("span");
+
+  icon.setAttribute("aria-hidden", "true");
+  icon.setAttribute("data-lucide", name);
+  listItem.dataset.status = status;
+
+  if (label) {
+    const hiddenLabel = document.createElement("span");
+    hiddenLabel.className = "sr-only";
+    hiddenLabel.textContent = label;
+    listItem.append(hiddenLabel);
+  }
+
+  listItem.prepend(icon);
+  listItem.append(document.createTextNode(text));
+
+  return listItem;
+};
+
 const updateCurrentPlaces = (places) => {
   const normalizedPlaces = places.map(
     normalizePlaceForDashboard
@@ -4255,6 +4288,10 @@ const buildActiveSearchFilters = () => {
 const buildFilterSignature = (filters) =>
   JSON.stringify(filters);
 
+const isKnownNumber = (value) =>
+  typeof value === "number" && Number.isFinite(value);
+
+// Places with an unknown detail stay, as they do on the server.
 const placeMatchesActiveFilters = (place) => {
   if (activeResultFilters.size === 0) {
     return true;
@@ -4277,11 +4314,9 @@ const placeMatchesActiveFilters = (place) => {
   );
 
   if (selectedPriceLevels.size > 0) {
-    const priceLevel = Number(place.price_level);
-
     if (
-      !Number.isFinite(priceLevel) ||
-      !selectedPriceLevels.has(priceLevel)
+      isKnownNumber(place.price_level) &&
+      !selectedPriceLevels.has(place.price_level)
     ) {
       return false;
     }
@@ -4289,28 +4324,24 @@ const placeMatchesActiveFilters = (place) => {
 
   if (
     activeResultFilters.has("open") &&
-    place.open_now !== true
+    place.open_now === false
   ) {
     return false;
   }
 
   if (activeResultFilters.has("rated")) {
-    const rating = Number(place.rating);
-
     if (
-      !Number.isFinite(rating) ||
-      rating < FILTER_SETTINGS.rated.minimumRating
+      isKnownNumber(place.rating) &&
+      place.rating < FILTER_SETTINGS.rated.minimumRating
     ) {
       return false;
     }
   }
 
   if (activeResultFilters.has("nearby")) {
-    const distance = Number(place.distance_miles);
-
     if (
-      !Number.isFinite(distance) ||
-      distance >
+      isKnownNumber(place.distance_miles) &&
+      place.distance_miles >
         FILTER_SETTINGS.nearby.maximumDistanceMiles
     ) {
       return false;
@@ -5272,18 +5303,7 @@ const updatePlaceDetails = (placeId) => {
   const reasons = document.querySelector("[data-place-reasons]");
 
   reasons.replaceChildren(
-    ...(place.reasons || []).map((reason) => {
-      const listItem = document.createElement("li");
-      const icon = document.createElement("span");
-      const text = document.createTextNode(reason);
-
-      icon.setAttribute("aria-hidden", "true");
-      icon.setAttribute("data-lucide", "check");
-
-      listItem.append(icon, text);
-
-      return listItem;
-    })
+    ...(place.reasons || []).map(createReasonItem)
   );
 
   showPlaceTips(place.id);

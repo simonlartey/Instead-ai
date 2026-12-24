@@ -165,6 +165,7 @@ def test_generate_search_response_uses_compact_grounded_places():
     instructions = call["instructions"]
 
     assert call["model"] == "test-model"
+    assert call["store"] is False
     assert "campus-cafe" in assistant_input
     assert "Campus Cafe" in assistant_input
     assert '"rating": 4.7' in assistant_input
@@ -337,3 +338,17 @@ def test_provider_limits_openai_wait_and_retries():
 
     assert provider.client.timeout == 20.0
     assert provider.client.max_retries == 1
+
+
+def test_openai_is_asked_not_to_store_responses():
+    provider, client = build_provider('{"search_query": "cafe"}')
+    places = [{"name": "Campus Cafe"}]
+
+    provider.parse_search_intent("cafe")
+    provider.generate_search_response("cafe", places)
+    provider.continue_conversation([], "Which one?", places)
+
+    calls = client.responses.create.call_args_list
+
+    assert len(calls) == 3
+    assert all(call.kwargs["store"] is False for call in calls)

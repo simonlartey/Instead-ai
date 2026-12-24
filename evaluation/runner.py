@@ -8,6 +8,7 @@ from app.models.search_intent import SearchIntent
 from app.providers.assistant.base import AssistantProvider
 from app.providers.places.google_provider import GooglePlacesProvider
 from app.schemas.search import SearchLocation, SearchRequest
+from app.schemas.search_intent import build_search_intent
 from app.services.search_service import SearchService
 from evaluation.metrics import firm_needs_met, ndcg_at_k
 from evaluation.needs import meets
@@ -116,13 +117,9 @@ class PreparedAssistant(AssistantProvider):
     """Return the intent written in the test set, without any AI."""
 
     def __init__(self, question: Question) -> None:
-        intent = {
-            key: tuple(value) if isinstance(value, list) else value
-            for key, value in question.intent.items()
-        }
-        self.intent = SearchIntent(
-            original_query=question.text,
-            **intent,
+        self.intent = build_search_intent(
+            question.text,
+            question.intent,
         )
 
     def parse_search_intent(self, query: str) -> SearchIntent:

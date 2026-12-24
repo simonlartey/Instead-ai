@@ -159,10 +159,12 @@ class ConversationManager:
                 "cuisine": session.intent.cuisine,
                 "price_levels": session.intent.price_levels,
                 "preferences": session.intent.preferences,
+                "soft_needs": session.intent.soft_needs,
                 "max_distance_meters": (
                     session.intent.max_distance_meters
                 ),
                 "open_now": session.intent.open_now,
+                "minimum_rating": session.intent.minimum_rating,
             },
             "conversation_history": [
                 {

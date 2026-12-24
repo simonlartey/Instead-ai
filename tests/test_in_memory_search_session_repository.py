@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from app.models.search_intent import SearchIntent
 from app.models.search_session import SearchSession
 from app.repositories.in_memory_search_session import (
@@ -63,3 +65,44 @@ def test_repository_instances_do_not_share_sessions():
 
     assert first_repository.get(session.session_id) is session
     assert second_repository.get(session.session_id) is None
+
+
+class Clock:
+    def __init__(self) -> None:
+        self.seconds = 0
+
+    def __call__(self) -> float:
+        return self.seconds
+
+
+def test_repository_removes_idle_sessions():
+    clock = Clock()
+    repository = InMemorySearchSessionRepository(
+        max_idle_time=timedelta(seconds=60),
+        clock=clock,
+    )
+    idle, used = create_session(), create_session()
+    repository.save(idle)
+    repository.save(used)
+
+    clock.seconds = 59
+    assert repository.get(used.session_id) is used
+
+    clock.seconds = 60
+    assert repository.get(used.session_id) is used
+    assert repository.get(idle.session_id) is None
+
+
+def test_saving_a_session_removes_other_idle_sessions():
+    clock = Clock()
+    repository = InMemorySearchSessionRepository(
+        max_idle_time=timedelta(seconds=60),
+        clock=clock,
+    )
+    repository.save(create_session())
+
+    clock.seconds = 60
+    newest = create_session()
+    repository.save(newest)
+
+    assert list(repository._sessions) == [newest.session_id]

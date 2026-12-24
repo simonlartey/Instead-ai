@@ -315,7 +315,10 @@ def continue_search(session_id: str):
 
         try:
             execution = search_service.execute(
-                search_request
+                search_request,
+                intent=decision.filter_updates.apply_to_intent(
+                    session.intent
+                ),
             )
         except PlacesProviderError:
             current_app.logger.exception(

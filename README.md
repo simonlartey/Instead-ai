@@ -89,7 +89,15 @@ The dashboard supports multi-select filters and synchronizes visible filter stat
 
 ### Result ranking and fallback handling
 
-Retrieved candidates pass through validation, filtering, fallback selection, and relevance ranking. When no candidate satisfies every active constraint, the API can return clearly labeled fallback alternatives rather than presenting them as exact matches.
+A request is read as a set of needs, and each place is checked against them:
+
+- **Firm needs** are price, distance, minimum rating and open now. Price, distance and open now are read from the request. All four can be set with the dashboard filters or a follow-up, and a filter wins over the request. Places known to miss one are left out.
+- **Soft needs** come from a fixed list, such as `quiet`, `outlets`, `vegan` and `late_night` (`app/models/soft_needs.py`). They never rule a place out.
+- Each need is **met**, **not met** or **unknown**. An unknown detail never counts as met, and does not rule a place out.
+
+Places are ranked by the firm needs they meet and by being the right kind of place, then by matching words and soft needs, distance, and a rating that takes the number of reviews into account. Closed places come last when the user wants to go now. When no place meets every firm need, the closest ones are returned with a message that says what was missed.
+
+Each result explains how it compares with every need, including the ones that are not confirmed. These reasons are built from the place's details, not written by AI. Google's place details do not cover needs such as quiet or outlets, so these are shown as not confirmed. Student tips are not used in ranking.
 
 ### Search-session continuity
 
@@ -103,6 +111,8 @@ An active search session stores:
 - ranked results;
 - conversation history;
 - session identifier and creation time.
+
+Sessions are kept in memory. Those unused for two hours are removed the next time a session is saved or opened.
 
 This enables multi-step conversations without forcing the user to restart the search.
 
@@ -564,6 +574,7 @@ Ten questions are held out. Use `--held-out` only to confirm a finished change, 
 Limits:
 
 - The AI step is not run. Each question includes the structured request that the AI would ideally return, so mistakes in that step are not measured.
+- The town has no opening times as text, so "late night" is never confirmed in the scores.
 - Google is not called. Every question ranks the whole town, while Google would return at most 10 places that already fit the request. Scores are for comparing versions of the ranking, not for describing live results.
 
 The test suite covers application setup, authentication, OAuth, providers, schemas, filtering, ranking, search sessions, conversational actions, student deals, moderation, error handling, and multi-step integration flows.

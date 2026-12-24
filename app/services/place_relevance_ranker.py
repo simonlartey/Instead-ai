@@ -1,9 +1,38 @@
 import re
 from collections.abc import Iterable
 
+from app.models.search_intent import SearchIntent
+from app.models.soft_needs import SOFT_NEEDS
+from app.schemas.search import SearchFilters
+from app.schemas.search_intent import firm_needs
+from app.services.need_checker import (
+    NeedStatus,
+    check_firm_needs,
+    check_soft_needs,
+)
+
+
+NEED_POINTS = {
+    NeedStatus.MET: 1,
+    NeedStatus.UNKNOWN: 0,
+    NeedStatus.NOT_MET: -1,
+}
+# As much as one matching word in a place's main type.
+SOFT_NEED_WEIGHT = 6
+
+# A place with few reviews is treated as if it also had this many
+# average ones, so that one perfect review does not win.
+AVERAGE_RATING = 4.0
+AVERAGE_REVIEWS = 20
+
 
 class PlaceRelevanceRanker:
-    """Rank places by how closely their metadata matches a search query."""
+    """
+    Rank places by the needs they meet, then by how well they match.
+
+    The order is: closed places last when the user wants to go now,
+    firm needs met, matching words and soft needs, distance, rating.
+    """
 
     GENERIC_QUERY_TERMS = {
         "a",
@@ -60,6 +89,10 @@ class PlaceRelevanceRanker:
         {
             "peaceful",
             "quiet",
+        },
+        {
+            "coworking",
+            "library",
             "study",
             "workspace",
         },
@@ -70,11 +103,34 @@ class PlaceRelevanceRanker:
         },
     )
 
+    # Words that say little about what kind of place it is.
+    GENERIC_KIND_TERMS = {
+        "establishment",
+        "food",
+        "interest",
+        "point",
+        "service",
+        "shop",
+        "space",
+        "spot",
+        "store",
+        "venue",
+    }
+
+    # A name such as "Quiet Corner" does not show that it is quiet.
+    CLAIM_TERMS = {
+        word
+        for need, phrases in SOFT_NEEDS.items()
+        for phrase in (need, *phrases)
+        for word in re.findall(r"[a-z]+", phrase)
+    }
+
     def rank(
         self,
         query: str,
         places: Iterable[dict],
         original_query: str | None = None,
+        intent: SearchIntent | None = None,
     ) -> list[dict]:
         """Return places ordered from most to least relevant."""
 
@@ -83,15 +139,59 @@ class PlaceRelevanceRanker:
         prioritize_proximity = self._prioritizes_proximity(
             proximity_query
         )
+        intent = intent or SearchIntent(
+            original_query=proximity_query,
+            search_query=query,
+        )
+        needs = firm_needs(intent)
 
         return sorted(
             places,
-            key=lambda place: self._sort_key(
-                place,
-                query_terms,
-                prioritize_proximity,
+            key=lambda place: (
+                self._is_closed(place, needs),
+                -self._need_points(place, intent, needs),
+                *self._sort_key(
+                    place,
+                    query_terms,
+                    prioritize_proximity,
+                    intent.soft_needs,
+                ),
             ),
         )
+
+    @staticmethod
+    def _is_closed(place: dict, needs: SearchFilters) -> bool:
+        return (
+            needs.open_now is True and place.get("open_now") is False
+        )
+
+    def _need_points(
+        self,
+        place: dict,
+        intent: SearchIntent,
+        needs: SearchFilters,
+    ) -> int:
+        """Count firm needs, including the kind of place asked for."""
+
+        checks = check_firm_needs(place, needs)
+
+        return (
+            sum(NEED_POINTS[status] for status in checks.values())
+            + self._is_kind(place, intent.category)
+            + self._is_kind(place, intent.cuisine)
+        )
+
+    def _is_kind(self, place: dict, kind: str | None) -> bool:
+        place_terms = (
+            self._tokenize(place.get("primary_type"))
+            | self._tokenize(place.get("category"))
+            | self._tokenize_many(place.get("types"))
+        ) - self.GENERIC_KIND_TERMS
+        kind_terms = self._expand(
+            self._tokenize(kind) - self.GENERIC_KIND_TERMS
+        )
+
+        return bool(place_terms & kind_terms)
 
     def score(
         self,
@@ -102,43 +202,28 @@ class PlaceRelevanceRanker:
 
         query_terms = self._query_terms(query)
 
-        if not query_terms:
-            return 0
-
-        name_terms = self._tokenize(place.get("name"))
-        category_terms = self._tokenize(
-            place.get("category")
-        )
-        primary_type_terms = self._tokenize(
-            place.get("primary_type")
-        )
-        type_terms = self._tokenize_many(
-            place.get("types")
-        )
-
-        score = 0
-        score += 6 * len(query_terms & primary_type_terms)
-        score += 5 * len(query_terms & category_terms)
-        score += 4 * len(query_terms & type_terms)
-        score += 2 * len(query_terms & name_terms)
-
-        return score
+        return self._score_terms(query_terms, place)
 
     def _sort_key(
         self,
         place: dict,
         query_terms: set[str],
         prioritize_proximity: bool,
+        soft_needs: tuple[str, ...],
     ) -> tuple:
         relevance_score = self._score_terms(
             query_terms,
             place,
-        )
-        rating = self._number_or_zero(
-            place.get("rating")
+        ) + SOFT_NEED_WEIGHT * sum(
+            NEED_POINTS[status]
+            for status in check_soft_needs(place, soft_needs).values()
         )
         review_count = self._number_or_zero(
             place.get("review_count")
+        )
+        rating = self._weigh_rating(
+            self._number_or_zero(place.get("rating")),
+            review_count,
         )
         distance = self._distance_or_infinity(
             place.get("distance_miles")
@@ -166,6 +251,15 @@ class PlaceRelevanceRanker:
             distance,
             str(place.get("name", "")).lower(),
         )
+
+    @staticmethod
+    def _weigh_rating(rating: float, review_count: float) -> float:
+        if not rating:
+            return 0.0
+
+        return (
+            rating * review_count + AVERAGE_RATING * AVERAGE_REVIEWS
+        ) / (review_count + AVERAGE_REVIEWS)
 
     @classmethod
     def _distance_tier(
@@ -216,7 +310,9 @@ class PlaceRelevanceRanker:
         if not query_terms:
             return 0
 
-        name_terms = self._tokenize(place.get("name"))
+        name_terms = (
+            self._tokenize(place.get("name")) - self.CLAIM_TERMS
+        )
         category_terms = self._tokenize(
             place.get("category")
         )
@@ -246,7 +342,9 @@ class PlaceRelevanceRanker:
         return terms
 
     def _query_terms(self, query: object) -> set[str]:
-        terms = self._tokenize(query)
+        return self._expand(self._tokenize(query))
+
+    def _expand(self, terms: set[str]) -> set[str]:
         expanded_terms = set(terms)
 
         for synonym_group in self.QUERY_SYNONYM_GROUPS:

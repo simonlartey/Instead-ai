@@ -2499,6 +2499,11 @@ svg {
   color: var(--dashboard-accent);
 }
 
+.place-match-reasons [data-status="not_met"] svg,
+.place-match-reasons [data-status="unknown"] svg {
+  color: #8b9893;
+}
+
 .place-tips,
 .place-deals {
   margin-top: 25px;

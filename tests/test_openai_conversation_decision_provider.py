@@ -125,6 +125,7 @@ def test_provider_returns_answer_existing_decision():
     call = client.responses.create.call_args.kwargs
 
     assert call["model"] == "test-model"
+    assert call["store"] is False
     assert "Which one is closest?" in call["input"]
     assert "Campus Cafe" in call["input"]
     assert "555-0100" not in call["input"]

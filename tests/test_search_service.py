@@ -8,6 +8,14 @@ from app.services.place_filter import PlaceFilterResult
 from app.services.search_service import SearchService
 
 
+def with_unconfirmed(places, need):
+    """Add the reason that a search gives for an unknown detail."""
+
+    reason = {"status": "unknown", "text": f"{need}: not confirmed"}
+
+    return [{**place, "match_reasons": [reason]} for place in places]
+
+
 class RecordingPlacesProvider:
     """Test provider that records the arguments it receives."""
 
@@ -164,12 +172,10 @@ def test_execute_returns_pipeline_result_without_session():
             "name": "Test Place",
         }
     ]
-    assert result.ranked_places == [
-        {
-            "id": "test-place",
-            "name": "Test Place",
-        }
-    ]
+    assert result.ranked_places == with_unconfirmed(
+        result.places,
+        "Opening hours",
+    )
     assert result.assistant_response == (
         "Campus Cafe is the strongest match."
     )
@@ -334,6 +340,7 @@ def test_search_service_passes_original_query_to_ranker():
             query,
             places,
             original_query=None,
+            intent=None,
         ):
             self.arguments = {
                 "query": query,
@@ -632,6 +639,7 @@ def test_search_service_ranks_filtered_results():
             query,
             places,
             original_query=None,
+            intent=None,
         ):
             self.received_places = places
             return list(places)
@@ -676,7 +684,10 @@ def test_search_service_ranks_filtered_results():
     )
 
     assert ranker.received_places == filtered_results
-    assert response["results"] == filtered_results
+    assert response["results"] == with_unconfirmed(
+        filtered_results,
+        "Opening hours",
+    )
     assert response["result_count"] == 1
 
 
@@ -720,7 +731,10 @@ def test_search_service_generates_response_from_filtered_results():
         )
     )
 
-    assert assistant_provider.response_places == filtered_results
+    assert assistant_provider.response_places == with_unconfirmed(
+        filtered_results,
+        "Rating",
+    )
 
 
 def test_search_service_stores_filtered_places_in_session():
@@ -768,7 +782,7 @@ def test_search_service_stores_filtered_places_in_session():
     )
     assert conversation_manager.arguments[
         "ranked_places"
-    ] == filtered_results
+    ] == with_unconfirmed(filtered_results, "Opening hours")
 
 
 def test_search_service_returns_fallback_results_when_no_exact_match():
@@ -805,7 +819,10 @@ def test_search_service_returns_fallback_results_when_no_exact_match():
     )
 
     assert response["result_count"] == 1
-    assert response["results"] == provider_results
+    assert response["results"] == with_unconfirmed(
+        provider_results,
+        "Opening hours",
+    )
 
     assert response["filter_status"] == {
         "mode": "fallback",
