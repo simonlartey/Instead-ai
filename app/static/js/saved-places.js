@@ -352,8 +352,11 @@ const createSavedPlaceCard = (entry) => {
 const getSavedPlaceCard = (entry) => {
   const { placeId, place } = entry;
   const card = savedCards.get(placeId);
+  // A place that could not be loaded may turn up in a later search.
+  const isOutdated =
+    place && !card?.querySelector(".saved-card-facts");
 
-  if (!card) {
+  if (!card || isOutdated) {
     savedCards.set(placeId, createSavedPlaceCard(entry));
   } else if (place) {
     // The distance changes with the chosen location.
