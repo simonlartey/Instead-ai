@@ -68,16 +68,8 @@ const SELECTORS = {
     "[data-discovery-location]",
   discoveryMoodGrid:
     "[data-discovery-mood-grid]",
-  discoveryCollections:
-    "[data-discovery-collections]",
   discoveryQuery:
     "[data-discovery-query]",
-  discoveryStatus:
-    "[data-discovery-status]",
-  discoveryStatusTitle:
-    "[data-discovery-status-title]",
-  discoveryStatusMessage:
-    "[data-discovery-status-message]",
   studentDealsView:
     '[data-dashboard-view="deals"]',
   studentDealsGrid:
@@ -667,9 +659,8 @@ let lastAppliedFilterSignature = "";
 const activeResultFilters = new Set();
 
 let activeDashboardView = "explore";
-let discoveryCacheKey = null;
-let discoverySections = [];
-let discoveryRequestId = 0;
+let discoveryObserver = null;
+let discoveryLocationId = 0;
 let latestSearchRequestId = 0;
 let activeSearchSessionId = null;
 let dashboardMap = null;
@@ -738,15 +729,7 @@ const setSelectedLocation = ({
   updateLocationLabels();
   updateDiscoveryLocation();
 
-  discoveryCacheKey = null;
-  discoverySections = [];
-  discoveryRequestId += 1;
-
-  if (activeDashboardView === "categories") {
-    void renderDiscoveryHub({
-      force: true,
-    });
-  }
+  resetDiscoveryCollections();
 
   if (dashboardMap) {
     dashboardMap.setCenter({
@@ -2115,53 +2098,6 @@ const createDiscoveryTile = (place) => {
   return button;
 };
 
-const createDiscoveryCollection = (
-  collection
-) => {
-  const section = document.createElement("section");
-
-  section.className = "discovery-collection";
-  section.setAttribute(
-    "aria-labelledby",
-    `discovery-${collection.id}-title`
-  );
-
-  const heading = document.createElement("header");
-  heading.className = "discovery-section-heading";
-
-  const headingCopy = document.createElement("div");
-
-  const title = document.createElement("h2");
-  title.id = `discovery-${collection.id}-title`;
-  title.textContent = collection.title;
-
-  const description = document.createElement("p");
-  description.className =
-    "discovery-section-description";
-  description.textContent =
-    collection.description || "";
-
-  headingCopy.append(
-    title,
-    description
-  );
-
-  heading.append(headingCopy);
-
-  const track = document.createElement("div");
-  track.className = "discovery-track";
-
-  track.replaceChildren(
-    ...collection.places.map(
-      createDiscoveryTile
-    )
-  );
-
-  section.append(heading, track);
-
-  return section;
-};
-
 const updateDiscoveryLocation = () => {
   const location = document.querySelector(
     SELECTORS.discoveryLocation
@@ -2179,46 +2115,7 @@ const updateDiscoveryLocation = () => {
   location.textContent = locationName;
 };
 
-const setDiscoveryStatus = ({
-  title,
-  message,
-  isError = false,
-  hidden = false,
-}) => {
-  const status = document.querySelector(
-    SELECTORS.discoveryStatus
-  );
-
-  const titleElement = document.querySelector(
-    SELECTORS.discoveryStatusTitle
-  );
-
-  const messageElement = document.querySelector(
-    SELECTORS.discoveryStatusMessage
-  );
-
-  if (
-    !status ||
-    !titleElement ||
-    !messageElement
-  ) {
-    return;
-  }
-
-  titleElement.textContent = title;
-  messageElement.textContent = message;
-
-  status.classList.toggle(
-    "discovery-loading-state--error",
-    isError
-  );
-
-  status.hidden = hidden;
-};
-
-const fetchDiscoveryCollections = async ({
-  signal,
-} = {}) => {
+const fetchDiscoveryCollection = async (collection) => {
   const response = await fetch(
     "/api/v1/discovery",
     {
@@ -2226,8 +2123,8 @@ const fetchDiscoveryCollections = async ({
       headers: {
         "Content-Type": "application/json",
       },
-      signal,
       body: JSON.stringify({
+        collection,
         location: {
           latitude: selectedLocation.latitude,
           longitude: selectedLocation.longitude,
@@ -2235,150 +2132,103 @@ const fetchDiscoveryCollections = async ({
       }),
     }
   );
-
-  let data = {};
-
-  try {
-    data = await response.json();
-  } catch {
-    data = {};
-  }
+  const data = await response.json().catch(() => ({}));
 
   if (!response.ok) {
     throw new Error(
       data.error?.message ||
-        "CityGuide could not load local collections."
+        "This collection could not be loaded."
     );
   }
 
-  return data;
+  return data.places;
 };
 
-const renderDiscoveryHub = async ({
-  force = false,
-} = {}) => {
+const loadDiscoveryCollection = async (section) => {
+  const status = section.querySelector(
+    "[data-discovery-collection-status]"
+  );
+  const retryButton = section.querySelector(
+    "[data-discovery-retry]"
+  );
+  const locationId = discoveryLocationId;
+
+  // Each load is a paid search, so it happens once per location.
+  discoveryObserver?.unobserve(section);
+  retryButton.hidden = true;
+  status.textContent = "Finding places near you…";
+
+  let places = [];
+  let message = "";
+  let failed = false;
+
+  try {
+    places = await fetchDiscoveryCollection(
+      section.dataset.discoveryCollection
+    );
+    message =
+      places.length === 0
+        ? "No places were found here. Try another location."
+        : "";
+  } catch (error) {
+    console.warn(error);
+    failed = true;
+    message =
+      error instanceof TypeError
+        ? "Check your connection and try again."
+        : error.message;
+  }
+
+  // The person may have chosen another location in the meantime.
+  if (locationId !== discoveryLocationId) {
+    return;
+  }
+
+  status.textContent = message;
+  retryButton.hidden = !failed;
+  section
+    .querySelector("[data-discovery-collection-places]")
+    .replaceChildren(...places.map(createDiscoveryTile));
+  section.classList.toggle(
+    "discovery-collection--waiting",
+    failed
+  );
+  hydrateDashboardIcons();
+};
+
+const resetDiscoveryCollections = () => {
+  discoveryLocationId += 1;
+
+  document
+    .querySelectorAll("[data-discovery-collection]")
+    .forEach((section) => {
+      section
+        .querySelector("[data-discovery-collection-places]")
+        .replaceChildren();
+      section.querySelector(
+        "[data-discovery-collection-status]"
+      ).textContent = "";
+      section.querySelector(
+        "[data-discovery-retry]"
+      ).hidden = true;
+      section.classList.add("discovery-collection--waiting");
+
+      // Observing again reports sections that are already visible.
+      discoveryObserver?.unobserve(section);
+      discoveryObserver?.observe(section);
+    });
+};
+
+const renderDiscoveryHub = () => {
   const moodGrid = document.querySelector(
     SELECTORS.discoveryMoodGrid
   );
 
-  const collections = document.querySelector(
-    SELECTORS.discoveryCollections
+  moodGrid?.replaceChildren(
+    ...DISCOVERY_MOODS.map(createDiscoveryMood)
   );
-
-  if (!moodGrid || !collections) {
-    return;
-  }
-
-  moodGrid.replaceChildren(
-    ...DISCOVERY_MOODS.map(
-      createDiscoveryMood
-    )
-  );
-
   updateDiscoveryLocation();
   hydrateDashboardIcons();
-
-  const locationKey = [
-    selectedLocation.latitude.toFixed(5),
-    selectedLocation.longitude.toFixed(5),
-  ].join(":");
-
-  if (
-    !force &&
-    discoveryCacheKey === locationKey &&
-    discoverySections.length > 0
-  ) {
-    collections.replaceChildren(
-      ...discoverySections.map(
-        createDiscoveryCollection
-      )
-    );
-
-    collections.hidden = false;
-
-    setDiscoveryStatus({
-      title: "",
-      message: "",
-      hidden: true,
-    });
-
-    hydrateDashboardIcons();
-    return;
-  }
-
-  const requestId = ++discoveryRequestId;
-
-  collections.hidden = true;
-
-  setDiscoveryStatus({
-    title: "Finding places near you",
-    message:
-      "CityGuide is preparing local collections.",
-  });
-
-  try {
-    const response =
-      await fetchDiscoveryCollections();
-
-    if (requestId !== discoveryRequestId) {
-      return;
-    }
-
-    discoveryCacheKey = locationKey;
-
-    discoverySections = Array.isArray(
-      response.sections
-    )
-      ? response.sections.filter(
-          (section) =>
-            Array.isArray(section.places) &&
-            section.places.length > 0
-        )
-      : [];
-
-    if (discoverySections.length === 0) {
-      setDiscoveryStatus({
-        title: "No collections found",
-        message:
-          "Try another location or begin with one of the mood options above.",
-      });
-
-      return;
-    }
-
-    collections.replaceChildren(
-      ...discoverySections.map(
-        createDiscoveryCollection
-      )
-    );
-
-    collections.hidden = false;
-
-    setDiscoveryStatus({
-      title: "",
-      message: "",
-      hidden: true,
-    });
-
-    hydrateDashboardIcons();
-  } catch (error) {
-    if (requestId !== discoveryRequestId) {
-      return;
-    }
-
-    console.error(
-      "CityGuide discovery failed:",
-      error
-    );
-
-    setDiscoveryStatus({
-      title: "Local collections unavailable",
-      message:
-        error.message ||
-        "Try again in a moment.",
-      isError: true,
-    });
-  }
 };
 
 const launchDiscoverySearch = (query) => {
@@ -2417,9 +2267,28 @@ const initializeDiscoveryHub = () => {
     return;
   }
 
+  // Sections in a hidden view are not visible, so nothing loads
+  // until the page is opened and scrolled to them.
+  discoveryObserver = new IntersectionObserver((entries) => {
+    entries
+      .filter((entry) => entry.isIntersecting)
+      .forEach((entry) => {
+        void loadDiscoveryCollection(entry.target);
+      });
+  });
+  resetDiscoveryCollections();
+
   categoriesView.addEventListener(
     "click",
     (event) => {
+      if (event.target.closest("[data-discovery-retry]")) {
+        void loadDiscoveryCollection(
+          event.target.closest("[data-discovery-collection]")
+        );
+
+        return;
+      }
+
       const trigger = event.target.closest(
         SELECTORS.discoveryQuery
       );
@@ -4080,7 +3949,7 @@ const setDashboardView = (viewName) => {
   }
 
   if (activeDashboardView === "categories") {
-    void renderDiscoveryHub();
+    renderDiscoveryHub();
   }
 
   if (activeDashboardView === "deals") {

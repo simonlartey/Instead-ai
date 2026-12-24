@@ -378,7 +378,7 @@ Configuration is loaded from environment variables through `config.py`. Never co
 | `OPENAI_API_KEY` | For OpenAI mode | None | OpenAI API credential. |
 | `ASSISTANT_MODEL` | For OpenAI mode | None | OpenAI model used by assistant providers. |
 | `SEARCH_RATE_LIMIT` | No | `10 per minute;100 per day` | Searches and follow-ups allowed per user. |
-| `DISCOVERY_RATE_LIMIT` | No | `20 per hour` | Discovery requests allowed per user. |
+| `DISCOVERY_RATE_LIMIT` | No | `30 per hour` | Discovery collections each user may load. One collection makes 1 to 3 Google searches. |
 | `PHOTO_RATE_LIMIT` | No | `300 per hour` | Place-photo requests allowed per user. |
 | `SAVED_PLACES_RATE_LIMIT` | No | `30 per hour` | Requests for saved place details allowed per user. Each request looks up at most 10 places with Google. |
 | `USAGE_VIEWER_EMAILS` | For the usage dashboard | None | Comma-separated accounts that may open `/admin/usage`. Their own activity is not counted. |
@@ -627,7 +627,16 @@ POST /api/v1/discovery
 Content-Type: application/json
 ```
 
-This endpoint supports discovery-oriented requests used by the application’s local recommendation experience.
+Returns one collection (`trending`, `students` or `hidden-gems`) for a location:
+
+```json
+{
+  "collection": "students",
+  "location": {"latitude": 44.5520, "longitude": -69.6317}
+}
+```
+
+The dashboard requests each collection when it scrolls into view. Results are not stored on the server, because Google does not allow its place details to be kept.
 
 ### Place-photo proxy
 

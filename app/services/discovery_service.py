@@ -2,11 +2,11 @@ from typing import Any
 
 from app.providers.places.base import PlacesProvider
 from app.schemas.discovery import DiscoveryRequest
+from app.schemas.search import SearchValidationError
 
 DISCOVERY_SECTIONS = (
     {
         "id": "trending",
-        "eyebrow": "Popular around your area",
         "title": "Trending Near You",
         "description": (
             "See what is trending right now."
@@ -19,7 +19,6 @@ DISCOVERY_SECTIONS = (
     },
     {
         "id": "students",
-        "eyebrow": "Made for campus life",
         "title": "For Students",
         "description": (
             "Useful picks for your budget and lifestyle."
@@ -32,7 +31,6 @@ DISCOVERY_SECTIONS = (
     },
     {
         "id": "hidden-gems",
-        "eyebrow": "Go beyond the obvious",
         "title": "Hidden Gems",
         "description": (
             "Local places worth discovering."
@@ -57,22 +55,27 @@ class DiscoveryService:
         self,
         request: DiscoveryRequest,
     ) -> dict[str, Any]:
-        sections = [
-            self._build_section(
-                definition,
-                latitude=request.location.latitude,
-                longitude=request.location.longitude,
-            )
-            for definition in DISCOVERY_SECTIONS
-        ]
+        """Search for one collection. Google results are not kept."""
 
-        return {
-            "location": {
-                "latitude": request.location.latitude,
-                "longitude": request.location.longitude,
-            },
-            "sections": sections,
-        }
+        definition = next(
+            (
+                section
+                for section in DISCOVERY_SECTIONS
+                if section["id"] == request.collection
+            ),
+            None,
+        )
+
+        if definition is None:
+            raise SearchValidationError(
+                "The collection does not exist."
+            )
+
+        return self._build_section(
+            definition,
+            latitude=request.location.latitude,
+            longitude=request.location.longitude,
+        )
 
     def _build_section(
         self,
@@ -126,8 +129,5 @@ class DiscoveryService:
 
         return {
             "id": definition["id"],
-            "eyebrow": definition["eyebrow"],
-            "title": definition["title"],
-            "description": definition["description"],
             "places": selected_places,
         }

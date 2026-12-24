@@ -10,6 +10,7 @@ from app.schemas.search import (
 @dataclass(frozen=True)
 class DiscoveryRequest:
     location: SearchLocation
+    collection: str
 
     @classmethod
     def from_dict(cls, data: Any) -> "DiscoveryRequest":
@@ -23,6 +24,13 @@ class DiscoveryRequest:
         if not isinstance(raw_location, dict):
             raise SearchValidationError(
                 "The location field must be an object."
+            )
+
+        collection = data.get("collection")
+
+        if not isinstance(collection, str):
+            raise SearchValidationError(
+                "The collection field must be a string."
             )
 
         latitude = raw_location.get("latitude")
@@ -58,5 +66,6 @@ class DiscoveryRequest:
             location=SearchLocation(
                 latitude=float(latitude),
                 longitude=float(longitude),
-            )
+            ),
+            collection=collection,
         )

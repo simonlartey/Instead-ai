@@ -1,9 +1,15 @@
 from typing import Any
+from unittest.mock import Mock
+
+import pytest
 
 from app.providers.places.base import PlacesProvider
 from app.providers.places.errors import PlacesProviderError
 from app.schemas.discovery import DiscoveryRequest
-from app.schemas.search import SearchLocation
+from app.schemas.search import (
+    SearchLocation,
+    SearchValidationError,
+)
 from app.services.discovery_service import (
     DiscoveryService,
 )
@@ -63,46 +69,51 @@ class DiscoveryTestPlacesProvider(PlacesProvider):
         ]
 
 
-def test_discovery_service_returns_grouped_places():
-    service = DiscoveryService(
-        places_provider=DiscoveryTestPlacesProvider()
-    )
-
-    response = service.discover(
+def discover(collection, provider=None):
+    return DiscoveryService(
+        places_provider=provider or DiscoveryTestPlacesProvider()
+    ).discover(
         DiscoveryRequest(
             location=SearchLocation(
                 latitude=43.6591,
                 longitude=-70.2568,
-            )
+            ),
+            collection=collection,
         )
     )
 
-    assert len(response["sections"]) == 3
 
-    assert response["sections"][0]["id"] == (
-        "trending"
+@pytest.mark.parametrize(
+    "collection",
+    ("trending", "students", "hidden-gems"),
+)
+def test_discovery_service_returns_one_collection(collection):
+    section = discover(collection)
+
+    assert section["id"] == collection
+    assert len(section["places"]) == 4
+    assert all(
+        place["id"] and place["name"] and place["discovery_query"]
+        for place in section["places"]
     )
 
-    assert response["sections"][0]["title"] == (
-        "Trending Near You"
-    )
 
-    assert response["sections"][0][
-        "description"
-    ] == "See what is trending right now."
+def test_discovery_stops_searching_when_a_collection_is_full():
+    provider = Mock(wraps=DiscoveryTestPlacesProvider())
 
-    assert response["sections"][1]["id"] == (
-        "students"
-    )
+    discover("trending", provider)
 
-    assert response["sections"][2]["id"] == (
-        "hidden-gems"
-    )
+    assert provider.search.call_count == 1
 
-    for section in response["sections"]:
-        assert len(section["places"]) == 4
 
-        for place in section["places"]:
-            assert place["id"]
-            assert place["name"]
-            assert place["discovery_query"]
+def test_discovery_searches_at_most_three_times():
+    provider = Mock()
+    provider.search.return_value = []
+
+    assert discover("trending", provider)["places"] == []
+    assert provider.search.call_count == 3
+
+
+def test_unknown_collection_is_rejected():
+    with pytest.raises(SearchValidationError):
+        discover("unknown")

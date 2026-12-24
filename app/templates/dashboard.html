@@ -697,32 +697,40 @@
             ></div>
           </section>
 
-          <section
-            class="discovery-loading-state"
-            data-discovery-status
-          >
-            <span
-              class="discovery-loading-icon"
-              aria-hidden="true"
-              data-lucide="loader-circle"
-            ></span>
+          <div class="discovery-collections">
+            {% for section in discovery_sections %}
+            <section
+              class="discovery-collection discovery-collection--waiting"
+              data-discovery-collection="{{ section.id }}"
+              aria-labelledby="discovery-{{ section.id }}-title"
+            >
+              <header class="discovery-section-heading">
+                <div>
+                  <h2 id="discovery-{{ section.id }}-title">
+                    {{ section.title }}
+                  </h2>
+                  <p class="discovery-section-description">
+                    {{ section.description }}
+                  </p>
+                </div>
+              </header>
 
-            <div>
-              <h2 data-discovery-status-title>
-                Finding places near you
-              </h2>
+              <p data-discovery-collection-status role="status"></p>
 
-              <p data-discovery-status-message>
-                Instead is preparing local collections.
-              </p>
-            </div>
-          </section>
+              <button
+                type="button"
+                class="discovery-retry-button"
+                data-discovery-retry
+                hidden
+              >Try again</button>
 
-          <section
-            class="discovery-collections"
-            data-discovery-collections
-            hidden
-          ></section>
+              <div
+                class="discovery-track"
+                data-discovery-collection-places
+              ></div>
+            </section>
+            {% endfor %}
+          </div>
         </div>
       </section>
 

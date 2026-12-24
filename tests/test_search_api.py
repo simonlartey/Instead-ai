@@ -434,54 +434,55 @@ def test_search_api_does_not_hide_unexpected_errors(
         )
 
 
-def test_discovery_api_returns_location_aware_sections(
-    client,
-):
-    response = client.post(
+WATERVILLE = {"latitude": 44.552, "longitude": -69.6317}
+
+
+def discover(client, **overrides):
+    return client.post(
         "/api/v1/discovery",
         json={
-            "location": {
-                "latitude": 43.6591,
-                "longitude": -70.2568,
-            }
+            "collection": "students",
+            "location": WATERVILLE,
+            **overrides,
         },
     )
+
+
+def test_discovery_api_returns_one_collection(client):
+    response = discover(client)
 
     assert response.status_code == 200
-
-    data = response.get_json()
-
-    assert len(data["sections"]) == 3
-    assert data["location"]["latitude"] == 43.6591
-    assert data["location"]["longitude"] == -70.2568
-
-    assert data["sections"][0]["title"] == (
-        "Trending Near You"
-    )
-
-    assert data["sections"][0]["description"] == (
-        "See what is trending right now."
-    )
+    assert response.get_json()["id"] == "students"
+    assert response.get_json()["places"]
 
 
-def test_discovery_api_rejects_invalid_location(
-    client,
-):
-    response = client.post(
-        "/api/v1/discovery",
-        json={
-            "location": {
-                "latitude": 200,
-                "longitude": -70.2568,
-            }
-        },
-    )
+@pytest.mark.parametrize(
+    "overrides",
+    (
+        {"location": {"latitude": 200, "longitude": -69.6}},
+        {"location": None},
+        {"collection": None},
+        {"collection": "unknown"},
+    ),
+)
+def test_discovery_api_rejects_invalid_requests(client, overrides):
+    response = discover(client, **overrides)
 
     assert response.status_code == 400
-
     assert response.get_json()["error"]["code"] == (
         "invalid_discovery_request"
     )
+
+
+def test_discovery_results_are_not_kept(app, client):
+    provider = Mock()
+    provider.search.return_value = []
+    app.extensions["places_provider"] = provider
+
+    discover(client)
+    discover(client)
+
+    assert provider.search.call_count == 6
 
 
 def test_place_photo_redirects_to_resolved_url(
