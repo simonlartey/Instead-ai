@@ -1,8 +1,8 @@
-from flask import Flask, request
+from flask import Flask, jsonify, request
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 from app.authentication import load_current_user
-from app.extensions import db, migrate
+from app.extensions import db, limiter, migrate
 from app.providers.assistant.conversation_decision_factory import (
     create_conversation_decision_provider,
 )
@@ -95,6 +95,26 @@ def create_app(config_class=Config):
     migrate.init_app(app, db)
 
     app.before_request(load_current_user)
+    limiter.init_app(app)
+
+    @app.errorhandler(429)
+    def handle_rate_limit(error):
+        """Return rate-limit errors in the standard API format."""
+
+        response = jsonify(
+            {
+                "error": {
+                    "code": "rate_limit_exceeded",
+                    "message": (
+                        "You have made too many requests. "
+                        "Please try again later."
+                    ),
+                }
+            }
+        )
+        response.status_code = 429
+
+        return response
 
     from app import models  # noqa: F401
     from app.oauth import create_google_blueprint

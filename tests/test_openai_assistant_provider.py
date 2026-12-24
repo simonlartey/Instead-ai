@@ -327,3 +327,13 @@ def test_provider_rejects_missing_output_text():
                 }
             ],
         )
+
+
+def test_provider_limits_openai_wait_and_retries():
+    provider = OpenAIAssistantProvider(
+        api_key="test-key",
+        model="test-model",
+    )
+
+    assert provider.client.timeout == 20.0
+    assert provider.client.max_retries == 1

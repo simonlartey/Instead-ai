@@ -62,6 +62,21 @@ class Config:
         )
     )
 
+    SEARCH_RATE_LIMIT = os.environ.get(
+        "SEARCH_RATE_LIMIT",
+        "10 per minute;100 per day",
+    )
+
+    DISCOVERY_RATE_LIMIT = os.environ.get(
+        "DISCOVERY_RATE_LIMIT",
+        "20 per hour",
+    )
+
+    PHOTO_RATE_LIMIT = os.environ.get(
+        "PHOTO_RATE_LIMIT",
+        "300 per hour",
+    )
+
     DATABASE_URL = os.environ.get(
         "DATABASE_URL",
         f"sqlite:///{BASE_DIR / 'cityguide.db'}",
