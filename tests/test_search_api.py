@@ -17,6 +17,10 @@ from app.models.search_intent import SearchIntent
 from app.providers.places.errors import PlacesProviderError
 
 
+# The signed-in student is the first user in an empty database.
+OWNER_ID = 1
+
+
 @pytest.fixture()
 def client(signed_in_client):
     """Search requires sign-in, so these tests use a signed-in client."""
@@ -28,7 +32,7 @@ class StubSearchService:
     def __init__(self, response_payload):
         self.response_payload = response_payload
 
-    def search(self, search_request):
+    def search(self, search_request, owner_id=None):
         return self.response_payload
 
 
@@ -265,7 +269,7 @@ def test_search_api_creates_conversation_session(
         "search_session_repository"
     ]
 
-    session = repository.get(session_id)
+    session = repository.get(session_id, OWNER_ID)
 
     assert session is not None
 
@@ -712,6 +716,7 @@ def test_get_search_session_returns_session(
     ]
 
     session = conversation_manager.start_session(
+        owner_id=OWNER_ID,
         original_query="Find a quiet cafe",
         intent=SearchIntent(
             original_query="Find a quiet cafe",
@@ -812,7 +817,7 @@ def test_continue_search_returns_response(
         "search_session_repository"
     ]
 
-    session = repository.get(session_id)
+    session = repository.get(session_id, OWNER_ID)
     assert session is not None
     assert len(session.conversation_history) == 4
 
@@ -887,7 +892,7 @@ def test_continue_search_returns_clarification_question(
         "search_session_repository"
     ]
 
-    session = repository.get(session_id)
+    session = repository.get(session_id, OWNER_ID)
 
     assert session is not None
     assert len(session.conversation_history) == 4
@@ -950,7 +955,7 @@ def test_continue_search_handles_decision_failure(
         "search_session_repository"
     ]
 
-    session = repository.get(session_id)
+    session = repository.get(session_id, OWNER_ID)
 
     assert session is not None
     assert len(session.conversation_history) == 2
@@ -982,7 +987,7 @@ def test_continue_search_refines_existing_results(
         "search_session_repository"
     ]
 
-    original_session = repository.get(session_id)
+    original_session = repository.get(session_id, OWNER_ID)
 
     conversation_orchestrator = Mock()
     conversation_orchestrator.decide.return_value = (
@@ -1028,7 +1033,7 @@ def test_continue_search_refines_existing_results(
         "max_distance_meters": None,
     }
 
-    updated_session = repository.get(session_id)
+    updated_session = repository.get(session_id, OWNER_ID)
 
     assert updated_session is original_session
     assert updated_session.original_query == "Barber"
@@ -1120,7 +1125,7 @@ def test_continue_search_handles_refinement_provider_failure(
         "search_session_repository"
     ]
 
-    session = repository.get(session_id)
+    session = repository.get(session_id, OWNER_ID)
 
     assert session is not None
     assert session.original_query == (
@@ -1157,7 +1162,7 @@ def test_continue_search_runs_new_search_in_existing_session(
         "search_session_repository"
     ]
 
-    original_session = repository.get(session_id)
+    original_session = repository.get(session_id, OWNER_ID)
 
     conversation_orchestrator = Mock()
     conversation_orchestrator.decide.return_value = (
@@ -1196,7 +1201,7 @@ def test_continue_search_runs_new_search_in_existing_session(
         "max_distance_meters": None,
     }
 
-    updated_session = repository.get(session_id)
+    updated_session = repository.get(session_id, OWNER_ID)
 
     assert updated_session is original_session
     assert updated_session.session_id == session_id
@@ -1258,7 +1263,7 @@ def test_search_session_supports_multi_step_conversation_flow(
         "search_session_repository"
     ]
 
-    original_session = repository.get(session_id)
+    original_session = repository.get(session_id, OWNER_ID)
 
     assert original_session is not None
     assert original_session.original_query == (
@@ -1306,7 +1311,7 @@ def test_search_session_supports_multi_step_conversation_flow(
     assert answer_data["action"] == "answer_existing"
     assert answer_data["response"]
 
-    session_after_answer = repository.get(session_id)
+    session_after_answer = repository.get(session_id, OWNER_ID)
 
     assert session_after_answer is original_session
     assert session_after_answer.original_query == (
@@ -1388,7 +1393,8 @@ def test_search_session_supports_multi_step_conversation_flow(
     }
 
     session_after_refinement = repository.get(
-        session_id
+        session_id,
+        OWNER_ID,
     )
 
     assert session_after_refinement is original_session
@@ -1446,7 +1452,7 @@ def test_search_session_supports_multi_step_conversation_flow(
         "empty",
     }
 
-    final_session = repository.get(session_id)
+    final_session = repository.get(session_id, OWNER_ID)
 
     assert final_session is original_session
     assert final_session.session_id == session_id
@@ -1558,7 +1564,7 @@ def test_continue_search_handles_new_search_provider_failure(
         "search_session_repository"
     ]
 
-    session = repository.get(session_id)
+    session = repository.get(session_id, OWNER_ID)
 
     assert session is not None
     assert session.original_query == (
@@ -1576,6 +1582,7 @@ def test_continue_search_requires_message(
     ]
 
     session = conversation_manager.start_session(
+        owner_id=OWNER_ID,
         original_query="Find a quiet cafe",
         intent=SearchIntent(
             original_query="Find a quiet cafe",
@@ -1659,7 +1666,7 @@ def test_continue_search_handles_assistant_failure(
         "search_session_repository"
     ]
 
-    session = repository.get(session_id)
+    session = repository.get(session_id, OWNER_ID)
 
     assert session is not None
     assert len(session.conversation_history) == 2

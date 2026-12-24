@@ -22,6 +22,7 @@ from app.services.conversation_orchestrator import (
 
 def create_session() -> SearchSession:
     session = SearchSession(
+        owner_id=1,
         original_query="Find a quiet cafe",
         intent=SearchIntent(
             original_query="Find a quiet cafe",

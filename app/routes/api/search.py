@@ -1,6 +1,7 @@
 from flask import (
     Blueprint,
     current_app,
+    g,
     jsonify,
     redirect,
     request,
@@ -128,7 +129,10 @@ def search_places():
     )
 
     try:
-        response = service.search(search_request)
+        response = service.search(
+            search_request,
+            owner_id=g.current_user.id,
+        )
     except PlacesProviderError:
         current_app.logger.exception(
             "Places provider failed during search."
@@ -165,7 +169,8 @@ def get_search_session(session_id: str):
     ]
 
     session = conversation_manager.get_session_details(
-        session_id
+        session_id,
+        g.current_user.id,
     )
 
     if session is None:
@@ -237,7 +242,8 @@ def continue_search(session_id: str):
     ]
 
     session = conversation_manager.get_session(
-        session_id
+        session_id,
+        g.current_user.id,
     )
 
     if session is None:
@@ -284,6 +290,7 @@ def continue_search(session_id: str):
 
         conversation_manager.continue_session(
             session_id=session_id,
+            owner_id=g.current_user.id,
             user_message=message,
             assistant_response=clarification_question,
         )
@@ -344,6 +351,7 @@ def continue_search(session_id: str):
 
         conversation_manager.replace_search_state(
             session_id=session_id,
+            owner_id=g.current_user.id,
             original_query=session.original_query,
             intent=execution.intent,
             places=execution.places,
@@ -415,6 +423,7 @@ def continue_search(session_id: str):
 
         conversation_manager.replace_search_state(
             session_id=session_id,
+            owner_id=g.current_user.id,
             original_query=decision.rewritten_query,
             intent=execution.intent,
             places=execution.places,
@@ -458,7 +467,8 @@ def continue_search(session_id: str):
         ), 409
 
     history = conversation_manager.get_conversation_history(
-        session_id
+        session_id,
+        g.current_user.id,
     ) or []
 
     try:
@@ -485,6 +495,7 @@ def continue_search(session_id: str):
 
     conversation_manager.continue_session(
         session_id=session_id,
+        owner_id=g.current_user.id,
         user_message=message,
         assistant_response=response,
     )

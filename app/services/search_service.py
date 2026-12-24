@@ -35,13 +35,18 @@ class SearchService:
         )
         self.place_filter = place_filter or PlaceFilter()
 
-    def search(self, search_request: SearchRequest) -> dict:
+    def search(
+        self,
+        search_request: SearchRequest,
+        owner_id: int | None = None,
+    ) -> dict:
         execution = self.execute(search_request)
 
         session = None
 
         if self.conversation_manager is not None:
             session = self.conversation_manager.start_session(
+                owner_id=owner_id,
                 original_query=search_request.query,
                 intent=execution.intent,
                 location=search_request.location,
