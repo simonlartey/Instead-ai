@@ -1,5 +1,6 @@
 from app.models.deployment_mark import DeploymentMark
 from app.models.place_tip import PlaceTip, TipStatus
+from app.models.saved_list import SavedList, SavedListPlace
 from app.models.saved_place import SavedPlace
 from app.models.student_deal import (
     DealCategory,
@@ -22,6 +23,8 @@ __all__ = [
     "DealStatus",
     "DeploymentMark",
     "PlaceTip",
+    "SavedList",
+    "SavedListPlace",
     "SavedPlace",
     "SearchSample",
     "StudentDeal",

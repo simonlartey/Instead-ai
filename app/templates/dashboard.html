@@ -616,6 +616,44 @@
           </header>
 
           <div
+            class="saved-lists-bar"
+            data-saved-lists-bar
+            hidden
+          >
+            <div
+              class="saved-lists"
+              role="group"
+              aria-label="Lists"
+              data-saved-lists
+            ></div>
+
+            <button
+              type="button"
+              class="saved-list saved-list--new"
+              data-new-saved-list
+            >
+              <span
+                aria-hidden="true"
+                data-lucide="plus"
+              ></span>
+              New list
+            </button>
+
+            <div
+              class="saved-list-tools"
+              data-saved-list-tools
+              hidden
+            >
+              <button type="button" data-rename-saved-list>
+                Rename list
+              </button>
+              <button type="button" data-delete-saved-list>
+                Delete list
+              </button>
+            </div>
+          </div>
+
+          <div
             class="saved-places-tools"
             data-saved-places-tools
             hidden
@@ -667,6 +705,18 @@
                 data-lucide="clock-3"
               ></span>
               Open now
+            </button>
+
+            <button
+              type="button"
+              aria-pressed="false"
+              data-saved-places-compact
+            >
+              <span
+                aria-hidden="true"
+                data-lucide="rows-3"
+              ></span>
+              Compact
             </button>
           </div>
 
@@ -1738,6 +1788,72 @@
     ></button>
   </div>
 
+  <dialog
+    class="saved-list-dialog"
+    data-saved-list-dialog="name"
+    aria-labelledby="saved-list-name-title"
+  >
+    <form>
+      <h2 id="saved-list-name-title">New list</h2>
+      <input
+        type="text"
+        maxlength="40"
+        required
+        autocomplete="off"
+        placeholder="Such as Date night"
+        aria-label="Name of the list"
+      >
+      <p role="alert" data-dialog-message></p>
+      <div class="saved-list-dialog-actions">
+        <button type="button" data-close-dialog>Cancel</button>
+        <button type="submit">Create list</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog
+    class="saved-list-dialog"
+    data-saved-list-dialog="delete"
+    aria-labelledby="saved-list-delete-title"
+  >
+    <h2 id="saved-list-delete-title">Delete this list?</h2>
+    <p>The places in it stay in your saved places.</p>
+    <p role="alert" data-dialog-message></p>
+    <div class="saved-list-dialog-actions">
+      <button type="button" data-close-dialog>Keep list</button>
+      <button
+        type="button"
+        class="saved-list-delete"
+        data-confirm-delete
+      >Delete list</button>
+    </div>
+  </dialog>
+
+  <dialog
+    class="saved-list-dialog"
+    data-saved-list-dialog="places"
+    aria-labelledby="saved-list-places-title"
+  >
+    <h2 id="saved-list-places-title">Add to a list</h2>
+    <p>Choose the lists for this place.</p>
+    <div class="saved-list-choices" data-list-choices></div>
+    <form class="saved-list-create">
+      <input
+        type="text"
+        maxlength="40"
+        required
+        autocomplete="off"
+        placeholder="New list"
+        aria-label="Name of a new list"
+      >
+      <button type="submit">Create and add</button>
+    </form>
+    <p role="alert" data-dialog-message></p>
+    <div class="saved-list-dialog-actions">
+      <button type="button" data-close-dialog>Done</button>
+    </div>
+  </dialog>
+
   <p
     class="saved-places-message"
     data-saved-places-message
@@ -1748,6 +1864,11 @@
   <script
     defer
     src="{{ url_for('static', filename='vendor/lucide/lucide.js') }}"
+  ></script>
+
+  <script
+    defer
+    src="{{ url_for('static', filename='js/saved-lists.js') }}"
   ></script>
 
   <script

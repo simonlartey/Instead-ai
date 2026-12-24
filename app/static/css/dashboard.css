@@ -789,6 +789,199 @@ svg {
   line-height: 1.55;
 }
 
+.saved-lists-bar,
+.saved-lists {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.saved-lists-bar {
+  margin-bottom: 18px;
+}
+
+.saved-lists-bar[hidden],
+.saved-list-tools[hidden] {
+  display: none;
+}
+
+.saved-list {
+  display: inline-flex;
+  max-width: 100%;
+  min-height: 44px;
+  align-items: center;
+  gap: 8px;
+  padding: 0 16px;
+  overflow-wrap: anywhere;
+  color: var(--dashboard-text);
+  background: var(--dashboard-surface-raised);
+  border: 1px solid var(--dashboard-border);
+  border-radius: 22px;
+  font-size: 0.88rem;
+  text-align: left;
+}
+
+.saved-list:hover {
+  border-color: var(--dashboard-accent);
+}
+
+.saved-list[aria-pressed="true"] {
+  color: #f4d9ae;
+  background: var(--dashboard-accent-soft);
+  border-color: var(--dashboard-accent);
+}
+
+.saved-list-count {
+  color: var(--dashboard-muted);
+}
+
+.saved-list--new {
+  background: transparent;
+  border-style: dashed;
+}
+
+.saved-list--new svg {
+  width: 16px;
+  height: 16px;
+}
+
+.saved-list-tools {
+  display: flex;
+  margin-left: auto;
+}
+
+.saved-list-tools button {
+  min-height: 44px;
+  padding: 0 10px;
+  color: var(--dashboard-muted);
+  background: transparent;
+  border: 0;
+  font-size: 0.86rem;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.saved-list-tools button:hover {
+  color: var(--dashboard-text);
+}
+
+.saved-list-dialog {
+  width: min(420px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 24px;
+  overflow: auto;
+  color: var(--dashboard-text);
+  background: var(--dashboard-surface-raised);
+  border: 1px solid var(--dashboard-border);
+  border-radius: 20px;
+}
+
+.saved-list-dialog::backdrop {
+  background: rgba(3, 9, 13, 0.75);
+}
+
+.saved-list-dialog h2 {
+  overflow-wrap: anywhere;
+  font-size: 1.2rem;
+  letter-spacing: -0.02em;
+}
+
+.saved-list-dialog p {
+  margin-top: 8px;
+  color: var(--dashboard-muted);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.saved-list-dialog [data-dialog-message] {
+  color: #e29a8a;
+}
+
+.saved-list-dialog [data-dialog-message]:empty {
+  display: none;
+}
+
+.saved-list-dialog input[type="text"] {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 16px;
+  padding: 0 14px;
+  color: var(--dashboard-text);
+  background: var(--dashboard-surface);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 12px;
+  font: inherit;
+}
+
+.saved-list-dialog input::placeholder {
+  color: var(--dashboard-muted);
+}
+
+.saved-list-dialog button {
+  min-height: 44px;
+  padding: 0 16px;
+  color: var(--dashboard-text);
+  background: var(--dashboard-surface-soft);
+  border: 1px solid var(--dashboard-border);
+  border-radius: 12px;
+  font-size: 0.9rem;
+}
+
+.saved-list-dialog button:disabled {
+  opacity: 0.6;
+}
+
+.saved-list-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.saved-list-dialog-actions [type="submit"],
+.saved-list-dialog-actions > :only-child {
+  color: white;
+  background: var(--dashboard-accent-dark);
+  font-weight: 650;
+}
+
+.saved-list-dialog .saved-list-delete {
+  color: white;
+  background: #8c3a2b;
+  font-weight: 650;
+}
+
+.saved-list-choices {
+  margin-top: 12px;
+}
+
+.saved-list-choice {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 12px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.saved-list-choice input {
+  width: 20px;
+  height: 20px;
+  flex: 0 0 auto;
+  accent-color: var(--dashboard-accent);
+}
+
+.saved-list-create {
+  display: flex;
+  align-items: end;
+  gap: 8px;
+}
+
+.saved-list-create button {
+  flex: 0 0 auto;
+}
+
 .saved-places-tools {
   display: flex;
   flex-wrap: wrap;
@@ -1065,7 +1258,8 @@ svg {
   font-weight: 650;
 }
 
-.saved-card-actions a:hover {
+.saved-card-actions a:hover,
+.saved-card-actions button:hover {
   color: white;
   border-color: var(--dashboard-accent);
 }
@@ -1073,6 +1267,84 @@ svg {
 .saved-card-actions svg {
   width: 17px;
   height: 17px;
+}
+
+/* One short row for each place, without its photo. */
+.saved-places-list--compact {
+  gap: 26px;
+}
+
+.saved-places-list--compact .saved-city-grid {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  margin-top: 6px;
+}
+
+.saved-places-list--compact .saved-card {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--dashboard-border);
+}
+
+.saved-places-list--compact .saved-card-photo {
+  overflow: visible;
+  flex: 0 0 44px;
+  aspect-ratio: 1;
+  background: none;
+}
+
+.saved-places-list--compact .saved-card-photo > :not(button) {
+  display: none;
+}
+
+.saved-places-list--compact .save-place-button {
+  inset: 0;
+}
+
+.saved-places-list--compact .saved-card-copy {
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1fr) minmax(0, 1.1fr) 290px;
+  align-items: center;
+  gap: 0 20px;
+  padding-top: 0;
+}
+
+.saved-places-list--compact .saved-card-copy h3 {
+  font-size: 0.98rem;
+}
+
+.saved-places-list--compact .saved-card-address {
+  grid-row: 2;
+  margin: 0;
+}
+
+.saved-places-list--compact .saved-card-facts {
+  grid-row: span 2;
+  margin-top: 0;
+}
+
+.saved-places-list--compact .saved-card-actions {
+  grid-row: span 2;
+  margin-top: 0;
+}
+
+/* Too narrow for three columns beside the sidebar. */
+@media (max-width: 1100px) {
+  .saved-places-list--compact .saved-card-copy {
+    grid-template-columns: minmax(0, 1fr) 270px;
+  }
+
+  .saved-places-list--compact .saved-card-facts {
+    grid-row: 3;
+  }
+
+  .saved-places-list--compact .saved-card-actions {
+    grid-row: 1 / span 3;
+    grid-column: 2;
+  }
 }
 
 .saved-city-more {
@@ -1104,6 +1376,18 @@ svg {
   .saved-places-tools button {
     max-width: none;
     flex: 1 1 40%;
+  }
+
+  .saved-places-list--compact .saved-card {
+    align-items: flex-start;
+  }
+
+  .saved-places-list--compact .saved-card-copy {
+    display: block;
+  }
+
+  .saved-places-list--compact .saved-card-actions {
+    margin-top: 8px;
   }
 
   .saved-city-toggle {

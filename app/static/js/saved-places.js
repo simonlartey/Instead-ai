@@ -3,17 +3,23 @@
 
 const SAVED_DETAILS_PER_REQUEST = 25;
 const SAVED_PLACES_PER_CITY = 6;
+// Compact rows are short, so more of them fit.
+const COMPACT_PLACES_PER_CITY = 15;
+const SAVED_LAYOUT_STORAGE_KEY = "instead:saved-places-layout";
 const NEARBY_CITY_MILES = 30;
 const EARTH_RADIUS_MILES = 3958.8;
 const NO_CITY = "Other places";
 
 // What the user chose on the page. Kept until the page is closed.
 const savedPlacesView = {
+  // The ID of the chosen list, or null for all places.
+  list: null,
   search: "",
   city: "",
   category: "",
   sort: "recent",
   openNow: false,
+  compact: false,
   // Cities that the user opened or closed, by name.
   opened: new Map(),
   // Cities that show all their places.
@@ -79,10 +85,11 @@ const getSavedPlaceEntries = () =>
       };
     });
 
-const matchesSavedPlacesView = ({ place, city }) => {
+const matchesSavedPlacesView = ({ placeId, place, city }) => {
   const search = savedPlacesView.search.trim().toLowerCase();
 
   return (
+    isInChosenList(placeId) &&
     (!savedPlacesView.city || city === savedPlacesView.city) &&
     (!savedPlacesView.category ||
       place?.category === savedPlacesView.category) &&
@@ -140,7 +147,8 @@ const groupSavedPlacesByCity = (entries) => {
 
 const hasSavedPlacesFilter = () =>
   Boolean(
-    savedPlacesView.search.trim() ||
+    getChosenList() ||
+      savedPlacesView.search.trim() ||
       savedPlacesView.city ||
       savedPlacesView.category ||
       savedPlacesView.openNow
@@ -298,6 +306,7 @@ const createSavedCardActions = (place) => {
       link.title = action.ariaLabel;
       actions.append(link);
     });
+  actions.append(createListPickerButton(place));
 
   return actions;
 };
@@ -452,7 +461,11 @@ const handleVisibleSavedCards = (observations, observer) => {
       const place = savedPlaceDetails.get(placeId);
 
       observer.unobserve(target);
-      showSavedCardPhoto(target, place);
+
+      // Compact rows have no photo, so none is paid for.
+      if (!savedPlacesView.compact) {
+        showSavedCardPhoto(target, place);
+      }
 
       if (place && !hasLiveDetails(place)) {
         waitingForLiveDetails.add(placeId);
@@ -482,7 +495,12 @@ const createSavedCityGroup = (group, index) => {
     Boolean(savedPlacesView.search.trim());
   const shown = showsAll
     ? places
-    : places.slice(0, SAVED_PLACES_PER_CITY);
+    : places.slice(
+        0,
+        savedPlacesView.compact
+          ? COMPACT_PLACES_PER_CITY
+          : SAVED_PLACES_PER_CITY
+      );
   const count =
     places.length === 1 ? "1 place" : `${places.length} places`;
 
@@ -606,6 +624,8 @@ const drawSavedPlaces = () => {
     collectNames(({ place }) => place?.category)
   );
 
+  drawSavedLists();
+
   const candidates = entries.filter(matchesSavedPlacesView);
   const matches = savedPlacesView.openNow
     ? candidates.filter(({ place }) => place?.open_now === true)
@@ -614,6 +634,10 @@ const drawSavedPlaces = () => {
 
   list.replaceChildren(...groups.map(createSavedCityGroup));
   list.hidden = entries.length === 0;
+  list.classList.toggle(
+    "saved-places-list--compact",
+    savedPlacesView.compact
+  );
   document.querySelector(
     "[data-saved-places-tools]"
   ).hidden =
@@ -629,6 +653,14 @@ const drawSavedPlaces = () => {
     candidates.some(
       ({ place }) => place && !hasLiveDetails(place)
     );
+
+  document.querySelector(
+    "[data-saved-places-no-match]"
+  ).textContent =
+    getChosenList() && countPlacesInList(getChosenList()) === 0
+      ? "This list is empty. Go to All places and use the list " +
+        "button on a place to add it."
+      : "No saved place matches. Try another name or filter.";
 
   entries.forEach(({ placeId }) =>
     updateSavedPlaceButtons(placeId)
@@ -727,6 +759,16 @@ const renderSavedPlacesView = async () => {
     );
   }
 
+  try {
+    await loadSavedLists();
+  } catch (error) {
+    console.warn(error);
+    failure ||= describeSavedPlacesError(
+      "Your lists could not be loaded.",
+      error
+    );
+  }
+
   drawSavedPlaces();
   emptyState.hidden =
     Boolean(failure) || savedPlaceIds.size > 0;
@@ -734,7 +776,54 @@ const renderSavedPlacesView = async () => {
   retryButton.hidden = !failure;
 };
 
+// Private windows may refuse storage. The choice then lasts until the
+// page is closed.
+const readSavedLayout = () => {
+  try {
+    return (
+      window.localStorage.getItem(SAVED_LAYOUT_STORAGE_KEY) ===
+      "compact"
+    );
+  } catch {
+    return false;
+  }
+};
+
+const storeSavedLayout = (compact) => {
+  try {
+    window.localStorage.setItem(
+      SAVED_LAYOUT_STORAGE_KEY,
+      compact ? "compact" : "photos"
+    );
+  } catch (error) {
+    console.warn(error);
+  }
+};
+
+const initializeSavedLayout = () => {
+  const button = document.querySelector(
+    "[data-saved-places-compact]"
+  );
+  const showLayout = () =>
+    button?.setAttribute(
+      "aria-pressed",
+      String(savedPlacesView.compact)
+    );
+
+  savedPlacesView.compact = readSavedLayout();
+  showLayout();
+  button?.addEventListener("click", () => {
+    savedPlacesView.compact = !savedPlacesView.compact;
+    storeSavedLayout(savedPlacesView.compact);
+    showLayout();
+    drawSavedPlaces();
+  });
+};
+
 const initializeSavedPlacesView = () => {
+  initializeSavedLayout();
+  initializeSavedLists();
+
   document
     .querySelector("[data-saved-places-retry]")
     ?.addEventListener("click", () => {

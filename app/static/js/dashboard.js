@@ -505,6 +505,8 @@ const toggleSavedPlace = async (placeId) => {
       savedPlaceIds.delete(placeId);
     }
 
+    // The server takes a removed place out of its lists.
+    savedListsRequest = null;
     showSavedPlacesMessage("");
   } catch (error) {
     console.warn(error);
