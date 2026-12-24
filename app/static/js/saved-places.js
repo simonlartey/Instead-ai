@@ -3,6 +3,9 @@
 
 const SAVED_DETAILS_PER_REQUEST = 25;
 const SAVED_PLACES_PER_CITY = 6;
+// Compact rows are short, so more of them fit.
+const COMPACT_PLACES_PER_CITY = 15;
+const SAVED_LAYOUT_STORAGE_KEY = "instead:saved-places-layout";
 const NEARBY_CITY_MILES = 30;
 const EARTH_RADIUS_MILES = 3958.8;
 const NO_CITY = "Other places";
@@ -16,6 +19,7 @@ const savedPlacesView = {
   category: "",
   sort: "recent",
   openNow: false,
+  compact: false,
   // Cities that the user opened or closed, by name.
   opened: new Map(),
   // Cities that show all their places.
@@ -457,7 +461,11 @@ const handleVisibleSavedCards = (observations, observer) => {
       const place = savedPlaceDetails.get(placeId);
 
       observer.unobserve(target);
-      showSavedCardPhoto(target, place);
+
+      // Compact rows have no photo, so none is paid for.
+      if (!savedPlacesView.compact) {
+        showSavedCardPhoto(target, place);
+      }
 
       if (place && !hasLiveDetails(place)) {
         waitingForLiveDetails.add(placeId);
@@ -487,7 +495,12 @@ const createSavedCityGroup = (group, index) => {
     Boolean(savedPlacesView.search.trim());
   const shown = showsAll
     ? places
-    : places.slice(0, SAVED_PLACES_PER_CITY);
+    : places.slice(
+        0,
+        savedPlacesView.compact
+          ? COMPACT_PLACES_PER_CITY
+          : SAVED_PLACES_PER_CITY
+      );
   const count =
     places.length === 1 ? "1 place" : `${places.length} places`;
 
@@ -621,6 +634,10 @@ const drawSavedPlaces = () => {
 
   list.replaceChildren(...groups.map(createSavedCityGroup));
   list.hidden = entries.length === 0;
+  list.classList.toggle(
+    "saved-places-list--compact",
+    savedPlacesView.compact
+  );
   document.querySelector(
     "[data-saved-places-tools]"
   ).hidden =
@@ -759,7 +776,52 @@ const renderSavedPlacesView = async () => {
   retryButton.hidden = !failure;
 };
 
+// Private windows may refuse storage. The choice then lasts until the
+// page is closed.
+const readSavedLayout = () => {
+  try {
+    return (
+      window.localStorage.getItem(SAVED_LAYOUT_STORAGE_KEY) ===
+      "compact"
+    );
+  } catch {
+    return false;
+  }
+};
+
+const storeSavedLayout = (compact) => {
+  try {
+    window.localStorage.setItem(
+      SAVED_LAYOUT_STORAGE_KEY,
+      compact ? "compact" : "photos"
+    );
+  } catch (error) {
+    console.warn(error);
+  }
+};
+
+const initializeSavedLayout = () => {
+  const button = document.querySelector(
+    "[data-saved-places-compact]"
+  );
+  const showLayout = () =>
+    button?.setAttribute(
+      "aria-pressed",
+      String(savedPlacesView.compact)
+    );
+
+  savedPlacesView.compact = readSavedLayout();
+  showLayout();
+  button?.addEventListener("click", () => {
+    savedPlacesView.compact = !savedPlacesView.compact;
+    storeSavedLayout(savedPlacesView.compact);
+    showLayout();
+    drawSavedPlaces();
+  });
+};
+
 const initializeSavedPlacesView = () => {
+  initializeSavedLayout();
   initializeSavedLists();
 
   document

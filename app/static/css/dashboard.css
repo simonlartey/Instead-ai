@@ -1269,6 +1269,84 @@ svg {
   height: 17px;
 }
 
+/* One short row for each place, without its photo. */
+.saved-places-list--compact {
+  gap: 26px;
+}
+
+.saved-places-list--compact .saved-city-grid {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  margin-top: 6px;
+}
+
+.saved-places-list--compact .saved-card {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--dashboard-border);
+}
+
+.saved-places-list--compact .saved-card-photo {
+  overflow: visible;
+  flex: 0 0 44px;
+  aspect-ratio: 1;
+  background: none;
+}
+
+.saved-places-list--compact .saved-card-photo > :not(button) {
+  display: none;
+}
+
+.saved-places-list--compact .save-place-button {
+  inset: 0;
+}
+
+.saved-places-list--compact .saved-card-copy {
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1fr) minmax(0, 1.1fr) 290px;
+  align-items: center;
+  gap: 0 20px;
+  padding-top: 0;
+}
+
+.saved-places-list--compact .saved-card-copy h3 {
+  font-size: 0.98rem;
+}
+
+.saved-places-list--compact .saved-card-address {
+  grid-row: 2;
+  margin: 0;
+}
+
+.saved-places-list--compact .saved-card-facts {
+  grid-row: span 2;
+  margin-top: 0;
+}
+
+.saved-places-list--compact .saved-card-actions {
+  grid-row: span 2;
+  margin-top: 0;
+}
+
+/* Too narrow for three columns beside the sidebar. */
+@media (max-width: 1100px) {
+  .saved-places-list--compact .saved-card-copy {
+    grid-template-columns: minmax(0, 1fr) 270px;
+  }
+
+  .saved-places-list--compact .saved-card-facts {
+    grid-row: 3;
+  }
+
+  .saved-places-list--compact .saved-card-actions {
+    grid-row: 1 / span 3;
+    grid-column: 2;
+  }
+}
+
 .saved-city-more {
   min-height: 44px;
   margin-top: 22px;
@@ -1298,6 +1376,18 @@ svg {
   .saved-places-tools button {
     max-width: none;
     flex: 1 1 40%;
+  }
+
+  .saved-places-list--compact .saved-card {
+    align-items: flex-start;
+  }
+
+  .saved-places-list--compact .saved-card-copy {
+    display: block;
+  }
+
+  .saved-places-list--compact .saved-card-actions {
+    margin-top: 8px;
   }
 
   .saved-city-toggle {

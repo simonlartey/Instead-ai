@@ -145,7 +145,8 @@ The dashboard supports:
 - result replacement after refinements and new searches;
 - place actions such as directions and external links when available;
 - saved places that are stored with the account and appear on every device;
-- named lists of saved places, such as "Date night".
+- named lists of saved places, such as "Date night";
+- a compact view of saved places, without photos.
 
 ### Authentication
 
