@@ -1,3 +1,10 @@
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
 from app import create_app
 from app.providers.assistant.fake_provider import (
     FakeAssistantProvider,
@@ -133,3 +140,52 @@ def test_app_registers_openai_conversation_decision_provider():
         OpenAIConversationDecisionProvider,
     )
     assert provider.model == "test-model"
+
+
+@pytest.mark.parametrize(
+    "key",
+    (
+        None,
+        "",
+        "  ",
+        "dev-only-change-before-production",
+        "replace-with-a-secure-secret",
+    ),
+)
+def test_production_does_not_start_with_an_unsafe_secret_key(key):
+    class ProductionConfig(MockProviderConfig):
+        IS_PRODUCTION = True
+        SECRET_KEY = key
+
+    with pytest.raises(RuntimeError, match="SECRET_KEY"):
+        create_app(ProductionConfig)
+
+
+@pytest.mark.parametrize(
+    ("environment", "key", "starts"),
+    (
+        ("production", "", False),
+        ("Production", "a-long-random-value", True),
+        ("development", "", True),
+    ),
+)
+def test_flask_env_decides_whether_a_secret_key_is_needed(
+    environment,
+    key,
+    starts,
+):
+    result = subprocess.run(
+        [sys.executable, "-c", "import run"],
+        cwd=Path(__file__).parents[1],
+        env={
+            **os.environ,
+            "FLASK_ENV": environment,
+            "SECRET_KEY": key,
+            "PLACES_PROVIDER": "mock",
+            "ASSISTANT_PROVIDER": "fake",
+        },
+        capture_output=True,
+        text=True,
+    )
+
+    assert (result.returncode == 0) is starts, result.stderr

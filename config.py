@@ -8,13 +8,20 @@ BASE_DIR = Path(__file__).resolve().parent
 
 load_dotenv(BASE_DIR / ".env")
 
+DEVELOPMENT_SECRET_KEY = "dev-only-change-before-production"
+
 
 class Config:
     """Base application configuration."""
 
+    IS_PRODUCTION = (
+        os.environ.get("FLASK_ENV", "").strip().lower()
+        == "production"
+    )
+
     SECRET_KEY = os.environ.get(
         "SECRET_KEY",
-        "dev-only-change-before-production",
+        DEVELOPMENT_SECRET_KEY,
     )
 
     GOOGLE_OAUTH_CLIENT_ID = os.environ.get(
@@ -104,9 +111,7 @@ class Config:
 
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"
-    SESSION_COOKIE_SECURE = (
-        os.environ.get("FLASK_ENV") == "production"
-    )
+    SESSION_COOKIE_SECURE = IS_PRODUCTION
 
     # Accounts that may open the usage dashboard. Kept separate from
     # ADMIN_EMAILS so deal moderators cannot see usage data.
