@@ -1,7 +1,11 @@
-from flask import Blueprint, jsonify
+from flask import Blueprint, jsonify, request
 
 from app.authentication import admin_api_required
 from app.models.student_deal import StudentDeal
+from app.schemas.student_deal import (
+    DealValidationError,
+    parse_deal_place_id,
+)
 from app.services.student_deal_service import (
     InvalidDealStatusTransitionError,
     StudentDealNotFoundError,
@@ -60,6 +64,16 @@ def _moderation_error_response(
 ):
     """Convert moderation service errors to API responses."""
 
+    if isinstance(error, DealValidationError):
+        return jsonify(
+            {
+                "error": {
+                    "code": "invalid_place_id",
+                    "message": str(error),
+                }
+            }
+        ), 400
+
     if isinstance(error, StudentDealNotFoundError):
         return jsonify(
             {
@@ -111,13 +125,20 @@ def list_pending_deals():
 )
 @admin_api_required
 def approve_deal(deal_id: int):
-    """Approve a pending student deal."""
+    """Approve a pending deal, with an optional place ID."""
 
     try:
+        place_id = (
+            parse_deal_place_id(request.get_json(silent=True))
+            if request.data
+            else None
+        )
         deal = StudentDealService().approve_deal(
-            deal_id
+            deal_id,
+            place_id=place_id,
         )
     except (
+        DealValidationError,
         StudentDealNotFoundError,
         InvalidDealStatusTransitionError,
     ) as error:
@@ -158,5 +179,39 @@ def reject_deal(deal_id: int):
                 "status": deal.status.value,
             },
             "message": "The student deal was rejected.",
+        }
+    ), 200
+
+
+@deal_moderation_api_bp.put(
+    "/<int:deal_id>/place"
+)
+@admin_api_required
+def set_deal_place(deal_id: int):
+    """Set the place of an approved deal, or clear it with null."""
+
+    data = request.get_json(silent=True)
+
+    try:
+        if isinstance(data, dict) and "place_id" not in data:
+            raise DealValidationError("Place ID is required.")
+
+        deal = StudentDealService().set_deal_place(
+            deal_id,
+            parse_deal_place_id(data),
+        )
+    except (
+        DealValidationError,
+        StudentDealNotFoundError,
+        InvalidDealStatusTransitionError,
+    ) as error:
+        return _moderation_error_response(error)
+
+    return jsonify(
+        {
+            "deal": {
+                "id": deal.id,
+                "place_id": deal.place_id,
+            },
         }
     ), 200

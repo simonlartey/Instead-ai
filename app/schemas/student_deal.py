@@ -325,3 +325,25 @@ class StudentDealSubmission:
             )
 
         return parsed_value
+
+
+def parse_deal_place_id(data: Any) -> str | None:
+    """Return the place ID an admin sent, or None for no place."""
+
+    if not isinstance(data, dict):
+        raise DealValidationError(
+            "Request body must be a JSON object."
+        )
+
+    place_id = StudentDealSubmission._optional_text(
+        data.get("place_id"),
+        label="Place ID",
+        max_length=255,
+    )
+
+    if place_id is not None and not place_id.isprintable():
+        raise DealValidationError(
+            "Place ID contains characters that are not allowed."
+        )
+
+    return place_id

@@ -3258,6 +3258,7 @@ const moderateStudentDeal = async ({
   dealId,
   action,
   card,
+  placeId = null,
 }) => {
   card.classList.add(
     "deal-review-card--processing"
@@ -3270,7 +3271,9 @@ const moderateStudentDeal = async ({
         method: "POST",
         headers: {
           Accept: "application/json",
+          "Content-Type": "application/json",
         },
+        body: JSON.stringify({ place_id: placeId }),
       }
     );
 
@@ -3319,6 +3322,55 @@ const moderateStudentDeal = async ({
         : "The deal could not be reviewed."
     );
   }
+};
+
+const getSelectedPlace = () =>
+  PLACES[
+    document.querySelector("[data-place-tips]")?.dataset
+      .tipsPlaceId
+  ] || null;
+
+// Lets the reviewer attach the place that is open in Explore.
+const createDealPlacePicker = () => {
+  const detail = createDealReviewDetail({
+    label: "Show on a place (optional)",
+    value: "No place chosen",
+    wide: true,
+  });
+  const value = detail.querySelector(
+    ".deal-review-detail-value"
+  );
+  const button = document.createElement("button");
+
+  button.type = "button";
+  button.className = "deal-place-button";
+  button.textContent = "Use selected place";
+  detail.append(button);
+
+  button.addEventListener("click", () => {
+    if (detail.dataset.placeId) {
+      delete detail.dataset.placeId;
+      value.textContent = "No place chosen";
+      button.textContent = "Use selected place";
+      return;
+    }
+
+    const place = getSelectedPlace();
+
+    if (!place) {
+      value.textContent =
+        "Search in Explore and open a place first.";
+      return;
+    }
+
+    detail.dataset.placeId = place.id;
+    value.textContent = [place.name, place.address]
+      .filter(Boolean)
+      .join(" · ");
+    button.textContent = "Clear place";
+  });
+
+  return detail;
 };
 
 const createDealReviewCard = (deal) => {
@@ -3430,6 +3482,9 @@ const createDealReviewCard = (deal) => {
     })
   );
 
+  const placePicker = createDealPlacePicker();
+  details.append(placePicker);
+
   const actions =
     document.createElement("footer");
 
@@ -3483,6 +3538,7 @@ const createDealReviewCard = (deal) => {
         dealId: deal.id,
         action: "approve",
         card,
+        placeId: placePicker.dataset.placeId || null,
       });
     }
   );

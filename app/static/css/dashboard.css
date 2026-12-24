@@ -3700,6 +3700,17 @@ svg {
   line-height: 1.5;
 }
 
+.deal-place-button {
+  margin-top: 10px;
+  padding: 7px 12px;
+  color: var(--dashboard-text);
+  background: transparent;
+  border: 1px solid var(--dashboard-border);
+  border-radius: 9px;
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
 .deal-review-link {
   display: inline-flex;
   align-items: center;

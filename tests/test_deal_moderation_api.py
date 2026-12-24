@@ -1,3 +1,5 @@
+import pytest
+
 from app.extensions import db
 from app.models import User
 from app.models.student_deal import (
@@ -426,3 +428,101 @@ def test_reject_requires_admin_access(
     )
 
     assert response.status_code == 401
+
+
+def add_deal(app, **overrides):
+    with app.app_context():
+        deal = build_deal(**overrides)
+        db.session.add(deal)
+        db.session.commit()
+
+        return deal.id
+
+
+def stored_place(app, deal_id):
+    with app.app_context():
+        return db.session.get(StudentDeal, deal_id).place_id
+
+
+def test_admin_can_link_a_place_while_approving(app, client):
+    authenticate_admin(app, client)
+    deal_id = add_deal(app)
+
+    response = client.post(
+        f"/api/v1/admin/deals/{deal_id}/approve",
+        json={"place_id": " place-1 "},
+    )
+
+    assert response.status_code == 200
+    assert stored_place(app, deal_id) == "place-1"
+
+
+@pytest.mark.parametrize(
+    "payload",
+    (
+        [],
+        {"place_id": 5},
+        {"place_id": "x" * 256},
+        {"place_id": "place\x00"},
+    ),
+)
+def test_invalid_place_leaves_the_deal_pending(app, client, payload):
+    authenticate_admin(app, client)
+    deal_id = add_deal(app)
+
+    response = client.post(
+        f"/api/v1/admin/deals/{deal_id}/approve",
+        json=payload,
+    )
+
+    assert response.status_code == 400
+
+    with app.app_context():
+        deal = db.session.get(StudentDeal, deal_id)
+
+        assert deal.status is DealStatus.PENDING
+
+
+def test_admin_can_set_and_clear_the_place_of_an_approved_deal(
+    app,
+    client,
+):
+    authenticate_admin(app, client)
+    deal_id = add_deal(app, status=DealStatus.APPROVED)
+    url = f"/api/v1/admin/deals/{deal_id}/place"
+
+    assert client.put(url, json={}).status_code == 400
+
+    for place_id in ("place-1", None):
+        response = client.put(url, json={"place_id": place_id})
+
+        assert response.status_code == 200
+        assert response.get_json()["deal"]["place_id"] == place_id
+        assert stored_place(app, deal_id) == place_id
+
+
+def test_place_can_only_be_set_on_an_existing_approved_deal(
+    app,
+    client,
+):
+    authenticate_admin(app, client)
+    deal_id = add_deal(app)
+    body = {"place_id": "place-1"}
+
+    assert client.put(
+        f"/api/v1/admin/deals/{deal_id}/place",
+        json=body,
+    ).status_code == 409
+    assert client.put(
+        "/api/v1/admin/deals/999/place",
+        json=body,
+    ).status_code == 404
+
+
+def test_setting_a_place_requires_admin_access(app, client):
+    deal_id = add_deal(app, status=DealStatus.APPROVED)
+
+    assert client.put(
+        f"/api/v1/admin/deals/{deal_id}/place",
+        json={"place_id": "place-1"},
+    ).status_code == 401
