@@ -77,7 +77,7 @@ def test_search_api_applies_server_side_filters(client):
     assert [
         place["id"]
         for place in data["results"]
-    ] == ["elevate-cuts"]
+    ] == ["sample-barber-three"]
 
 
 def test_search_api_returns_exact_filter_status(
@@ -290,8 +290,8 @@ def test_search_api_returns_normalized_place_fields(client):
 
     place = response.get_json()["results"][0]
 
-    assert place["id"] == "portland-fade-studio"
-    assert place["name"] == "Portland Fade Studio"
+    assert place["id"] == "sample-barber-one"
+    assert place["name"] == "Sample Barber One"
     assert place["category"] == "Barber shop"
     assert place["rating"] == 4.9
     assert place["open_now"] is True
