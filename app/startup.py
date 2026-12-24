@@ -41,6 +41,7 @@ def check_settings(config) -> None:
     _require_postgresql(config)
     _require_redis_address(config)
     _require_secret_keys(config)
+    _require_events_service(config)
     _require_no_outside_calls_in_demo(config)
 
 
@@ -113,6 +114,32 @@ def _require_secret_keys(config) -> None:
     if keys["SECRET_KEY"] == keys["DEMAND_CODE_KEY"]:
         raise StartupError(
             "SECRET_KEY and DEMAND_CODE_KEY must be different."
+        )
+
+
+def _require_events_service(config) -> None:
+    url = config.get("EVENTS_SERVICE_URL")
+
+    if not url:
+        return
+
+    if not url.startswith(("http://", "https://")):
+        raise StartupError(
+            "EVENTS_SERVICE_URL must start with http:// or https://."
+        )
+
+    secret = config.get("EVENTS_SERVICE_SECRET") or ""
+
+    # The Go service has the same rule.
+    if len(secret) < 32 or secret.startswith("replace-with-"):
+        raise StartupError(
+            "Set EVENTS_SERVICE_SECRET to a random value of at least "
+            "32 characters."
+        )
+
+    if secret in (config.get("SECRET_KEY"), config.get("DEMAND_CODE_KEY")):
+        raise StartupError(
+            "EVENTS_SERVICE_SECRET must differ from the other keys."
         )
 
 

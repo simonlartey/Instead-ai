@@ -239,11 +239,12 @@ Dashboard refresh
 - OpenAI Python SDK
 - Requests
 - Gunicorn
+- Go, for the events service
 
 ### Data
 
 - PostgreSQL 16, in development, tests and production
-- Redis 7, prepared for background work and checked by the health route
+- Redis 7, with a stream that delivers demand events
 - SQLAlchemy ORM
 
 ### Frontend
@@ -302,6 +303,7 @@ instead-ai/
 │   └── screenshot-dashboard.png # README product screenshot
 ├── infra/                       # Databases for development, and the demo stack
 ├── migrations/                  # Alembic migration environment and revisions
+├── services/events/             # Go service that saves measurements and delivers events
 ├── tests/                       # Unit and integration tests
 ├── .env.example                 # Environment-variable template
 ├── .gitignore
@@ -382,6 +384,8 @@ You need Python 3.11, Docker with Compose, and Node.js only for JavaScript synta
 
 `docker compose -f infra/compose.yaml stop` stops PostgreSQL and Redis and keeps their data.
 
+The [events service](services/events/README.md) is optional. Without it, finished searches are not counted and demand events wait in PostgreSQL.
+
 ### Move from an earlier SQLite version
 
 Earlier versions kept their data in an SQLite file, which the first ones called `cityguide.db`. These steps call it `old.db`. Copy it once into the new, empty database:
@@ -424,6 +428,8 @@ Configuration is loaded from environment variables through `config.py`. Never co
 | `DEMAND_CODE_KEY` | Production and demo | Development fallback | Makes the codes that stand for people in demand events. Use a strong random value that differs from `SECRET_KEY`. If it changes, events saved earlier can't be found when someone stops sharing, and stay until they are 30 days old. |
 | `DATABASE_URL` | Yes | None | PostgreSQL connection string. The app does not start without one. |
 | `REDIS_URL` | No | None | Redis connection string. When it is set, `/health/ready` checks Redis. |
+| `EVENTS_SERVICE_URL` | No | None | Address of the [events service](services/events/README.md). Without it, finished searches are not counted. |
+| `EVENTS_SERVICE_SECRET` | With `EVENTS_SERVICE_URL` | None | Shared with that service. At least 32 random characters that differ from the other keys. |
 | `DEMO_SIGN_IN` | No | Off | `1` lets anyone sign in as an invented person. Works only when `APP_ENV` is `development` or `demo`. |
 | `DEMO_OVER_HTTP` | No | Off | `1` lets the demo keep its session cookie over plain HTTP, for a demo on your own computer. |
 | `GOOGLE_OAUTH_CLIENT_ID` | For Google login | None | Google OAuth client ID. |
@@ -767,7 +773,7 @@ A signed-in person can ask for something that is hard to find near them. Every c
 - `POST /api/v1/search-feedback` takes a search's `session_id`, a `community_id` and `found` as `true` or `false`. It returns choices that suit a request.
 - `GET` and `PUT /api/v1/me/consents` show and change `demand_sharing`, which is off by default and separate from sharing search text.
 
-With demand sharing on, a request or an answer also saves a demand event. The event has fixed choices, an area and a time. A code made with `DEMAND_CODE_KEY` stands for the person, so that one person counts once. Turning sharing off deletes those events, and so does cancelling a request. Events are deleted after 30 days, and requests after 180. [ADR 5](docs/adr/0005-consent-and-privacy.md) explains the choices, and [ADR 3](docs/adr/0003-outbox-and-redis-streams.md) explains the outbox that is saved with each event.
+With demand sharing on, a request, an answer or a finished search also saves a demand event. For a search, only what matches the fixed lists is saved, never the words. The event has fixed choices, an area and a time. A code made with `DEMAND_CODE_KEY` stands for the person, so that one person counts once. The fake assistant names no category, so with it every search counts as “other”. Turning sharing off deletes those events, and so does cancelling a request. Events are deleted after 30 days, and requests after 180. [ADR 5](docs/adr/0005-consent-and-privacy.md) explains the choices, and [ADR 3](docs/adr/0003-outbox-and-redis-streams.md) explains the outbox that is saved with each event.
 
 An area for real people is added with a command. Totals about fewer people than its smallest group, 11 or more, are never shown:
 

@@ -13,9 +13,11 @@ from app.demand.models import (
     Community,
     ConsentRecord,
     DemandEvent,
+    EventSource,
     EventType,
     OutboxEntry,
     Outcome,
+    PersonCode,
 )
 from app.extensions import db
 
@@ -34,6 +36,22 @@ def person_code(consent_id: UUID) -> str:
     """Return the code for one person during one consent."""
 
     return _keyed_digest("person", consent_id).hex()
+
+
+def allow_person_code(consent_id: UUID) -> str:
+    """
+    Let events use the code of this consent, and return it.
+
+    Call this only while the person's row is locked, so that it can't
+    undo a withdrawal.
+    """
+
+    code = person_code(consent_id)
+    db.session.execute(
+        insert(PersonCode).values(code=code).on_conflict_do_nothing()
+    )
+
+    return code
 
 
 def request_event_id(request_id: UUID) -> UUID:
@@ -72,10 +90,10 @@ def add_event(
             id=event_id,
             schema_version=SCHEMA_VERSION,
             event_type=event_type,
-            source="app",
+            source=EventSource.APP,
             community_id=community.id,
             is_synthetic=community.is_synthetic,
-            person_code=person_code(consent.id),
+            person_code=allow_person_code(consent.id),
             currency=CURRENCY,
             outcome=outcome,
             occurred_at=datetime.now(timezone.utc),
@@ -100,9 +118,14 @@ def delete_event(event_id: UUID) -> None:
 
 
 def delete_events_of(consent_ids: Iterable[UUID]) -> None:
-    """Delete everything that was shared under these consents."""
+    """
+    Delete everything that was shared under these consents.
+
+    The database deletes the events with their codes. It also waits
+    for an event that is being saved at this moment.
+    """
 
     codes = [person_code(consent_id) for consent_id in consent_ids]
     db.session.execute(
-        delete(DemandEvent).where(DemandEvent.person_code.in_(codes))
+        delete(PersonCode).where(PersonCode.code.in_(codes))
     )

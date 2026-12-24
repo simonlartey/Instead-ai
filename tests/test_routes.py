@@ -937,7 +937,9 @@ def test_privacy_page_explains_requests(client):
     page = client.get("/privacy").get_data(as_text=True)
 
     assert 'id="requests"' in page
-    assert "Count my requests in" in page
+    text = " ".join(page.split())
+    assert "Count my searches and requests in local demand" in text
+    assert "each finished search" in text
 
 
 def test_every_choice_has_a_label():

@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 
 from sqlalchemy import select, update
 
-from app.demand.events import delete_events_of
+from app.demand.events import allow_person_code, delete_events_of
 from app.demand.models import ConsentRecord, ConsumerRequest
 from app.extensions import db
 from app.models.user import User
@@ -10,7 +10,10 @@ from app.models.user import User
 
 # Raise this when the text people agree to changes in meaning. Older
 # agreements then stop counting until the person agrees again.
-CONSENT_VERSION = 1
+#
+# 1: requests, and answers to "Did you find what you need?"
+# 2: also finished searches
+CONSENT_VERSION = 2
 
 
 def lock_user(user_id: int) -> None:
@@ -60,6 +63,8 @@ def set_consent(user_id: int, granted: bool) -> ConsentRecord | None:
             granted_at=now,
         )
         db.session.add(consent)
+        db.session.flush()
+        allow_person_code(consent.id)
     else:
         consent = None
         delete_events_of(

@@ -73,6 +73,30 @@ try:
         bool(areas) and all(area["is_synthetic"] for area in areas),
     )
 
+    request = urllib.request.Request(
+        ADDRESS + "/api/v1/me/consents",
+        data=b'{"demand_sharing": true}',
+        headers={"Content-Type": "application/json"},
+        method="PUT",
+    )
+    with browser.open(request, timeout=20) as response:
+        check("a person can share demand", response.status == 200)
+
+    # This search and the request below each save an event.
+    _, body = load(
+        "/api/v1/search",
+        json.dumps(
+            {
+                "query": "coffee",
+                "location": {
+                    "latitude": areas[0]["latitude"],
+                    "longitude": areas[0]["longitude"],
+                },
+            }
+        ).encode(),
+    )
+    check("a search near an area works", "results" in json.loads(body))
+
     _, body = load(
         "/api/v1/needs",
         json.dumps(

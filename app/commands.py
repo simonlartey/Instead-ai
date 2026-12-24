@@ -6,6 +6,7 @@ from flask import current_app
 from flask.cli import AppGroup, with_appcontext
 from sqlalchemy.exc import IntegrityError
 
+from app.demand.service_role import set_up_service_role
 from app.extensions import db
 from app.models import Community
 from app.services.demo_service import (
@@ -121,6 +122,33 @@ def add_community(
         raise click.ClickException(str(error)) from error
 
     click.echo(f"Area added: {name}.")
+
+
+events_commands = AppGroup("events", help="Set up the events service.")
+
+
+@events_commands.command("set-up-role")
+@click.option("--name", default="instead_events", show_default=True)
+@click.option(
+    "--password",
+    envvar="EVENTS_DATABASE_PASSWORD",
+    prompt=True,
+    hide_input=True,
+    help="Read from EVENTS_DATABASE_PASSWORD if it is set.",
+)
+def set_up_role(name: str, password: str) -> None:
+    """Give the Go service its own database role. Safe to repeat."""
+
+    if not password.strip():
+        raise click.ClickException("The password is empty.")
+
+    try:
+        check_database(current_app._get_current_object())
+        set_up_service_role(name, password)
+    except (StartupError, ValueError) as error:
+        raise click.ClickException(str(error)) from error
+
+    click.echo(f"The role {name} is ready.")
 
 
 @click.command("import-sqlite")

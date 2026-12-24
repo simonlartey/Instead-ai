@@ -33,6 +33,12 @@ class RequestStatus(StrEnum):
 class EventType(StrEnum):
     NEED_REQUESTED = "need_requested"
     RESULT_FEEDBACK = "result_feedback"
+    SEARCH_COMPLETED = "search_completed"
+
+
+class EventSource(StrEnum):
+    APP = "app"
+    SIMULATOR = "simulator"
 
 
 class Outcome(StrEnum):
@@ -197,6 +203,20 @@ class ConsumerRequest(_Wish, db.Model):
     community: Mapped[Community] = relationship(lazy="joined")
 
 
+class PersonCode(db.Model):
+    """
+    A code that events may use now.
+
+    It is deleted when the person stops sharing, and the database then
+    deletes its events. An event that arrives later has no code to
+    point at, so it can't be saved.
+    """
+
+    __tablename__ = "demand_person_codes"
+
+    code: Mapped[str] = mapped_column(String(64), primary_key=True)
+
+
 class DemandEvent(_Wish, db.Model):
     """
     A sign of demand, with the person taken out.
@@ -222,7 +242,13 @@ class DemandEvent(_Wish, db.Model):
             f"AND {_one_of('outcome', Outcome)}",
             name="ck_demand_events_outcome",
         ),
-        CheckConstraint("source = 'app'", name="ck_demand_events_source"),
+        CheckConstraint(
+            _one_of("source", EventSource), name="ck_demand_events_source"
+        ),
+        CheckConstraint(
+            "source <> 'simulator' OR is_synthetic",
+            name="ck_demand_events_simulator",
+        ),
         CheckConstraint(
             "currency = 'USD'", name="ck_demand_events_currency"
         ),
@@ -241,7 +267,14 @@ class DemandEvent(_Wish, db.Model):
     source: Mapped[str] = mapped_column(String(20), nullable=False)
     community_id: Mapped[int] = mapped_column(nullable=False)
     is_synthetic: Mapped[bool] = mapped_column(nullable=False)
-    person_code: Mapped[str] = mapped_column(String(64), nullable=False)
+    person_code: Mapped[str] = mapped_column(
+        ForeignKey(
+            "demand_person_codes.code",
+            name="fk_demand_events_person_code",
+            ondelete="CASCADE",
+        ),
+        nullable=False,
+    )
     currency: Mapped[str] = mapped_column(String(3), nullable=False)
     outcome: Mapped[str | None] = mapped_column(String(20))
     occurred_at: Mapped[datetime] = mapped_column(
