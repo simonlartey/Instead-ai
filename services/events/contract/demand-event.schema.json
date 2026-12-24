@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Demand event, version 1",
+  "description": "What Flask and the simulator send to POST /internal/events. Every value is fixed or a code. There is no field for text that a person writes, a location or a place.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "id",
+    "schema_version",
+    "event_type",
+    "source",
+    "community_id",
+    "person_code",
+    "category",
+    "budget_cents",
+    "currency",
+    "time_window",
+    "needs",
+    "outcome",
+    "occurred_at"
+  ],
+  "properties": {
+    "id": {
+      "description": "Sending the same ID again has no effect.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "schema_version": { "const": 1 },
+    "event_type": {
+      "enum": ["need_requested", "result_feedback", "search_completed"]
+    },
+    "source": { "enum": ["app", "simulator"] },
+    "community_id": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 2147483647
+    },
+    "person_code": {
+      "description": "Made by Flask. It ends when the person stops sharing.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "category": {
+      "enum": [
+        "meals",
+        "coffee",
+        "groceries",
+        "shopping",
+        "personal_care",
+        "repairs",
+        "study_space",
+        "sports",
+        "entertainment",
+        "transport",
+        "other"
+      ]
+    },
+    "budget_cents": { "enum": [null, 1000, 2000, 3500, 5000, 10000] },
+    "currency": { "const": "USD" },
+    "time_window": {
+      "enum": [null, "morning", "afternoon", "evening", "late_night"]
+    },
+    "needs": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "enum": [
+          "delivery",
+          "group_friendly",
+          "outdoor",
+          "outlets",
+          "quiet",
+          "student_discount",
+          "vegetarian",
+          "walkable",
+          "wifi"
+        ]
+      }
+    },
+    "outcome": { "enum": [null, "found", "not_found"] },
+    "occurred_at": {
+      "description": "UTC, with up to 6 decimals.",
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,6})?Z$"
+    }
+  },
+  "if": {
+    "properties": { "event_type": { "const": "result_feedback" } },
+    "required": ["event_type"]
+  },
+  "then": { "properties": { "outcome": { "type": "string" } } },
+  "else": { "properties": { "outcome": { "type": "null" } } }
+}

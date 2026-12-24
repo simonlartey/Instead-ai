@@ -133,7 +133,7 @@ def test_an_older_agreement_stops_counting(
     app, signed_in_client, area, share, monkeypatch
 ):
     share(True)
-    monkeypatch.setattr(consent_module, "CONSENT_VERSION", 2)
+    monkeypatch.setattr(consent_module, "CONSENT_VERSION", 99)
 
     assert ask(signed_in_client, area).get_json()["request"][
         "is_shared"

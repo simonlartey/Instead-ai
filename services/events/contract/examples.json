@@ -1,0 +1,53 @@
+{
+  "about": "Python and Go both check these. Each case changes the valid event; a value of \"(missing)\" removes the field.",
+  "valid_event": {
+    "id": "0b1c2d3e-4f50-4617-8829-3a4b5c6d7e8f",
+    "schema_version": 1,
+    "event_type": "search_completed",
+    "source": "app",
+    "community_id": 1,
+    "person_code": "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff",
+    "category": "meals",
+    "budget_cents": null,
+    "currency": "USD",
+    "time_window": "late_night",
+    "needs": ["quiet", "wifi"],
+    "outcome": null,
+    "occurred_at": "2026-12-24T18:30:00.123456Z"
+  },
+  "valid": {
+    "no needs or time": { "needs": [], "time_window": null },
+    "a budget": { "budget_cents": 2000 },
+    "a time without decimals": { "occurred_at": "2026-12-24T18:30:00Z" },
+    "feedback": { "event_type": "result_feedback", "outcome": "not_found" },
+    "a simulated request": { "event_type": "need_requested", "source": "simulator" }
+  },
+  "invalid": {
+    "an unknown field": { "query": "late food" },
+    "an email field": { "email": "person@example.com" },
+    "a missing field": { "person_code": "(missing)" },
+    "a missing optional value": { "budget_cents": "(missing)" },
+    "another version": { "schema_version": 2 },
+    "a version as text": { "schema_version": "1" },
+    "an unknown type": { "event_type": "page_opened" },
+    "an unknown source": { "source": "browser" },
+    "an ID in capitals": { "id": "0B1C2D3E-4F50-4617-8829-3A4B5C6D7E8F" },
+    "an ID that is no UUID": { "id": "42" },
+    "an area below 1": { "community_id": 0 },
+    "an area that is too large": { "community_id": 2147483648 },
+    "an area as text": { "community_id": "1" },
+    "a short person code": { "person_code": "00112233" },
+    "free text as category": { "category": "somewhere quiet to eat" },
+    "a budget outside the list": { "budget_cents": 1234 },
+    "another currency": { "currency": "EUR" },
+    "an unknown time": { "time_window": "at 8:15" },
+    "an unknown need": { "needs": ["halal"] },
+    "a repeated need": { "needs": ["wifi", "wifi"] },
+    "needs as text": { "needs": "wifi" },
+    "a search with an outcome": { "outcome": "found" },
+    "feedback without an outcome": { "event_type": "result_feedback" },
+    "a time zone other than UTC": { "occurred_at": "2026-12-24T18:30:00+01:00" },
+    "a date that does not exist": { "occurred_at": "2026-02-31T18:30:00Z" },
+    "a time that is null": { "occurred_at": null }
+  }
+}

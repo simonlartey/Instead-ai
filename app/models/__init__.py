@@ -4,6 +4,7 @@ from app.demand.models import (
     ConsumerRequest,
     DemandEvent,
     OutboxEntry,
+    PersonCode,
 )
 from app.models.deployment_mark import DeploymentMark
 from app.models.place_tip import PlaceTip, TipStatus
@@ -34,6 +35,7 @@ __all__ = [
     "DemandEvent",
     "DeploymentMark",
     "OutboxEntry",
+    "PersonCode",
     "PlaceTip",
     "SavedList",
     "SavedListPlace",
