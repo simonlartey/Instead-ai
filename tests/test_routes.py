@@ -676,13 +676,13 @@ def test_dashboard_uses_discovery_focused_sidebar(client, app):
         "Saved Places",
         "Categories",
         "Student Deals",
-        "Community Picks",
         "History",
     ]
 
     for label in expected_labels:
         assert label in html
 
+    assert "Community Picks" not in html
     assert "New Chat" not in html
     assert "Recent chats" not in html
     assert ">Home<" not in html
@@ -691,7 +691,6 @@ def test_dashboard_uses_discovery_focused_sidebar(client, app):
     assert 'data-lucide="compass"' in html
     assert 'data-lucide="layout-grid"' in html
     assert 'data-lucide="badge-percent"' in html
-    assert 'data-lucide="users"' in html
     assert 'data-lucide="history"' in html
 
 

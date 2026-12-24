@@ -1991,6 +1991,14 @@ svg {
   font-weight: 650;
 }
 
+.recommendation-tip-count {
+  margin-left: 6px;
+}
+
+.recommendation-tip-count[hidden] {
+  display: none;
+}
+
 .recommendation-actions {
   display: grid;
   align-content: center;
@@ -2460,6 +2468,90 @@ svg {
   height: 16px;
   flex: 0 0 auto;
   color: var(--dashboard-accent);
+}
+
+.place-tips {
+  margin-top: 25px;
+}
+
+.place-tips h3 {
+  font-size: 0.83rem;
+}
+
+.place-tips-message {
+  margin-top: 8px;
+  color: var(--dashboard-muted);
+  font-size: 0.72rem;
+  line-height: 1.45;
+}
+
+.place-tips ul {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+  list-style: none;
+}
+
+.place-tips ul:empty {
+  display: none;
+}
+
+.place-tips li {
+  padding: 10px 12px;
+  overflow-wrap: anywhere;
+  color: #bdc7c3;
+  background: var(--dashboard-surface-soft);
+  border: 1px solid var(--dashboard-border);
+  border-radius: 10px;
+  font-size: 0.76rem;
+  line-height: 1.45;
+}
+
+.place-tip-form {
+  margin-top: 16px;
+}
+
+.place-tip-form label {
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.place-tip-form textarea {
+  width: 100%;
+  margin-top: 7px;
+  padding: 10px 12px;
+  color: var(--dashboard-text);
+  background: var(--dashboard-surface-soft);
+  border: 1px solid var(--dashboard-border);
+  border-radius: 10px;
+  font: inherit;
+  font-size: 0.76rem;
+  line-height: 1.45;
+  resize: vertical;
+}
+
+.place-tip-form-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 7px;
+  color: var(--dashboard-muted);
+  font-size: 0.7rem;
+}
+
+.place-tip-form button {
+  min-height: 36px;
+  padding: 0 14px;
+  color: #101412;
+  background: var(--dashboard-accent);
+  border: 0;
+  border-radius: 10px;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.place-tip-form button:disabled {
+  opacity: 0.5;
 }
 
 .place-detail-list {

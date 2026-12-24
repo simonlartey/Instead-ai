@@ -296,3 +296,30 @@ def test_invalid_lookups_are_rejected(signed_in_client, place_ids):
 
 def test_lookup_requires_sign_in(client):
     assert look_up(client, ["place-1"]).status_code == 401
+
+
+def test_dashboard_shows_the_tip_form_only_to_students(app, client):
+    user_id = sign_in(app, client)
+    html = client.get("/dashboard").text
+
+    assert "From Colby students" in html
+    assert "data-place-tip-form" in html
+
+    with app.app_context():
+        db.session.get(User, user_id).google_sub = None
+        db.session.commit()
+
+    html = client.get("/dashboard").text
+
+    assert "From Colby students" in html
+    assert "data-place-tip-form" not in html
+
+
+def test_tip_text_is_never_rendered_as_html(client):
+    script = client.get("/static/js/dashboard.js").text
+    start = script.index("const renderTipCounts")
+    end = script.index("const updatePlaceDetails")
+    tips_script = script[start:end]
+
+    assert "item.textContent = tip.text" in tips_script
+    assert "innerHTML" not in tips_script

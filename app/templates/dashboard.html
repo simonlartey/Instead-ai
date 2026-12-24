@@ -153,19 +153,6 @@
         <a
           href="#"
           class="sidebar-link nav-link"
-          aria-label="Community Picks"
-        >
-          <span
-            aria-hidden="true"
-            data-lucide="users"
-          ></span>
-
-            <span class="sidebar-link-label">Community Picks</span>
-        </a>
-
-        <a
-          href="#"
-          class="sidebar-link nav-link"
           aria-label="History"
         >
           <span
@@ -1560,6 +1547,53 @@
               <h3 id="place-match-reasons-title">Why this matches your request</h3>
 
               <ul data-place-reasons></ul>
+            </section>
+
+            <section
+              class="place-tips"
+              aria-labelledby="place-tips-title"
+              data-place-tips
+              hidden
+            >
+              <h3 id="place-tips-title">From Colby students</h3>
+
+              <p
+                class="place-tips-message"
+                data-place-tips-message
+              ></p>
+
+              <ul data-place-tips-list></ul>
+
+              {% if can_submit_tips %}
+              <form class="place-tip-form" data-place-tip-form>
+                <label for="place-tip-text">Share a tip</label>
+
+                <textarea
+                  id="place-tip-text"
+                  name="text"
+                  rows="3"
+                  maxlength="280"
+                  placeholder="What should other students know?"
+                  aria-describedby="place-tip-hint"
+                  required
+                ></textarea>
+
+                <div class="place-tip-form-footer">
+                  <span data-place-tip-count>0/280</span>
+                  <button type="submit">Send for review</button>
+                </div>
+
+                <p id="place-tip-hint" class="place-tips-message">
+                  Reviewed before it appears. Your name is not shown.
+                </p>
+
+                <p
+                  class="place-tips-message"
+                  data-place-tip-status
+                  role="status"
+                ></p>
+              </form>
+              {% endif %}
             </section>
 
             <section class="place-detail-list" aria-labelledby="place-detail-list-title">
