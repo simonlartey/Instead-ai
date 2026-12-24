@@ -526,9 +526,10 @@ def test_dashboard_persists_selected_location(client):
 
     assert (
         'LOCATION_STORAGE_KEY =\n'
-        '  "cityguide:selected-location"'
+        '  "instead:selected-location"'
         in javascript
     )
+    assert "moveOldStoredLocation();" in javascript
 
     assert "window.localStorage.getItem" in javascript
     assert "window.localStorage.setItem" in javascript

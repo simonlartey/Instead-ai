@@ -125,8 +125,13 @@ const DEFAULT_LOCATION = Object.freeze({
 });
 
 const LOCATION_STORAGE_KEY =
+  "instead:selected-location";
+
+const OLD_LOCATION_STORAGE_KEY =
   "cityguide:selected-location";
 
+// These two keep the app's old name, because browsers that have not
+// been used since then still hold places under them.
 const BROWSER_SAVED_PLACE_IDS_KEY =
   "cityguide:saved-place-ids";
 
@@ -211,8 +216,28 @@ const isValidStoredLocation = (location) =>
   location.longitude >= -180 &&
   location.longitude <= 180;
 
+// Earlier versions stored the location under another name.
+const moveOldStoredLocation = () => {
+  const { localStorage } = window;
+  const oldValue = localStorage.getItem(
+    OLD_LOCATION_STORAGE_KEY
+  );
+
+  if (oldValue === null) {
+    return;
+  }
+
+  if (localStorage.getItem(LOCATION_STORAGE_KEY) === null) {
+    localStorage.setItem(LOCATION_STORAGE_KEY, oldValue);
+  }
+
+  localStorage.removeItem(OLD_LOCATION_STORAGE_KEY);
+};
+
 const loadStoredLocation = () => {
   try {
+    moveOldStoredLocation();
+
     const storedValue = window.localStorage.getItem(
       LOCATION_STORAGE_KEY
     );
