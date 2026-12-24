@@ -144,7 +144,8 @@ The dashboard supports:
 - conversational follow-ups;
 - result replacement after refinements and new searches;
 - place actions such as directions and external links when available;
-- saved places that are stored with the account and appear on every device.
+- saved places that are stored with the account and appear on every device;
+- named lists of saved places, such as "Date night".
 
 ### Authentication
 
@@ -732,6 +733,18 @@ GET /api/v1/place-photo
 
 This endpoint retrieves configured place photos without exposing provider implementation details directly in the frontend.
 
+### Lists of saved places
+
+A person can have up to 20 lists, and a saved place can be in several. Every response holds all lists of the signed-in user, as `{"lists": [{"id": 1, "name": "Date night", "place_ids": ["..."]}]}`.
+
+- `GET /api/v1/saved-lists` returns the lists by name.
+- `POST /api/v1/saved-lists` makes a list from `{"name": "..."}` and also returns its `created_id`.
+- `PATCH /api/v1/saved-lists/<id>` renames a list.
+- `DELETE /api/v1/saved-lists/<id>` deletes a list. Its places stay saved.
+- `POST /api/v1/saved-lists/<id>/places` adds saved places, and `/places/remove` takes them out, as `{"place_ids": ["..."]}`.
+
+The database itself keeps a list to places that its owner saved. Removing a saved place takes it out of every list.
+
 ### Saved places
 
 Saved places belong to the signed-in account, up to 100 per person. Only the Google place ID and the time it was saved are stored. IDs are sent in the request body as `{"place_ids": ["..."]}`.
@@ -739,7 +752,7 @@ Saved places belong to the signed-in account, up to 100 per person. Only the Goo
 - `GET /api/v1/saved-places` returns the saved IDs, newest first.
 - `POST /api/v1/saved-places` saves places. Repeating a request is safe.
 - `POST /api/v1/saved-places/remove` removes places.
-- `POST /api/v1/saved-places/details` looks up at most 10 saved places. Places that cannot be loaded are listed under `unavailable`. With the Google provider, each place is one paid request. A place comes with at most one photo reference, which the dashboard loads through the place-photo proxy.
+- `POST /api/v1/saved-places/details` looks up at most 25 saved places. Places that cannot be loaded are listed under `unavailable`. With the Google provider, each place is one paid request. A place comes with at most one photo reference, which the dashboard loads through the place-photo proxy.
 
 ### Usage counts
 
