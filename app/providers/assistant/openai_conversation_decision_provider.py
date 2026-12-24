@@ -57,6 +57,7 @@ class OpenAIConversationDecisionProvider(
     ) -> ConversationDecision:
         response = self.client.responses.create(
             model=self.model,
+            store=False,
             instructions=(
                 "Classify the latest follow-up message in an "
                 "existing local-search conversation. Return only "

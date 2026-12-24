@@ -58,6 +58,7 @@ class OpenAIAssistantProvider(AssistantProvider):
 
         response = self.client.responses.create(
             model=self.model,
+            store=False,
             instructions=(
                 "Extract structured local-search intent from the user's "
                 "request. Return only valid JSON with these keys: "
@@ -154,6 +155,7 @@ class OpenAIAssistantProvider(AssistantProvider):
 
         response = self.client.responses.create(
             model=self.model,
+            store=False,
             instructions=(
                 "Answer the user's local-search request. "
                 f"{self._grounding_instructions()}"
@@ -181,6 +183,7 @@ class OpenAIAssistantProvider(AssistantProvider):
 
         response = self.client.responses.create(
             model=self.model,
+            store=False,
             instructions=(
                 "Continue the current local-search conversation using "
                 "the existing result set. Do not perform or imply a new "
