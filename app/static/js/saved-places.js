@@ -9,6 +9,8 @@ const NO_CITY = "Other places";
 
 // What the user chose on the page. Kept until the page is closed.
 const savedPlacesView = {
+  // The ID of the chosen list, or null for all places.
+  list: null,
   search: "",
   city: "",
   category: "",
@@ -79,10 +81,11 @@ const getSavedPlaceEntries = () =>
       };
     });
 
-const matchesSavedPlacesView = ({ place, city }) => {
+const matchesSavedPlacesView = ({ placeId, place, city }) => {
   const search = savedPlacesView.search.trim().toLowerCase();
 
   return (
+    isInChosenList(placeId) &&
     (!savedPlacesView.city || city === savedPlacesView.city) &&
     (!savedPlacesView.category ||
       place?.category === savedPlacesView.category) &&
@@ -140,7 +143,8 @@ const groupSavedPlacesByCity = (entries) => {
 
 const hasSavedPlacesFilter = () =>
   Boolean(
-    savedPlacesView.search.trim() ||
+    getChosenList() ||
+      savedPlacesView.search.trim() ||
       savedPlacesView.city ||
       savedPlacesView.category ||
       savedPlacesView.openNow
@@ -298,6 +302,7 @@ const createSavedCardActions = (place) => {
       link.title = action.ariaLabel;
       actions.append(link);
     });
+  actions.append(createListPickerButton(place));
 
   return actions;
 };
@@ -606,6 +611,8 @@ const drawSavedPlaces = () => {
     collectNames(({ place }) => place?.category)
   );
 
+  drawSavedLists();
+
   const candidates = entries.filter(matchesSavedPlacesView);
   const matches = savedPlacesView.openNow
     ? candidates.filter(({ place }) => place?.open_now === true)
@@ -629,6 +636,14 @@ const drawSavedPlaces = () => {
     candidates.some(
       ({ place }) => place && !hasLiveDetails(place)
     );
+
+  document.querySelector(
+    "[data-saved-places-no-match]"
+  ).textContent =
+    getChosenList() && countPlacesInList(getChosenList()) === 0
+      ? "This list is empty. Go to All places and use the list " +
+        "button on a place to add it."
+      : "No saved place matches. Try another name or filter.";
 
   entries.forEach(({ placeId }) =>
     updateSavedPlaceButtons(placeId)
@@ -727,6 +742,16 @@ const renderSavedPlacesView = async () => {
     );
   }
 
+  try {
+    await loadSavedLists();
+  } catch (error) {
+    console.warn(error);
+    failure ||= describeSavedPlacesError(
+      "Your lists could not be loaded.",
+      error
+    );
+  }
+
   drawSavedPlaces();
   emptyState.hidden =
     Boolean(failure) || savedPlaceIds.size > 0;
@@ -735,6 +760,8 @@ const renderSavedPlacesView = async () => {
 };
 
 const initializeSavedPlacesView = () => {
+  initializeSavedLists();
+
   document
     .querySelector("[data-saved-places-retry]")
     ?.addEventListener("click", () => {
