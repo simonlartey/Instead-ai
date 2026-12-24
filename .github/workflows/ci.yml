@@ -77,9 +77,75 @@ jobs:
       - name: Sign in and search
         run: python3 infra/check_demo.py
 
+      - name: Check that both events reach Redis
+        run: |
+          for attempt in $(seq 20); do
+            count=$(docker compose -f infra/compose.demo.yaml exec -T redis redis-cli XLEN instead:events)
+            if [ "$count" -ge 2 ]; then exit 0; fi
+            sleep 1
+          done
+          echo "Only $count of 2 events are in the stream."
+          exit 1
+
       - name: Show the logs
         if: failure()
         run: docker compose -f infra/compose.demo.yaml logs --no-color
+
+  events:
+    name: Go events service
+    runs-on: ubuntu-latest
+
+    env:
+      DATABASE_URL: postgresql://instead:local-only@127.0.0.1:55432/instead_test
+      EVENTS_DATABASE_PASSWORD: local-only
+      EVENTS_TEST_OWNER_URL: postgresql://instead:local-only@127.0.0.1:55432/instead_test
+      EVENTS_TEST_DATABASE_URL: postgresql://instead_events:local-only@127.0.0.1:55432/instead_test
+      EVENTS_TEST_REDIS_URL: redis://127.0.0.1:56379/1
+
+    defaults:
+      run:
+        working-directory: services/events
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.26.12"
+          cache-dependency-path: services/events/go.sum
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Check the format and the code
+        run: |
+          test -z "$(gofmt -l .)"
+          go mod tidy -diff
+          go vet ./...
+          go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...
+
+      - name: Check for known vulnerabilities
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
+
+      - name: Start PostgreSQL and Redis
+        working-directory: .
+        run: docker compose -f infra/compose.yaml up --build --detach --wait
+
+      - name: Create the tables and the role
+        working-directory: .
+        run: |
+          pip install -r requirements.txt
+          flask --app run.py db upgrade
+          flask --app run.py events set-up-role
+
+      - name: Run tests with the race detector
+        # One package at a time, because they share a database.
+        run: go test -race -p 1 -count=1 ./...
 
   audit:
     name: Dependency audit

@@ -1,0 +1,10 @@
+# Nothing is copied into the image unless it is listed here.
+*
+!go.mod
+!go.sum
+!*.go
+!contract
+!internal
+**/*_test.go
+internal/testkit
+loadtest
