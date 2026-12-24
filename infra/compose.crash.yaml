@@ -1,0 +1,39 @@
+# Used by infra/crash_demo.py on top of compose.demo.yaml. Everything has
+# its own name, so the demo and the development database stay as they are.
+name: instead-crash
+
+services:
+  postgres:
+    image: instead-crash-postgres
+
+  migrate:
+    image: instead-crash-web
+
+  web:
+    image: instead-crash-web
+    environment:
+      # Lets this invented person open /admin/demand.
+      USAGE_VIEWER_EMAILS: ada.example@demo.invalid
+    ports: !override
+      - "127.0.0.1:8002:8000"
+
+  events:
+    image: instead-crash-events
+
+  # Shorter waits than usual, so that nobody has to watch for minutes.
+  events-relay:
+    image: instead-crash-events
+    environment:
+      EVENTS_LEASE_SECONDS: "3"
+
+  worker:
+    image: instead-crash-web
+    environment:
+      WORKER_RETRY_SECONDS: "2"
+      WORKER_REPAIR_SECONDS: "5"
+
+volumes:
+  demo-postgres-data:
+    name: instead-crash-postgres
+  demo-redis-data:
+    name: instead-crash-redis

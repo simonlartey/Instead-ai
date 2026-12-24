@@ -92,6 +92,18 @@ jobs:
         if: failure()
         run: docker compose -f infra/compose.demo.yaml logs --no-color
 
+  crash:
+    name: Crash demo
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Stop and wipe parts of the system, then compare the totals
+        run: python3 infra/crash_demo.py
+
   events:
     name: Go events service
     runs-on: ubuntu-latest
