@@ -148,6 +148,7 @@ def create_app(config_class=Config):
     from app.commands import (
         community_commands,
         demo_commands,
+        events_commands,
         import_sqlite_command,
     )
     from app.oauth import create_google_blueprint
@@ -169,6 +170,7 @@ def create_app(config_class=Config):
 
     app.cli.add_command(community_commands)
     app.cli.add_command(demo_commands)
+    app.cli.add_command(events_commands)
     app.cli.add_command(import_sqlite_command)
 
     app.register_blueprint(health_bp)
