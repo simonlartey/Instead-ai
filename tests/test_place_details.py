@@ -33,6 +33,15 @@ def test_google_place_is_looked_up_with_few_fields(
         "location": {"latitude": 44.5, "longitude": -69.6},
         "primaryTypeDisplayName": {"text": "Cafe"},
         "businessStatus": "OPERATIONAL",
+        "photos": [
+            {
+                "name": f"places/place-1/photos/{number}",
+                "widthPx": 800,
+                "heightPx": 600,
+                "authorAttributions": [{"displayName": "Sam"}],
+            }
+            for number in range(2)
+        ],
     }
 
     assert provider.get_place("place-1") == {
@@ -43,6 +52,14 @@ def test_google_place_is_looked_up_with_few_fields(
         "latitude": 44.5,
         "longitude": -69.6,
         "permanently_closed": False,
+        "photos": [
+            {
+                "name": "places/place-1/photos/0",
+                "width": 800,
+                "height": 600,
+                "author_attributions": [{"displayName": "Sam"}],
+            }
+        ],
     }
 
     session.get.assert_called_once_with(
@@ -50,7 +67,7 @@ def test_google_place_is_looked_up_with_few_fields(
         headers={
             "X-Goog-Api-Key": "test-api-key",
             "X-Goog-FieldMask": (
-                "id,displayName,formattedAddress,location,"
+                "id,photos,displayName,formattedAddress,location,"
                 "primaryTypeDisplayName,businessStatus"
             ),
         },
@@ -64,7 +81,10 @@ def test_google_place_can_be_permanently_closed(provider, session):
         "businessStatus": "CLOSED_PERMANENTLY",
     }
 
-    assert provider.get_place("place-1")["permanently_closed"] is True
+    place = provider.get_place("place-1")
+
+    assert place["permanently_closed"] is True
+    assert place["photos"] == []
 
 
 @pytest.mark.parametrize(
@@ -108,6 +128,7 @@ def test_mock_place_can_be_looked_up():
 
     assert place["name"] == "Sample Barber Two"
     assert place["permanently_closed"] is False
+    assert place["photos"] == []
 
     with pytest.raises(PlacesProviderError):
         provider.get_place("unknown-place")
