@@ -91,7 +91,7 @@ The dashboard supports multi-select filters and synchronizes visible filter stat
 
 A request is read as a set of needs, and each place is checked against them:
 
-- **Firm needs** are price, distance, minimum rating and open now. They come from the request or from the dashboard filters, and a filter wins over the request. Places known to miss one are left out.
+- **Firm needs** are price, distance, minimum rating and open now. Price, distance and open now are read from the request. All four can be set with the dashboard filters or a follow-up, and a filter wins over the request. Places known to miss one are left out.
 - **Soft needs** come from a fixed list, such as `quiet`, `outlets`, `vegan` and `late_night` (`app/models/soft_needs.py`). They never rule a place out.
 - Each need is **met**, **not met** or **unknown**. An unknown detail never counts as met, and does not rule a place out.
 
