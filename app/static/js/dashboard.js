@@ -1519,6 +1519,39 @@ const normalizePlaceForDashboard = (place, index) => ({
     : [],
 });
 
+const REASON_ICONS = {
+  met: { name: "check", label: "" },
+  not_met: { name: "x", label: "Does not match: " },
+  unknown: { name: "circle-help", label: "" },
+};
+
+const createReasonItem = (reason) => {
+  const { status, text } =
+    typeof reason === "string"
+      ? { status: "met", text: reason }
+      : reason;
+  const { name, label } =
+    REASON_ICONS[status] || REASON_ICONS.unknown;
+  const listItem = document.createElement("li");
+  const icon = document.createElement("span");
+
+  icon.setAttribute("aria-hidden", "true");
+  icon.setAttribute("data-lucide", name);
+  listItem.dataset.status = status;
+
+  if (label) {
+    const hiddenLabel = document.createElement("span");
+    hiddenLabel.className = "sr-only";
+    hiddenLabel.textContent = label;
+    listItem.append(hiddenLabel);
+  }
+
+  listItem.prepend(icon);
+  listItem.append(document.createTextNode(text));
+
+  return listItem;
+};
+
 const updateCurrentPlaces = (places) => {
   const normalizedPlaces = places.map(
     normalizePlaceForDashboard
@@ -5186,18 +5219,7 @@ const updatePlaceDetails = (placeId) => {
   const reasons = document.querySelector("[data-place-reasons]");
 
   reasons.replaceChildren(
-    ...(place.reasons || []).map((reason) => {
-      const listItem = document.createElement("li");
-      const icon = document.createElement("span");
-      const text = document.createTextNode(reason);
-
-      icon.setAttribute("aria-hidden", "true");
-      icon.setAttribute("data-lucide", "check");
-
-      listItem.append(icon, text);
-
-      return listItem;
-    })
+    ...(place.reasons || []).map(createReasonItem)
   );
 
   showPlaceTips(place.id);

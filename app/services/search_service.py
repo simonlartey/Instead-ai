@@ -9,6 +9,7 @@ from app.providers.places.base import PlacesProvider
 from app.schemas.search import SearchRequest
 from app.schemas.search_intent import apply_filters, firm_needs
 from app.services.conversation_manager import ConversationManager
+from app.services.match_explainer import explain_match
 from app.services.place_filter import PlaceFilter
 from app.services.place_relevance_ranker import (
     PlaceRelevanceRanker,
@@ -114,6 +115,10 @@ class SearchService:
             original_query=search_request.query,
             intent=intent,
         )
+        ranked_results = [
+            self._add_match_reasons(place, intent)
+            for place in ranked_results
+        ]
 
         assistant_response = self._generate_search_response(
             query=search_request.query,
@@ -129,6 +134,17 @@ class SearchService:
             filter_title=filter_result.title,
             filter_message=filter_result.message,
         )
+
+    @staticmethod
+    def _add_match_reasons(
+        place: dict,
+        intent: SearchIntent,
+    ) -> dict:
+        """Replace general reasons when the request states needs."""
+
+        reasons = explain_match(place, intent)
+
+        return {**place, "match_reasons": reasons} if reasons else place
 
     def _parse_search_intent(
         self,

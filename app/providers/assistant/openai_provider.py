@@ -211,7 +211,12 @@ class OpenAIAssistantProvider(AssistantProvider):
             if isinstance(value, (list, tuple)):
                 normalized_items = [
                     item.strip()
-                    for item in value
+                    for item in (
+                        item.get("text")
+                        if isinstance(item, dict)
+                        else item
+                        for item in value
+                    )
                     if isinstance(item, str) and item.strip()
                 ]
 
