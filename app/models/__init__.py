@@ -34,6 +34,7 @@ from app.models.usage import (
     WeeklyPlaceUsage,
 )
 from app.models.user import User
+from app.needs.models import NeedReading
 
 __all__ = [
     "Business",
@@ -51,6 +52,7 @@ __all__ = [
     "DeploymentMark",
     "FailedEvent",
     "NeedPhrase",
+    "NeedReading",
     "OpeningException",
     "OpeningInterval",
     "OutboxEntry",

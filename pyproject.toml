@@ -72,5 +72,5 @@ ignore_missing_imports = true
 [[tool.mypy.overrides]]
 # Flask-SQLAlchemy makes db.Model at run time, so mypy can't find it.
 # Ruff still finds undefined names here.
-module = ["app.catalog.models", "app.demand.models"]
+module = ["app.catalog.models", "app.demand.models", "app.needs.models"]
 disable_error_code = ["name-defined"]
