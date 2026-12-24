@@ -128,6 +128,7 @@ def create_app(config_class=Config):
         deal_moderation_api_bp,
         deals_api_bp,
         search_api_bp,
+        usage_api_bp,
     )
     from app.routes.auth import auth_bp
     from app.routes.main import main_bp
@@ -135,6 +136,7 @@ def create_app(config_class=Config):
     app.register_blueprint(main_bp)
     app.register_blueprint(auth_bp)
     app.register_blueprint(search_api_bp)
+    app.register_blueprint(usage_api_bp)
     app.register_blueprint(deals_api_bp)
     app.register_blueprint(
         deal_moderation_api_bp

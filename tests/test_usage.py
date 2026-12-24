@@ -1,11 +1,14 @@
 from datetime import date, timedelta
 
+import pytest
+
 from app.extensions import db
 from app.models import (
     DailyUsage,
     SearchSample,
     UsageAction,
     User,
+    WeeklyPlaceUsage,
 )
 from app.services.usage_service import (
     UsageService,
@@ -45,6 +48,52 @@ def test_contact_details_are_removed_from_shared_text():
     assert clean_search_text("cafe open 24 7 under $15") == (
         "cafe open 24 7 under $15"
     )
+
+
+def test_place_action_is_counted_without_linking_place_to_account(
+    app,
+    signed_in_client,
+):
+    for _ in range(2):
+        response = signed_in_client.post(
+            "/api/v1/usage/place-actions",
+            json={"action": "directions", "place_id": "place-1"},
+        )
+
+    assert response.status_code == 204
+    assert daily_counts(app) == {UsageAction.DIRECTIONS: 2}
+
+    with app.app_context():
+        place = db.session.scalars(
+            db.select(WeeklyPlaceUsage)
+        ).one()
+
+        assert (place.place_id, place.count) == ("place-1", 2)
+
+    assert "user_id" not in WeeklyPlaceUsage.__table__.c
+    assert "place_id" not in DailyUsage.__table__.c
+
+
+@pytest.mark.parametrize(
+    "payload",
+    (
+        None,
+        {"action": "search", "place_id": "place-1"},
+        {"action": "unknown", "place_id": "place-1"},
+        {"action": "directions"},
+        {"action": "directions", "place_id": "x" * 256},
+    ),
+)
+def test_invalid_place_actions_are_rejected(
+    signed_in_client,
+    payload,
+):
+    response = signed_in_client.post(
+        "/api/v1/usage/place-actions",
+        json=payload,
+    )
+
+    assert response.status_code == 400
 
 
 def test_counting_failure_does_not_break_search(

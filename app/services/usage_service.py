@@ -23,6 +23,16 @@ SEARCH_TEXT_RETENTION = timedelta(days=30)
 COUNT_RETENTION = timedelta(days=365)
 MAX_TEXT_LENGTH = 200
 
+PLACE_ACTIONS = frozenset(
+    {
+        UsageAction.PLACE_OPEN,
+        UsageAction.PLACE_SAVE,
+        UsageAction.DIRECTIONS,
+        UsageAction.WEBSITE,
+        UsageAction.CALL,
+    }
+)
+
 EMAIL_PATTERN = re.compile(r"\S+@\S+\.\S+")
 LONG_NUMBER_PATTERN = re.compile(r"\+?\d[\d\s().-]{5,}\d")
 
@@ -93,6 +103,13 @@ class UsageService:
             shared_text=text,
             is_follow_up=is_follow_up,
         )
+
+    def record_place_action(
+        self,
+        action: UsageAction,
+        place_id: str,
+    ) -> None:
+        self._record([action], place_id=place_id)
 
     def _record(
         self,
