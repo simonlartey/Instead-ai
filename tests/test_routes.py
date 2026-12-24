@@ -68,7 +68,7 @@ def test_signup_redirects_to_login(client):
         "/static/js/dashboard.js",
         "/static/images/hero_img.jpg",
         "/static/images/instead-logo.svg",
-        "/static/images/cityguide-transparent.png",
+        "/static/images/instead-transparent.png",
     ],
 )
 def test_static_assets_are_served(client, path):
