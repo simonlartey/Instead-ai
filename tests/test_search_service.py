@@ -903,3 +903,26 @@ def test_search_service_returns_empty_filter_status():
             "your search."
         ),
     }
+
+
+def test_assistant_failures_are_logged_without_the_search_text(caplog):
+    query = "private search text"
+
+    class BrokenAssistantProvider:
+        def parse_search_intent(self, query):
+            raise ValueError(f"Could not read: {query}")
+
+        def generate_search_response(self, query, places):
+            raise TimeoutError(f"No answer to: {query}")
+
+    provider = RecordingPlacesProvider()
+
+    SearchService(
+        places_provider=provider,
+        assistant_provider=BrokenAssistantProvider(),
+    ).search(SearchRequest(query=query))
+
+    assert provider.received_query == query
+    assert "Reading a request failed with ValueError" in caplog.text
+    assert "Writing an answer failed with TimeoutError" in caplog.text
+    assert query not in caplog.text
