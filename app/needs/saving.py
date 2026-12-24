@@ -15,7 +15,7 @@ from app.needs.reading import Found, Reading
 
 # Change this whenever the reader can give other answers. Everything is
 # then read again.
-METHOD = "meaning-2"
+METHOD = "classifier-1"
 
 # A higher number is not a price that anyone means.
 HIGHEST_PRICE_CENTS = 10_000_000

@@ -1,0 +1,97 @@
+category|dollars|time_window|needs|excluded|subject|days|text
+meals|12|evening|||cheap_dinner|today|cheap tacos near campus tonight, I have 12 bucks
+meals||||gluten|pasta||craving pasta but it can't have gluten
+meals|||delivery||sick_day||I'm sick, can anyone deliver soup
+meals||morning|||brunch|weekend|brunch spot for sunday, around 10 am
+meals|||vegetarian||falafel||where's the best falafel, I'm vegetarian
+meals|20||group_friendly||birthday_dinner||birthday dinner for nine of us, about 20 dollars each max
+meals||late_night|||late_wings||wings at 1 in the morning??
+meals||||chain|local_diner||a real diner, no chains
+coffee|||wifi,quiet||cafe_work||coffee shop with good wifi where I can hear myself think
+coffee||||caffeine|decaf||decaf that actually tastes good
+coffee|3||||drip||plain drip coffee, 3 dollars or less
+coffee||evening|||evening_tea||chai around 8 pm
+coffee|||outdoor||cold_brew||cold brew and a seat outside
+coffee||||dairy|oat||oat milk flat white, no dairy
+coffee||morning|||early_barista||anyone pulling shots before 7 am
+coffee|||student_discount||cafe_deal||cafe that gives students a deal
+groceries|||||fruit||where can I get fresh fruit that isn't bruised
+groceries|40||||weekly_shop||feed myself for the week on 40 dollars, I'll cook
+groceries||late_night|||milk_run||out of milk at 11 pm
+groceries|||||halal||halal chicken to cook at home
+groceries||||nuts|baking_list||granola without nuts for my roommate's care package
+groceries|||delivery||heavy_bags||can someone drop off a case of water and some bread
+groceries|||||asian_market||fish sauce, lemongrass, the good jasmine rice
+groceries||morning|||early_market|weekend|local eggs saturday morning
+shopping|25||||lamp||small lamp for my dorm under 25
+shopping|||||calculator||I need a graphing calculator before my test
+shopping|||||suit||somewhere to buy a blazer for an interview
+shopping||||wool|gloves||gloves, but not wool, I'm allergic
+shopping||evening|||charger||phone charger, store open past 7 pm
+shopping|100||||backpack||a backpack that will last, up to $100
+shopping|||||yarn||yarn and knitting needles
+shopping|||student_discount||sneakers||running shoes with a student deal
+personal_care|50||||lashes||lash extensions around 50 dollars or cheaper
+personal_care|||||waxing||leg wax before spring break
+personal_care||evening|||late_salon||nail salon that takes people after 6 pm
+personal_care||||chemicals|gentle_spa||pedicure without harsh chemicals
+personal_care|||||tense_neck||my neck is so tense, someone work on it please
+personal_care|||||makeup||get my makeup done for formal
+personal_care||||appointment|walk_in_nails||walk in manicure, no appointment
+personal_care|80||||spa_day|weekend|spa on saturday for under 80 dollars
+repairs|||||dead_laptop||laptop died the night before finals, who can save it
+repairs|75||||phone_glass||cracked phone screen, can't spend more than 75
+repairs|||||bike_brakes||my bike brakes squeal
+repairs|||||zipper||backpack zipper is stuck, don't want to buy a new one
+repairs||afternoon|||amp|today|guitar amp keeps buzzing, can someone look at it this afternoon
+repairs|||||boots_sole||sole is falling off my boots
+repairs||||shipping|headset||headset repair in town, no shipping it away
+repairs|||||heater||space heater makes a clicking sound, need it checked
+study_space||late_night|||all_nighter||pulling an all nighter, what building stays open
+study_space|||outlets||long_session||somewhere to sit five hours with my laptop plugged in
+study_space|||group_friendly||group_calc||calc group of six needs a table and a board
+study_space||||talking|silent_reading||a place to read where nobody is talking
+study_space|||quiet||zoom_interview||private quiet room for a zoom interview
+study_space||morning|||sunday_study|weekend|where to study on sunday at 8 am
+study_space||||cafe|not_cafe||want to write my essay, not in a cafe
+study_space|||wifi||online_exam||taking an online exam, need solid wifi and a desk
+sports|||||pickup||pickup basketball games
+sports|15||||climb||climbing for beginners, 15 dollars max
+sports||morning|||run_club||running club that meets at 6:30 am
+sports|||||hockey||is there open ice for stick and puck
+sports||||membership|gym_once||lift once without buying a membership
+sports|||student_discount||pilates||pilates with a student rate
+sports||evening|||pool_night||lap swim after 7 pm
+sports|||group_friendly||dodgeball||dodgeball for my whole floor
+entertainment||evening||party|friday_night||something to do friday night at 9 pm that isn't a party
+entertainment|10||||cheap_movie||movie for ten bucks or less
+entertainment|||||jazz||live jazz
+entertainment|||group_friendly||trivia||trivia night for a team of five
+entertainment||||alcohol|sober_fun||fun night out without alcohol
+entertainment|||outdoor||stars||outdoor movie or a concert on the grass
+entertainment|||||improv||improv or any kind of show
+entertainment|30||||arcade||arcade and mini golf, 30 dollars for the both of us
+transport||late_night|||airport_run||need to be at the airport by 5 am tomorrow, flight at 7
+transport|||||boston||how do people get to boston from here
+transport|35||||cab||cab to the train station for less than $35
+transport||late_night|||safe_ride||safe ride home after the bars close at 1 am
+transport||||bus|no_bus||get to the mall without taking the bus
+transport|||||zipcar||rent a car for one day
+transport|||group_friendly||van||van for ten people to the trailhead
+transport|||||shuttle|weekend|does the shuttle run on sundays
+other|||||passport||renew my passport somewhere in town
+other|||||tax||help filing my taxes
+other|40||||tutor||organic chem tutor, no more than 40 an hour
+other|||||dog||someone to walk my dog while I'm in class
+other|||||ship_box||mail a package to my sister overseas
+other|||||language||practice french with a native speaker
+other|||||headshots||photographer for graduation pictures
+other|||||donate||where can I give away old clothes
+|||||unrelated||finals week is going to end me
+|||||unrelated||the pizza last night was incredible
+|||||unrelated||haha ok
+|||||unrelated||my bus was twenty minutes late again
+|||||unrelated||I already bought the shoes
+|||||unrelated||snow day tomorrow!!
+|||||unrelated||hello hello is this working
+|||||unrelated||our team lost by two points
