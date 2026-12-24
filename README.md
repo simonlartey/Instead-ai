@@ -271,7 +271,7 @@ Dashboard refresh
 Generated files such as `__pycache__`, `.pyc` files, local databases, virtual environments, and environment files are intentionally omitted from this overview.
 
 ```text
-cityguide-ai/
+instead-ai/
 ├── app/
 │   ├── models/                  # Domain and database models
 │   ├── oauth/                   # Google OAuth configuration
