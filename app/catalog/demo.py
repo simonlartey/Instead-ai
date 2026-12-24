@@ -111,7 +111,7 @@ DEMO_BUSINESSES = (
     ),
     # Not on offer now.
     (
-        "Invented Barber",
+        "Invented Nail Studio",
         (-400, -300),
         9,
         9,
