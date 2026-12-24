@@ -66,16 +66,13 @@ jobs:
           flask --app run.py db check
           flask --app run.py db downgrade base
 
-      - name: Run tests on PostgreSQL
+      - name: Run tests with coverage
         env:
           TEST_DATABASE_URL: ${{ env.POSTGRES_URL }}
-        run: pytest
+        run: pytest --cov=app --cov-report=term-missing --cov-fail-under=90
 
       - name: Check search scores
         run: python -m evaluation --check
-
-      - name: Run tests with coverage
-        run: pytest --cov=app --cov-report=term-missing --cov-fail-under=90
 
   audit:
     name: Dependency audit

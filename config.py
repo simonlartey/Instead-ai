@@ -94,10 +94,7 @@ class Config:
         "30 per hour",
     )
 
-    DATABASE_URL = os.environ.get(
-        "DATABASE_URL",
-        f"sqlite:///{BASE_DIR / 'cityguide.db'}",
-    )
+    DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
 
     if DATABASE_URL.startswith("postgres://"):
         DATABASE_URL = DATABASE_URL.replace(

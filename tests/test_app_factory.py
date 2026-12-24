@@ -26,7 +26,7 @@ from app.services.conversation_manager import ConversationManager
 from app.services.conversation_orchestrator import (
     ConversationOrchestrator,
 )
-from tests.conftest import TestConfig
+from tests.conftest import TEST_DATABASE_URL, TestConfig
 
 
 class MockProviderConfig(TestConfig):
@@ -142,6 +142,24 @@ def test_app_registers_openai_conversation_decision_provider():
     assert provider.model == "test-model"
 
 
+def start_app(**environment):
+    """Load the app the way the server does."""
+
+    return subprocess.run(
+        [sys.executable, "-c", "import run"],
+        cwd=Path(__file__).parents[1],
+        env={
+            **os.environ,
+            "DATABASE_URL": TEST_DATABASE_URL,
+            "PLACES_PROVIDER": "mock",
+            "ASSISTANT_PROVIDER": "fake",
+            **environment,
+        },
+        capture_output=True,
+        text=True,
+    )
+
+
 @pytest.mark.parametrize(
     "key",
     (
@@ -174,18 +192,28 @@ def test_flask_env_decides_whether_a_secret_key_is_needed(
     key,
     starts,
 ):
-    result = subprocess.run(
-        [sys.executable, "-c", "import run"],
-        cwd=Path(__file__).parents[1],
-        env={
-            **os.environ,
-            "FLASK_ENV": environment,
-            "SECRET_KEY": key,
-            "PLACES_PROVIDER": "mock",
-            "ASSISTANT_PROVIDER": "fake",
-        },
-        capture_output=True,
-        text=True,
-    )
+    result = start_app(FLASK_ENV=environment, SECRET_KEY=key)
 
     assert (result.returncode == 0) is starts, result.stderr
+
+
+@pytest.mark.parametrize(
+    ("address", "message"),
+    (
+        ("", "DATABASE_URL is not set"),
+        ("sqlite:///cityguide.db", "must be a PostgreSQL address"),
+    ),
+)
+def test_app_stops_without_a_postgresql_address(address, message):
+    result = start_app(DATABASE_URL=address)
+
+    # Gunicorn retries forever unless the code is 3.
+    assert result.returncode == 3
+    assert message in result.stderr
+    assert "Traceback" not in result.stderr
+
+
+def test_old_database_addresses_are_accepted():
+    address = TEST_DATABASE_URL.replace("postgresql://", "postgres://")
+
+    assert start_app(DATABASE_URL=address).returncode == 0

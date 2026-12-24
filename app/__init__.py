@@ -16,26 +16,8 @@ from app.services.conversation_orchestrator import (
     ConversationOrchestrator,
 )
 from app.services.usage_service import UsageService
-from config import DEVELOPMENT_SECRET_KEY, Config
-
-
-def _require_secret_key(config) -> None:
-    """Stop a production start with a key that others could know."""
-
-    if not config.get("IS_PRODUCTION"):
-        return
-
-    key = (config.get("SECRET_KEY") or "").strip()
-
-    # The example files use values that start with "replace-with-".
-    if (
-        not key
-        or key == DEVELOPMENT_SECRET_KEY
-        or key.startswith("replace-with-")
-    ):
-        raise RuntimeError(
-            "Set SECRET_KEY to a long random value in production."
-        )
+from app.startup import check_settings
+from config import Config
 
 
 def create_app(config_class=Config):
@@ -51,7 +33,7 @@ def create_app(config_class=Config):
     )
 
     app.config.from_object(config_class)
-    _require_secret_key(app.config)
+    check_settings(app.config)
 
     @app.before_request
     def reject_invalid_google_oauth_callbacks():
