@@ -125,8 +125,13 @@ const DEFAULT_LOCATION = Object.freeze({
 });
 
 const LOCATION_STORAGE_KEY =
+  "instead:selected-location";
+
+const OLD_LOCATION_STORAGE_KEY =
   "cityguide:selected-location";
 
+// These two keep the app's old name, because browsers that have not
+// been used since then still hold places under them.
 const BROWSER_SAVED_PLACE_IDS_KEY =
   "cityguide:saved-place-ids";
 
@@ -211,8 +216,28 @@ const isValidStoredLocation = (location) =>
   location.longitude >= -180 &&
   location.longitude <= 180;
 
+// Earlier versions stored the location under another name.
+const moveOldStoredLocation = () => {
+  const { localStorage } = window;
+  const oldValue = localStorage.getItem(
+    OLD_LOCATION_STORAGE_KEY
+  );
+
+  if (oldValue === null) {
+    return;
+  }
+
+  if (localStorage.getItem(LOCATION_STORAGE_KEY) === null) {
+    localStorage.setItem(LOCATION_STORAGE_KEY, oldValue);
+  }
+
+  localStorage.removeItem(OLD_LOCATION_STORAGE_KEY);
+};
+
 const loadStoredLocation = () => {
   try {
+    moveOldStoredLocation();
+
     const storedValue = window.localStorage.getItem(
       LOCATION_STORAGE_KEY
     );
@@ -238,7 +263,7 @@ const loadStoredLocation = () => {
     };
   } catch (error) {
     console.warn(
-      "CityGuide could not restore the saved location:",
+      "Instead could not restore the saved location:",
       error
     );
 
@@ -254,7 +279,7 @@ const saveSelectedLocation = (location) => {
     );
   } catch (error) {
     console.warn(
-      "CityGuide could not save the selected location:",
+      "Instead could not save the selected location:",
       error
     );
   }
@@ -861,7 +886,7 @@ const getGeolocationErrorMessage = (error) => {
     );
   }
 
-  return "CityGuide could not access your current location.";
+  return "Instead could not access your current location.";
 };
 
 const hydrateDashboardIcons = () => {
@@ -899,7 +924,7 @@ const loadGoogleMapsLibrary = () => {
   mapsLibraryPromise = new Promise(
     (resolve, reject) => {
       const callbackName =
-        "__cityGuideGoogleMapsLoaded";
+        "__insteadGoogleMapsLoaded";
 
       const script = document.createElement("script");
 
@@ -1030,7 +1055,7 @@ const initializeInteractiveMap = async () => {
     }
 
     console.error(
-      "CityGuide map failed to load:",
+      "Instead map failed to load:",
       error
     );
 
@@ -5909,7 +5934,7 @@ const searchPlaces = async (
   if (!response.ok) {
     const message =
       data.error?.message ||
-      "CityGuide could not complete your search.";
+      "Instead could not complete your search.";
 
     throw new Error(message);
   }
@@ -5947,7 +5972,7 @@ const continueSearchConversation = async (
   if (!response.ok) {
     const error = new Error(
       data.error?.message ||
-        "CityGuide could not continue the conversation."
+        "Instead could not continue the conversation."
     );
 
     error.status = response.status;
@@ -6390,7 +6415,7 @@ const initializeDashboardSearch = () => {
       );
 
       console.log(
-        "CityGuide search response:",
+        "Instead search response:",
         searchResponse
       );
     } catch (error) {
@@ -6420,7 +6445,7 @@ const initializeDashboardSearch = () => {
         ? "The search took too long. Please try again."
         : error instanceof Error
         ? error.message
-        : "CityGuide could not complete your search.";
+        : "Instead could not complete your search.";
 
       status.textContent = message;
 
@@ -6445,7 +6470,7 @@ const initializeDashboardSearch = () => {
         });
       }
 
-      console.error("CityGuide search failed:", error);
+      console.error("Instead search failed:", error);
     } finally {
       window.clearTimeout(timeoutId);
 
@@ -6621,7 +6646,7 @@ const initializeLocationSelector = () => {
             setPanelOpen(false);
 
             console.error(
-              "CityGuide reverse geocoding failed:",
+              "Instead reverse geocoding failed:",
               error
             );
           } finally {
@@ -6634,7 +6659,7 @@ const initializeLocationSelector = () => {
             getGeolocationErrorMessage(error);
 
           console.error(
-            "CityGuide geolocation failed:",
+            "Instead geolocation failed:",
             error
           );
         },
@@ -6708,10 +6733,10 @@ const initializeLocationSelector = () => {
             setPanelOpen(false);
           } catch (error) {
             status.textContent =
-              "CityGuide could not use that location.";
+              "Instead could not use that location.";
 
             console.error(
-              "CityGuide location selection failed:",
+              "Instead location selection failed:",
               error
             );
           }
@@ -6727,7 +6752,7 @@ const initializeLocationSelector = () => {
         "Location search is temporarily unavailable.";
 
       console.error(
-        "CityGuide location autocomplete failed:",
+        "Instead location autocomplete failed:",
         error
       );
     });

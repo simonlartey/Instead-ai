@@ -224,7 +224,7 @@ def test_flask_env_decides_whether_a_secret_key_is_needed(
     ("address", "message"),
     (
         ("", "DATABASE_URL is not set"),
-        ("sqlite:///cityguide.db", "must be a PostgreSQL address"),
+        ("sqlite:///old.db", "must be a PostgreSQL address"),
     ),
 )
 def test_app_stops_without_a_postgresql_address(address, message):
