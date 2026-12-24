@@ -16,7 +16,7 @@ from app.services.conversation_orchestrator import (
     ConversationOrchestrator,
 )
 from app.services.usage_service import UsageService
-from app.startup import check_settings
+from app.startup import check_settings, require_checked_database
 from config import Config
 
 
@@ -90,6 +90,7 @@ def create_app(config_class=Config):
 
     app.extensions["usage_service"] = UsageService()
 
+    app.before_request(require_checked_database)
     app.before_request(load_current_user)
     app.before_request(
         app.extensions["usage_service"].clean_up_if_due
@@ -116,6 +117,7 @@ def create_app(config_class=Config):
         return response
 
     from app import models  # noqa: F401
+    from app.commands import demo_commands
     from app.oauth import create_google_blueprint
     from app.routes.api import (
         deal_moderation_api_bp,
@@ -128,6 +130,8 @@ def create_app(config_class=Config):
     )
     from app.routes.auth import auth_bp
     from app.routes.main import main_bp
+
+    app.cli.add_command(demo_commands)
 
     app.register_blueprint(main_bp)
     app.register_blueprint(auth_bp)

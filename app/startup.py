@@ -1,5 +1,11 @@
 """Checks that stop the app from starting with unsafe settings."""
 
+from flask import Flask, current_app, request
+from sqlalchemy import inspect, select
+from sqlalchemy.exc import OperationalError, SQLAlchemyError
+
+from app.extensions import db
+from app.models import DeploymentMark
 from config import DEVELOPMENT_SECRET_KEY
 
 
@@ -110,3 +116,59 @@ def _require_no_outside_calls_in_demo(config) -> None:
             "The demo needs PLACES_PROVIDER=mock and "
             "ASSISTANT_PROVIDER=fake."
         )
+
+
+def check_database(app: Flask) -> None:
+    """Stop unless the database belongs to this environment."""
+
+    try:
+        with app.app_context(), db.engine.connect() as connection:
+            is_marked = inspect(connection).has_table(
+                DeploymentMark.__tablename__
+            ) and bool(connection.scalar(select(DeploymentMark.mark)))
+    except OperationalError as error:
+        raise StartupError(
+            "The database can't be reached. Start a local one with:\n"
+            f"  {START_DATABASE}"
+        ) from error
+
+    is_demo = app.config.get("ENVIRONMENT") == "demo"
+
+    if is_demo and not is_marked:
+        raise StartupError(
+            "This database is not marked as a demo. For a new, empty "
+            "one, run: flask --app run.py demo mark"
+        )
+
+    if is_marked and not is_demo:
+        raise StartupError(
+            "This database belongs to the demo. Use another one."
+        )
+
+    app.extensions["database_is_checked"] = True
+
+
+def require_checked_database():
+    """
+    Refuse requests until the database was checked once.
+
+    run.py checks when the app starts. This also covers any other way
+    of starting it, such as "flask run".
+    """
+
+    if (
+        current_app.extensions.get("database_is_checked")
+        or request.blueprint == "health"
+    ):
+        return None
+
+    try:
+        check_database(current_app._get_current_object())
+    except (StartupError, SQLAlchemyError) as error:
+        current_app.logger.error(
+            "The database check failed: %s",
+            error if isinstance(error, StartupError) else type(error).__name__,
+        )
+        return "The app is not ready.", 503
+
+    return None
