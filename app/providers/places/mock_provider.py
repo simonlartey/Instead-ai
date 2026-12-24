@@ -119,6 +119,7 @@ class MockPlacesProvider(PlacesProvider):
                     "name": place["name"],
                     "category": place["category"],
                     "address": place["address"],
+                    "city": "Waterville, ME",
                     "latitude": place["latitude"],
                     "longitude": place["longitude"],
                     "permanently_closed": False,

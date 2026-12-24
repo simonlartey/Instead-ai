@@ -21,6 +21,7 @@ class GooglePlacesProvider(PlacesProvider):
             "places.id",
             "places.displayName",
             "places.formattedAddress",
+            "places.addressComponents",
             "places.location",
             "places.primaryType",
             "places.primaryTypeDisplayName",
@@ -46,10 +47,20 @@ class GooglePlacesProvider(PlacesProvider):
             "photos",
             "displayName",
             "formattedAddress",
+            "addressComponents",
             "location",
             "primaryTypeDisplayName",
             "businessStatus",
         )
+    )
+
+    # Google does not give every place a locality.
+    CITY_TYPES = (
+        "locality",
+        "postal_town",
+        "sublocality_level_1",
+        "administrative_area_level_3",
+        "administrative_area_level_2",
     )
 
     DEFAULT_RADIUS_METERS = 10000
@@ -182,6 +193,7 @@ class GooglePlacesProvider(PlacesProvider):
             "name": details["name"],
             "category": details["category"],
             "address": details["address"],
+            "city": details["city"],
             "latitude": details["latitude"],
             "longitude": details["longitude"],
             "permanently_closed": (
@@ -316,6 +328,7 @@ class GooglePlacesProvider(PlacesProvider):
                 "formattedAddress",
                 "Address unavailable",
             ),
+            "city": self._get_city(place.get("addressComponents")),
             "latitude": place_latitude,
             "longitude": place_longitude,
             "rating": rating,
@@ -404,6 +417,33 @@ class GooglePlacesProvider(PlacesProvider):
                 break
 
         return normalized_photos
+
+    @classmethod
+    def _get_city(cls, components: object) -> str | None:
+        """Return a city with its state, such as "Boston, MA"."""
+
+        if not isinstance(components, list):
+            return None
+
+        by_type = {
+            place_type: component
+            for component in components
+            if isinstance(component, dict)
+            for place_type in component.get("types") or ()
+        }
+        city = next(
+            (
+                by_type[city_type].get("longText")
+                for city_type in cls.CITY_TYPES
+                if city_type in by_type
+            ),
+            None,
+        )
+        state = by_type.get("administrative_area_level_1", {}).get(
+            "shortText"
+        )
+
+        return ", ".join(filter(None, (city, state))) or None
 
     @staticmethod
     def _normalize_types(types: object) -> list[str]:
