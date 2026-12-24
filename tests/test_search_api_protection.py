@@ -1,5 +1,10 @@
 import pytest
 
+from app import create_app
+from app.extensions import db
+from app.models import User
+from tests.conftest import TestConfig
+
 
 SEARCH = {"query": "Quiet cafe near campus"}
 
@@ -34,4 +39,70 @@ def test_signed_out_search_does_not_call_provider(app, client):
     assert (
         client.post("/api/v1/search", json=SEARCH).status_code
         == 401
+    )
+
+
+@pytest.fixture()
+def limited_app():
+    class LimitedConfig(TestConfig):
+        SEARCH_RATE_LIMIT = "2 per minute"
+
+    app = create_app(LimitedConfig)
+
+    with app.app_context():
+        db.create_all()
+
+    yield app
+
+    with app.app_context():
+        db.session.remove()
+        db.drop_all()
+
+
+def sign_in(app, email):
+    with app.app_context():
+        user = User(email=email, display_name="Student")
+        db.session.add(user)
+        db.session.commit()
+        user_id = user.id
+
+    client = app.test_client()
+
+    with client.session_transaction() as session:
+        session["user_id"] = user_id
+
+    return client
+
+
+def test_searches_and_follow_ups_share_one_limit(limited_app):
+    client = sign_in(limited_app, "one@example.com")
+
+    search = client.post("/api/v1/search", json=SEARCH)
+    session_id = search.get_json()["search_id"]
+    follow_up = client.post(
+        f"/api/v1/search/{session_id}/continue",
+        json={"message": "Which is closest?"},
+    )
+    blocked = client.post("/api/v1/search", json=SEARCH)
+
+    assert search.status_code == 200
+    assert follow_up.status_code == 200
+    assert blocked.status_code == 429
+    assert (
+        blocked.get_json()["error"]["code"]
+        == "rate_limit_exceeded"
+    )
+
+
+def test_rate_limit_is_separate_for_each_user(limited_app):
+    first = sign_in(limited_app, "one@example.com")
+    second = sign_in(limited_app, "two@example.com")
+
+    for _ in range(3):
+        last = first.post("/api/v1/search", json=SEARCH)
+
+    assert last.status_code == 429
+    assert (
+        second.post("/api/v1/search", json=SEARCH).status_code
+        == 200
     )

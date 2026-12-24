@@ -376,6 +376,9 @@ Configuration is loaded from environment variables through `config.py`. Never co
 | `ASSISTANT_PROVIDER` | No | `fake` | Assistant implementation. Supported values: `fake`, `openai`. |
 | `OPENAI_API_KEY` | For OpenAI mode | None | OpenAI API credential. |
 | `ASSISTANT_MODEL` | For OpenAI mode | None | OpenAI model used by assistant providers. |
+| `SEARCH_RATE_LIMIT` | No | `10 per minute;100 per day` | Searches and follow-ups allowed per user. |
+| `DISCOVERY_RATE_LIMIT` | No | `20 per hour` | Discovery requests allowed per user. |
+| `PHOTO_RATE_LIMIT` | No | `300 per hour` | Place-photo requests allowed per user. |
 | `ADMIN_EMAILS` | For moderation access | None | Comma-separated list of authorized administrator email addresses when supported by the active configuration. |
 | `FLASK_ENV` | No | Development behavior | Set to `production` to enable production cookie behavior. |
 | `OAUTHLIB_INSECURE_TRANSPORT` | Local OAuth only | Disabled | Allows OAuth over local HTTP. Never enable in production. |
@@ -537,7 +540,7 @@ The test suite covers application setup, authentication, OAuth, providers, schem
 
 ## API Overview
 
-The primary search blueprint is exposed under `/api/v1`. Search, discovery and place-photo endpoints require a signed-in session and return `401` without one.
+The primary search blueprint is exposed under `/api/v1`. Search, discovery and place-photo endpoints require a signed-in session and return `401` without one. They are rate limited per user and return `429` when a limit is reached.
 
 ### Start a search
 
@@ -650,7 +653,7 @@ release: flask --app run.py db upgrade
 web: gunicorn run:app --workers 1 --threads 8 --timeout 60
 ```
 
-Run one worker process. Search sessions are held in process memory, so a second worker would not see them.
+Run one worker process. Search sessions and rate-limit counts are held in process memory, so a second worker would not see them.
 
 The release process applies database migrations before the web process starts.
 

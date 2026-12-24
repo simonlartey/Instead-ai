@@ -7,6 +7,7 @@ from flask import (
 )
 
 from app.authentication import api_login_required
+from app.extensions import limiter
 from app.models.conversation_action import (
     ConversationAction,
 )
@@ -38,6 +39,35 @@ def _serialize_search_filters(
     }
 
 
+def _configured_limit(name: str, default: str):
+    """Read a rate limit from the active app configuration."""
+
+    return lambda: current_app.config.get(name, default)
+
+
+# New searches and follow-ups share one allowance because both can
+# call Google Places and OpenAI.
+search_limit = limiter.shared_limit(
+    _configured_limit(
+        "SEARCH_RATE_LIMIT",
+        "10 per minute;100 per day",
+    ),
+    scope="search",
+)
+discovery_limit = limiter.limit(
+    _configured_limit(
+        "DISCOVERY_RATE_LIMIT",
+        "20 per hour",
+    )
+)
+photo_limit = limiter.limit(
+    _configured_limit(
+        "PHOTO_RATE_LIMIT",
+        "300 per hour",
+    )
+)
+
+
 search_api_bp = Blueprint(
     "search_api",
     __name__,
@@ -47,6 +77,7 @@ search_api_bp = Blueprint(
 
 @search_api_bp.post("/search")
 @api_login_required
+@search_limit
 def search_places():
     """Return normalized place recommendations for a user query."""
 
@@ -137,6 +168,7 @@ def get_search_session(session_id: str):
 
 @search_api_bp.post("/search/<session_id>/continue")
 @api_login_required
+@search_limit
 def continue_search(session_id: str):
     """Continue an existing search conversation."""
 
@@ -443,6 +475,7 @@ def continue_search(session_id: str):
 
 @search_api_bp.post("/discovery")
 @api_login_required
+@discovery_limit
 def get_discovery_collections():
     """Return location-aware discovery collections."""
 
@@ -527,6 +560,7 @@ def get_discovery_collections():
 
 @search_api_bp.get("/place-photo")
 @api_login_required
+@photo_limit
 def get_place_photo():
     """Resolve a Google Places photo without exposing the API key."""
 
