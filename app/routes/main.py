@@ -7,6 +7,8 @@ from flask import (
 )
 
 from app.authentication import login_required
+from app.demand.choices import FORM_CHOICES
+from app.demand.consent import find_consent
 from app.services.discovery_service import DISCOVERY_SECTIONS
 from app.services.place_tip_service import can_submit_tips
 from app.services.usage_service import can_view_usage
@@ -37,6 +39,8 @@ def dashboard():
         current_user=g.current_user,
         can_view_usage=can_view_usage(g.current_user),
         can_submit_tips=can_submit_tips(g.current_user),
+        demand_choices=FORM_CHOICES,
+        shares_demand=find_consent(g.current_user.id) is not None,
         discovery_sections=DISCOVERY_SECTIONS,
         maps_javascript_api_key=current_app.config.get(
             "MAPS_JAVASCRIPT_API_KEY"

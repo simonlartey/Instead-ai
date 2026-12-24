@@ -89,6 +89,13 @@ BUDGET_LABELS = {
     10000: "Up to $100",
 }
 
+FORM_CHOICES = {
+    "categories": CATEGORY_LABELS,
+    "budgets": BUDGET_LABELS,
+    "time_windows": TIME_WINDOW_LABELS,
+    "needs": NEED_LABELS,
+}
+
 # Words in the category of a search. The first match wins, so the more
 # exact ones come first.
 _CATEGORY_WORDS = (
