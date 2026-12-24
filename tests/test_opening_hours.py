@@ -5,8 +5,8 @@ from datetime import date, timedelta
 import pytest
 
 from app.catalog.facts import Answer, Fact, Reason
-from app.catalog.hours import WINDOW_HOURS, load_hours
-from app.demand.choices import TIME_WINDOW_LABELS
+from app.catalog.hours import load_hours
+from app.demand.choices import TIME_WINDOW_LABELS, WINDOW_HOURS
 from tests.catalog_helpers import add_location
 from tests.test_demand_api import add_community
 

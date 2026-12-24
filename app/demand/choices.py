@@ -5,6 +5,7 @@ every value comes from one of these lists. Sensitive ones, such as
 health or religion, are left out on purpose.
 """
 
+from datetime import time
 from enum import StrEnum
 from typing import TYPE_CHECKING
 
@@ -68,6 +69,14 @@ TIME_WINDOW_LABELS = {
     TimeWindow.LATE_NIGHT: "Late night (10 PM to 6 AM)",
 }
 
+# As in the labels. The last one ends on the next day.
+WINDOW_HOURS = {
+    TimeWindow.MORNING: (time(6), time(12)),
+    TimeWindow.AFTERNOON: (time(12), time(17)),
+    TimeWindow.EVENING: (time(17), time(22)),
+    TimeWindow.LATE_NIGHT: (time(22), time(6)),
+}
+
 NEED_LABELS = {
     Need.DELIVERY: "Delivery",
     Need.GROUP_FRIENDLY: "Good for groups",
@@ -98,7 +107,7 @@ FORM_CHOICES = {
 
 # Words in the category of a search. The first match wins, so the more
 # exact ones come first.
-_CATEGORY_WORDS = (
+CATEGORY_WORDS = (
     (Category.COFFEE, ("coffee", "cafe", "café", "tea", "espresso")),
     (Category.STUDY_SPACE, ("study", "library", "coworking")),
     (Category.GROCERIES, ("grocery", "groceries", "supermarket")),
@@ -140,7 +149,7 @@ def describe_search(intent: "SearchIntent") -> dict:
     category = next(
         (
             category
-            for category, names in _CATEGORY_WORDS
+            for category, names in CATEGORY_WORDS
             if not singular.isdisjoint(
                 name.removesuffix("s") for name in names
             )
