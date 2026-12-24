@@ -485,6 +485,49 @@ def test_discovery_results_are_not_kept(app, client):
     assert provider.search.call_count == 6
 
 
+def discover_photos(client, location=WATERVILLE):
+    return client.post(
+        "/api/v1/discovery/photos",
+        json={"location": location},
+    )
+
+
+def test_discovery_photos_api_returns_a_photo_for_each_mood(client):
+    response = discover_photos(client)
+
+    assert response.status_code == 200
+    assert list(response.get_json()["photos"]) == [
+        "eat",
+        "explore",
+        "relax",
+        "shop",
+    ]
+
+
+@pytest.mark.parametrize(
+    "location",
+    (None, {"latitude": 200, "longitude": -69.6}),
+)
+def test_discovery_photos_api_rejects_invalid_locations(
+    client,
+    location,
+):
+    assert discover_photos(client, location).status_code == 400
+
+
+def test_discovery_photos_api_reports_provider_failure(app, client):
+    provider = Mock()
+    provider.search.side_effect = PlacesProviderError("Failed")
+    app.extensions["places_provider"] = provider
+
+    response = discover_photos(client)
+
+    assert response.status_code == 503
+    assert response.get_json()["error"]["code"] == (
+        "discovery_unavailable"
+    )
+
+
 def test_place_photo_redirects_to_resolved_url(
     app,
     client,

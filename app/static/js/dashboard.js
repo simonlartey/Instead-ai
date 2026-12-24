@@ -661,6 +661,8 @@ const activeResultFilters = new Set();
 let activeDashboardView = "explore";
 let discoveryObserver = null;
 let discoveryLocationId = 0;
+let discoveryMoodPhotos = {};
+let moodPhotosLocationId = null;
 let latestSearchRequestId = 0;
 let activeSearchSessionId = null;
 let dashboardMap = null;
@@ -730,6 +732,10 @@ const setSelectedLocation = ({
   updateDiscoveryLocation();
 
   resetDiscoveryCollections();
+
+  if (activeDashboardView === "categories") {
+    renderDiscoveryHub();
+  }
 
   if (dashboardMap) {
     dashboardMap.setCenter({
@@ -1992,6 +1998,35 @@ const createDiscoveryMood = (mood) => {
     `${mood.title}: ${mood.description}`
   );
 
+  const photoUrl = buildPlacePhotoUrl(
+    discoveryMoodPhotos[mood.id],
+    800
+  );
+
+  if (photoUrl) {
+    const image = document.createElement("img");
+
+    image.className = "discovery-mood-photo";
+    image.src = photoUrl;
+    image.alt = "";
+    image.loading = "lazy";
+    image.decoding = "async";
+
+    image.addEventListener("error", () => {
+      image.remove();
+
+      button.classList.remove(
+        "discovery-mood--has-photo"
+      );
+    });
+
+    button.classList.add(
+      "discovery-mood--has-photo"
+    );
+
+    button.append(image);
+  }
+
   const overlay = document.createElement("span");
   overlay.className = "discovery-mood-overlay";
   overlay.setAttribute("aria-hidden", "true");
@@ -2231,6 +2266,7 @@ const loadDiscoveryCollection = async (section) => {
 
 const resetDiscoveryCollections = () => {
   discoveryLocationId += 1;
+  discoveryMoodPhotos = {};
 
   document
     .querySelectorAll("[data-discovery-collection]")
@@ -2252,16 +2288,64 @@ const resetDiscoveryCollections = () => {
     });
 };
 
-const renderDiscoveryHub = () => {
-  const moodGrid = document.querySelector(
-    SELECTORS.discoveryMoodGrid
-  );
-
-  moodGrid?.replaceChildren(
-    ...DISCOVERY_MOODS.map(createDiscoveryMood)
-  );
-  updateDiscoveryLocation();
+const renderDiscoveryMoods = () => {
+  document
+    .querySelector(SELECTORS.discoveryMoodGrid)
+    ?.replaceChildren(
+      ...DISCOVERY_MOODS.map(createDiscoveryMood)
+    );
   hydrateDashboardIcons();
+};
+
+const loadDiscoveryMoodPhotos = async () => {
+  const locationId = discoveryLocationId;
+
+  // The photos take paid searches, so they load once per location.
+  if (moodPhotosLocationId === locationId) {
+    return;
+  }
+
+  moodPhotosLocationId = locationId;
+
+  try {
+    const response = await fetch("/api/v1/discovery/photos", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        location: {
+          latitude: selectedLocation.latitude,
+          longitude: selectedLocation.longitude,
+        },
+      }),
+    });
+
+    if (!response.ok) {
+      throw new Error("The mood photos could not be loaded.");
+    }
+
+    const { photos } = await response.json();
+
+    if (locationId === discoveryLocationId) {
+      discoveryMoodPhotos = photos;
+      renderDiscoveryMoods();
+    }
+  } catch (error) {
+    // The cards still work without photos. Opening the page again
+    // tries again.
+    console.warn(error);
+
+    if (moodPhotosLocationId === locationId) {
+      moodPhotosLocationId = null;
+    }
+  }
+};
+
+const renderDiscoveryHub = () => {
+  renderDiscoveryMoods();
+  updateDiscoveryLocation();
+  void loadDiscoveryMoodPhotos();
 };
 
 const launchDiscoverySearch = (query) => {

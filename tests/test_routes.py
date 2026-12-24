@@ -839,6 +839,8 @@ def test_dashboard_contains_discovery_hub(client, app):
     assert "renderDiscoveryHub" in javascript
     assert "launchDiscoverySearch" in javascript
     assert "initializeDiscoveryHub" in javascript
+    assert '"/api/v1/discovery/photos"' in javascript
+    assert "discovery-mood-photo" in javascript
     assert "buildPlacePhotoUrl" in javascript
     assert "updateDiscoveryLocation" in javascript
     assert "message-avatar-logo" in javascript
@@ -851,6 +853,7 @@ def test_dashboard_contains_discovery_hub(client, app):
     assert ".discovery-hero" in stylesheet
     assert ".discovery-mood-grid" in stylesheet
     assert ".discovery-mood" in stylesheet
+    assert ".discovery-mood-photo" in stylesheet
     assert ".discovery-mood-overlay" in stylesheet
     assert ".discovery-mood-title" in stylesheet
     assert ".discovery-collections" in stylesheet

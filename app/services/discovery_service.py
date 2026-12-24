@@ -1,8 +1,20 @@
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
 from app.providers.places.base import PlacesProvider
 from app.schemas.discovery import DiscoveryRequest
-from app.schemas.search import SearchValidationError
+from app.schemas.search import SearchLocation, SearchValidationError
+
+# What to search for to find a photo for each mood card.
+MOOD_PHOTO_QUERIES = {
+    "eat": "popular local restaurants and food nearby",
+    "relax": "relaxing cafes parks and peaceful places nearby",
+    "explore": (
+        "interesting attractions activities and "
+        "places to explore nearby"
+    ),
+    "shop": "popular local shops boutiques and markets nearby",
+}
 
 DISCOVERY_SECTIONS = (
     {
@@ -76,6 +88,44 @@ class DiscoveryService:
             latitude=request.location.latitude,
             longitude=request.location.longitude,
         )
+
+    def find_mood_photos(
+        self,
+        location: SearchLocation,
+    ) -> dict[str, dict[str, Any] | None]:
+        """Find a photo of a different place for each mood card."""
+
+        def search(query: str) -> list[dict[str, Any]]:
+            return self.places_provider.search(
+                query=query,
+                latitude=location.latitude,
+                longitude=location.longitude,
+            )
+
+        with ThreadPoolExecutor(len(MOOD_PHOTO_QUERIES)) as executor:
+            results = list(
+                executor.map(search, MOOD_PHOTO_QUERIES.values())
+            )
+
+        photos = {}
+        used_ids = set()
+
+        for mood, places in zip(MOOD_PHOTO_QUERIES, results):
+            place = next(
+                (
+                    place
+                    for place in places
+                    if place.get("photos")
+                    and place.get("id") not in used_ids
+                ),
+                None,
+            )
+            photos[mood] = place["photos"][0] if place else None
+
+            if place:
+                used_ids.add(place.get("id"))
+
+        return photos
 
     def _build_section(
         self,
