@@ -933,6 +933,16 @@ def test_demand_sharing_switches_show_the_saved_choice(client, app):
     assert switches() == ["checked", "checked"]
 
 
+@pytest.mark.parametrize("path", ("/privacy", "/terms"))
+def test_legal_pages_show_a_working_contact_address(client, path):
+    page = client.get(path).get_data(as_text=True)
+    address = "larteysimon124@gmail.com"
+
+    assert f'<a href="mailto:{address}">{address}</a>' in page
+    assert "@cityguide.ai" not in page
+    assert "placeholder address" not in page
+
+
 def test_privacy_page_explains_requests(client):
     page = client.get("/privacy").get_data(as_text=True)
 
