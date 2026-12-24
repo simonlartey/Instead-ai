@@ -22,6 +22,9 @@ venv/
 *.sqlite
 *.sqlite3
 
+# Invented towns. Make them again with "python -m simulation make".
+simulation-data/
+
 # Test coverage
 .coverage
 htmlcov/
