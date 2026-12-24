@@ -46,21 +46,18 @@ def test_signed_out_search_does_not_call_provider(app, client):
 
 
 @pytest.fixture()
-def limited_app():
+def limited_app(database):
     class LimitedConfig(TestConfig):
         SEARCH_RATE_LIMIT = "2 per minute"
         DISCOVERY_PHOTO_RATE_LIMIT = "1 per hour"
 
     app = create_app(LimitedConfig)
 
-    with app.app_context():
-        db.create_all()
-
     yield app
 
     with app.app_context():
         db.session.remove()
-        db.drop_all()
+        db.engine.dispose()
 
 
 def sign_in(app, email):

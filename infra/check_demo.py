@@ -1,0 +1,69 @@
+"""Check a running demo the way a visitor uses it.
+
+    python infra/check_demo.py [address]
+"""
+
+import json
+import re
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+from http.cookiejar import CookieJar
+
+
+ADDRESS = (sys.argv[1:] or ["http://localhost:8000"])[0].rstrip("/")
+
+browser = urllib.request.build_opener(
+    urllib.request.HTTPCookieProcessor(CookieJar())
+)
+
+
+def load(path, data=None, content_type="application/json"):
+    request = urllib.request.Request(
+        ADDRESS + path,
+        data=data,
+        headers={"Content-Type": content_type} if data else {},
+    )
+
+    with browser.open(request, timeout=20) as response:
+        return response.geturl(), response.read().decode()
+
+
+def check(name, passed):
+    print(f"{'ok' if passed else 'FAILED'}: {name}")
+
+    if not passed:
+        sys.exit(1)
+
+
+try:
+    _, body = load("/health/ready")
+    check("the app is ready", json.loads(body) == {"status": "ready"})
+
+    _, page = load("/login")
+    person = re.search(r'name="person"\s+value="(\d+)"', page)
+    check("the login page offers an invented person", person is not None)
+    check("the login page does not offer Google", "Google" not in page)
+
+    address, page = load(
+        "/demo/sign-in",
+        urllib.parse.urlencode({"person": person[1]}).encode(),
+        "application/x-www-form-urlencoded",
+    )
+    check(
+        "an invented person can sign in",
+        address.endswith("/dashboard") and "@demo.invalid" in page,
+    )
+
+    _, body = load(
+        "/api/v1/search",
+        json.dumps({"query": "barber"}).encode(),
+    )
+    names = [place["name"] for place in json.loads(body)["results"]]
+    check(
+        "a search finds invented places",
+        bool(names) and all(name.startswith("Sample ") for name in names),
+    )
+except (urllib.error.URLError, OSError) as error:
+    check(f"the demo answers ({error})", False)

@@ -158,6 +158,9 @@ def create_or_link_google_user(
         )
         db.session.add(user)
     else:
+        if user.is_synthetic:
+            raise ValueError("That email address is not available.")
+
         if user.google_sub not in (None, google_sub):
             raise ValueError(
                 "That email address is linked to another Google account."

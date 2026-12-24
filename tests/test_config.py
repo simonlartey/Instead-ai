@@ -12,6 +12,9 @@ def reload_config(monkeypatch, **environment):
     )
 
     variable_names = (
+        "APP_ENV",
+        "FLASK_ENV",
+        "DEMO_OVER_HTTP",
         "PLACES_PROVIDER",
         "ASSISTANT_PROVIDER",
         "OPENAI_API_KEY",
@@ -79,3 +82,30 @@ def test_openai_configuration_reads_environment(monkeypatch):
 
     assert config_class.OPENAI_API_KEY == "test-openai-key"
     assert config_class.ASSISTANT_MODEL == "test-model"
+
+
+def test_environment_is_not_guessed(monkeypatch):
+    config_class = reload_config(monkeypatch)
+
+    assert config_class.ENVIRONMENT is None
+    assert config_class.SESSION_COOKIE_SECURE is False
+
+
+def test_flask_env_still_selects_production(monkeypatch):
+    config_class = reload_config(monkeypatch, FLASK_ENV="Production")
+
+    assert config_class.ENVIRONMENT == "production"
+    assert config_class.SESSION_COOKIE_SECURE is True
+
+
+def test_demo_cookies_need_https_unless_turned_off(monkeypatch):
+    assert reload_config(
+        monkeypatch, APP_ENV="demo"
+    ).SESSION_COOKIE_SECURE is True
+    assert reload_config(
+        monkeypatch, APP_ENV="demo", DEMO_OVER_HTTP="1"
+    ).SESSION_COOKIE_SECURE is False
+    # Production has no way to turn it off.
+    assert reload_config(
+        monkeypatch, APP_ENV="production", DEMO_OVER_HTTP="1"
+    ).SESSION_COOKIE_SECURE is True

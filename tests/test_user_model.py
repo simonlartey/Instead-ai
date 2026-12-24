@@ -19,8 +19,6 @@ def test_user_password_is_hashed(app):
 
 def test_user_can_be_persisted(app):
     with app.app_context():
-        db.create_all()
-
         user = User(
             email="simon@example.com",
             display_name="Simon Lartey",

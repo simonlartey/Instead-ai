@@ -86,9 +86,8 @@ def create_google_blueprint():
         error_uri=None,
     ):
         current_app.logger.warning(
-            "Google OAuth failed: %s — %s",
+            "Google OAuth failed: %s",
             error,
-            error_description,
         )
 
         return redirect(

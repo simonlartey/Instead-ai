@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 
-from sqlalchemy import DateTime, String, false
+from sqlalchemy import CheckConstraint, DateTime, String, false
 from sqlalchemy.orm import Mapped, mapped_column
 from werkzeug.security import check_password_hash, generate_password_hash
 
@@ -11,6 +11,13 @@ class User(db.Model):
     """A registered Instead user."""
 
     __tablename__ = "users"
+    __table_args__ = (
+        CheckConstraint(
+            "NOT is_synthetic OR "
+            "(google_sub IS NULL AND password_hash IS NULL)",
+            name="ck_users_synthetic_without_sign_in",
+        ),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
 
@@ -45,6 +52,13 @@ class User(db.Model):
 
     # Off unless the user turns it on.
     shares_search_text: Mapped[bool] = mapped_column(
+        nullable=False,
+        default=False,
+        server_default=false(),
+    )
+
+    # An invented person. Only demo sign-in can open these accounts.
+    is_synthetic: Mapped[bool] = mapped_column(
         nullable=False,
         default=False,
         server_default=false(),

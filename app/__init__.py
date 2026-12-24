@@ -1,8 +1,12 @@
+from functools import wraps
+
 from flask import Flask, jsonify, request
+from redis import Redis
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 from app.authentication import load_current_user
 from app.extensions import db, limiter, migrate
+from app.observability import set_up_observability
 from app.providers.assistant.conversation_decision_factory import (
     create_conversation_decision_provider,
 )
@@ -16,26 +20,22 @@ from app.services.conversation_orchestrator import (
     ConversationOrchestrator,
 )
 from app.services.usage_service import UsageService
-from config import DEVELOPMENT_SECRET_KEY, Config
+from app.startup import (
+    allows_demo_sign_in,
+    check_settings,
+    require_checked_database,
+)
+from config import Config
 
 
-def _require_secret_key(config) -> None:
-    """Stop a production start with a key that others could know."""
+def _except_health_checks(function):
+    """Health checks must work without a database or a user."""
 
-    if not config.get("IS_PRODUCTION"):
-        return
+    @wraps(function)
+    def run():
+        return None if request.blueprint == "health" else function()
 
-    key = (config.get("SECRET_KEY") or "").strip()
-
-    # The example files use values that start with "replace-with-".
-    if (
-        not key
-        or key == DEVELOPMENT_SECRET_KEY
-        or key.startswith("replace-with-")
-    ):
-        raise RuntimeError(
-            "Set SECRET_KEY to a long random value in production."
-        )
+    return run
 
 
 def create_app(config_class=Config):
@@ -51,7 +51,8 @@ def create_app(config_class=Config):
     )
 
     app.config.from_object(config_class)
-    _require_secret_key(app.config)
+    check_settings(app.config)
+    set_up_observability(app)
 
     @app.before_request
     def reject_invalid_google_oauth_callbacks():
@@ -108,10 +109,20 @@ def create_app(config_class=Config):
 
     app.extensions["usage_service"] = UsageService()
 
-    app.before_request(load_current_user)
-    app.before_request(
-        app.extensions["usage_service"].clean_up_if_due
-    )
+    if app.config.get("REDIS_URL"):
+        app.extensions["redis"] = Redis.from_url(
+            app.config["REDIS_URL"],
+            socket_connect_timeout=2,
+            socket_timeout=2,
+        )
+
+    for check in (
+        require_checked_database,
+        load_current_user,
+        app.extensions["usage_service"].clean_up_if_due,
+    ):
+        app.before_request(_except_health_checks(check))
+
     limiter.init_app(app)
 
     @app.errorhandler(429)
@@ -134,6 +145,7 @@ def create_app(config_class=Config):
         return response
 
     from app import models  # noqa: F401
+    from app.commands import demo_commands, import_sqlite_command
     from app.oauth import create_google_blueprint
     from app.routes.api import (
         deal_moderation_api_bp,
@@ -145,8 +157,14 @@ def create_app(config_class=Config):
         usage_api_bp,
     )
     from app.routes.auth import auth_bp
+    from app.routes.demo import demo_bp
+    from app.routes.health import health_bp
     from app.routes.main import main_bp
 
+    app.cli.add_command(demo_commands)
+    app.cli.add_command(import_sqlite_command)
+
+    app.register_blueprint(health_bp)
     app.register_blueprint(main_bp)
     app.register_blueprint(auth_bp)
     app.register_blueprint(search_api_bp)
@@ -159,11 +177,13 @@ def create_app(config_class=Config):
         deal_moderation_api_bp
     )
 
-    google_blueprint = create_google_blueprint()
+    if allows_demo_sign_in(app.config):
+        app.register_blueprint(demo_bp)
 
-    app.register_blueprint(
-        google_blueprint,
-        url_prefix="/login",
-    )
+    if app.config.get("ENVIRONMENT") != "demo":
+        app.register_blueprint(
+            create_google_blueprint(),
+            url_prefix="/login",
+        )
 
     return app

@@ -118,20 +118,17 @@ def test_details_require_sign_in(client, path):
 
 
 @pytest.fixture()
-def limited_app():
+def limited_app(database):
     class LimitedConfig(TestConfig):
         SAVED_PLACES_RATE_LIMIT = "2 per hour"
 
     app = create_app(LimitedConfig)
 
-    with app.app_context():
-        db.create_all()
-
     yield app
 
     with app.app_context():
         db.session.remove()
-        db.drop_all()
+        db.engine.dispose()
 
 
 def test_details_are_rate_limited(limited_app):

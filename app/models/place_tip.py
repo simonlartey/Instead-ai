@@ -89,6 +89,5 @@ Index(
     PlaceTip.author_id,
     PlaceTip.place_id,
     unique=True,
-    sqlite_where=_is_open,
     postgresql_where=_is_open,
 )

@@ -14,10 +14,13 @@ DEVELOPMENT_SECRET_KEY = "dev-only-change-before-production"
 class Config:
     """Base application configuration."""
 
-    IS_PRODUCTION = (
-        os.environ.get("FLASK_ENV", "").strip().lower()
-        == "production"
-    )
+    # development, test, demo or production. FLASK_ENV still works.
+    APP_ENV = os.environ.get("APP_ENV", "").strip().lower()
+    FLASK_ENV = os.environ.get("FLASK_ENV", "").strip().lower()
+    ENVIRONMENT = APP_ENV or FLASK_ENV or None
+
+    # Works only in development and demo.
+    DEMO_SIGN_IN = os.environ.get("DEMO_SIGN_IN", "").strip() == "1"
 
     SECRET_KEY = os.environ.get(
         "SECRET_KEY",
@@ -99,10 +102,7 @@ class Config:
         "90 per hour",
     )
 
-    DATABASE_URL = os.environ.get(
-        "DATABASE_URL",
-        f"sqlite:///{BASE_DIR / 'cityguide.db'}",
-    )
+    DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
 
     if DATABASE_URL.startswith("postgres://"):
         DATABASE_URL = DATABASE_URL.replace(
@@ -113,10 +113,22 @@ class Config:
 
     SQLALCHEMY_DATABASE_URI = DATABASE_URL
     SQLALCHEMY_TRACK_MODIFICATIONS = False
+    SQLALCHEMY_ENGINE_OPTIONS = {
+        # Replace connections that a database restart has closed.
+        "pool_pre_ping": True,
+        "connect_args": {"connect_timeout": 5},
+    }
+
+    # Optional. Checked by /health/ready when it is set.
+    REDIS_URL = os.environ.get("REDIS_URL", "").strip()
 
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"
-    SESSION_COOKIE_SECURE = IS_PRODUCTION
+    # A demo on this computer has no HTTPS, so it can opt out.
+    SESSION_COOKIE_SECURE = ENVIRONMENT == "production" or (
+        ENVIRONMENT == "demo"
+        and os.environ.get("DEMO_OVER_HTTP") != "1"
+    )
 
     # Accounts that may open the usage dashboard. Kept separate from
     # ADMIN_EMAILS so deal moderators cannot see usage data.

@@ -1,0 +1,18 @@
+FROM python:3.11-slim-trixie@sha256:460ebf263e489b10d56154d7e3f4380623a3dbbb28c1c71d49a0a9766864801d
+
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+
+WORKDIR /srv/instead
+
+COPY requirements.txt .
+RUN pip install --no-cache-dir --disable-pip-version-check -r requirements.txt
+
+COPY . .
+
+RUN useradd --system --uid 10001 --no-create-home instead
+USER 10001
+
+EXPOSE 8000
+
+# One process, because rate limits are counted in memory. See Procfile.
+CMD ["gunicorn", "run:app", "--bind", "0.0.0.0:8000", "--workers", "1", "--threads", "8", "--timeout", "60", "--worker-tmp-dir", "/tmp"]

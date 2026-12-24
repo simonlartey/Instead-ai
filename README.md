@@ -239,8 +239,8 @@ Dashboard refresh
 
 ### Data
 
-- SQLite for local development
-- PostgreSQL for production
+- PostgreSQL 16, in development, tests and production
+- Redis 7, prepared for background work and checked by the health route
 - SQLAlchemy ORM
 
 ### Frontend
@@ -294,12 +294,16 @@ cityguide-ai/
 │   ├── extensions.py
 │   └── __init__.py              # Flask application factory
 ├── docs/
+│   ├── adr/                     # Architecture decisions
+│   ├── audit.md                 # What existed before the platform work
 │   └── screenshot-dashboard.png # README product screenshot
+├── infra/                       # Databases for development, and the demo stack
 ├── migrations/                  # Alembic migration environment and revisions
 ├── tests/                       # Unit and integration tests
 ├── .env.example                 # Environment-variable template
 ├── .gitignore
 ├── .python-version
+├── Dockerfile                   # Web app image
 ├── config.py                    # Application configuration
 ├── Procfile                     # Heroku release and web processes
 ├── pytest.ini                   # Pytest configuration
@@ -310,72 +314,100 @@ cityguide-ai/
 
 ## Getting Started
 
-### Prerequisites
+### Try the demo
 
-Install the following before running the project locally:
-
-- Python 3.11 or a compatible supported version;
-- Git;
-- Node.js only for JavaScript syntax checks;
-- PostgreSQL only when testing with a production-style database.
-
-External API credentials are optional when using the mock and fake providers.
-
-### 1. Clone the repository
+You need [Docker](https://docs.docker.com/get-docker/) with Compose, and no API keys:
 
 ```bash
 git clone https://github.com/simonlartey/Instead-ai.git
 cd Instead-ai
+docker compose -f infra/compose.demo.yaml up --build --detach --wait
 ```
 
-### 2. Create and activate a virtual environment
+Open http://localhost:8000/login and continue as one of the invented people. The places are invented too, and the demo makes no outside calls to Google or OpenAI. Maps and Google sign-in are off.
 
-macOS or Linux:
+Stop the demo and keep its data:
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate
+docker compose -f infra/compose.demo.yaml down
 ```
 
-Windows PowerShell:
-
-```powershell
-python -m venv .venv
-.venv\Scripts\Activate.ps1
-```
-
-### 3. Install dependencies
+Delete the demo data, to start again from nothing:
 
 ```bash
-python -m pip install --upgrade pip
-pip install -r requirements.txt
+docker compose -f infra/compose.demo.yaml down --volumes
 ```
 
-### 4. Create the environment file
+The demo has its own containers, network and volumes (`instead-demo-postgres` and `instead-demo-redis`), so this command can't delete the development database. Always pass the demo file, because the same command with `infra/compose.yaml` deletes the development data.
 
-```bash
-cp .env.example .env
-```
+### Develop
 
-Update `.env` with the values required for the provider modes you intend to use. The default mock and fake modes do not require live API credentials.
+You need Python 3.11, Docker with Compose, and Node.js only for JavaScript syntax checks. PostgreSQL and Redis run in containers, and Flask runs on your computer.
 
-### 5. Apply database migrations
+1. Create a virtual environment and install the dependencies. On Windows, activate it with `.venv\Scripts\Activate.ps1`.
 
-```bash
-flask --app run.py db upgrade
-```
+   ```bash
+   python -m venv .venv
+   source .venv/bin/activate
+   python -m pip install -r requirements.txt
+   ```
 
-### 6. Start the development server
+2. Create the environment file. It works as it is. Add keys only for the live providers.
 
-```bash
-python run.py
-```
+   ```bash
+   cp .env.example .env
+   ```
 
-The application is normally available at:
+3. Start PostgreSQL and Redis.
 
-```text
-http://127.0.0.1:5000
-```
+   ```bash
+   docker compose -f infra/compose.yaml up --build --detach --wait
+   ```
+
+4. Create the tables and the invented people.
+
+   ```bash
+   python -m flask --app run.py db upgrade
+   python -m flask --app run.py demo seed
+   ```
+
+5. Start the app, then open http://127.0.0.1:5000.
+
+   ```bash
+   python run.py
+   ```
+
+`docker compose -f infra/compose.yaml stop` stops PostgreSQL and Redis and keeps their data.
+
+### Move from an earlier SQLite version
+
+Earlier versions kept their data in `cityguide.db`. Copy it once into the new, empty database:
+
+1. Stop the app, then make a backup of the file.
+
+   ```bash
+   cp cityguide.db cityguide-backup.db
+   ```
+
+2. Add the `DATABASE_URL` line of `.env.example` to your `.env`. Keep your `SECRET_KEY`, so that you stay signed in.
+
+3. Start PostgreSQL and Redis, and create the tables. Do not add the invented people first, because the copy needs an empty database.
+
+   ```bash
+   source .venv/bin/activate
+   python -m pip install -r requirements.txt
+   docker compose -f infra/compose.yaml up --build --detach --wait
+   python -m flask --app run.py db upgrade
+   ```
+
+4. Copy the data, then start the app.
+
+   ```bash
+   python -m flask --app run.py import-sqlite cityguide.db
+   python run.py
+   ```
+
+The command prints only the number of rows in each table. It copies everything or nothing, and refuses a database that already has data, a demo and production. Only this command reads an SQLite file, and nothing changes or deletes it.
 
 ## Configuration
 
@@ -383,8 +415,13 @@ Configuration is loaded from environment variables through `config.py`. Never co
 
 | Variable | Required | Default | Purpose |
 |---|---:|---|---|
-| `SECRET_KEY` | Production | Development fallback | Signs Flask session data. Use a strong random value in production, where the app does not start without one. |
-| `DATABASE_URL` | Production | Local SQLite database | SQLAlchemy database connection string. |
+| `APP_ENV` | No | None | `development`, `test`, `demo` or `production`. The app does not start with any other value. |
+| `FLASK_ENV` | No | None | `production` has the same effect as `APP_ENV=production`. The `Procfile` sets it. |
+| `SECRET_KEY` | Production and demo | Development fallback | Signs Flask session data. Use a strong random value in production, where the app does not start without one. |
+| `DATABASE_URL` | Yes | None | PostgreSQL connection string. The app does not start without one. |
+| `REDIS_URL` | No | None | Redis connection string. When it is set, `/health/ready` checks Redis. |
+| `DEMO_SIGN_IN` | No | Off | `1` lets anyone sign in as an invented person. Works only when `APP_ENV` is `development` or `demo`. |
+| `DEMO_OVER_HTTP` | No | Off | `1` lets the demo keep its session cookie over plain HTTP, for a demo on your own computer. |
 | `GOOGLE_OAUTH_CLIENT_ID` | For Google login | None | Google OAuth client ID. |
 | `GOOGLE_OAUTH_CLIENT_SECRET` | For Google login | None | Google OAuth client secret. |
 | `PLACES_PROVIDER` | No | `mock` | Places implementation. Supported values: `mock`, `google`. |
@@ -404,29 +441,20 @@ Configuration is loaded from environment variables through `config.py`. Never co
 | `USAGE_VIEWER_EMAILS` | For the usage dashboard | None | Comma-separated accounts that may open `/admin/usage`. Their own activity is not counted. |
 | `USAGE_TIME_ZONE` | No | `America/New_York` | Time zone for daily and weekly counts. |
 | `ADMIN_EMAILS` | For moderation access | None | Comma-separated list of authorized administrator email addresses when supported by the active configuration. |
-| `FLASK_ENV` | No | Development behavior | Set to `production` to send cookies only over HTTPS and require a `SECRET_KEY`. The `Procfile` sets it. |
 | `OAUTHLIB_INSECURE_TRANSPORT` | Local OAuth only | Disabled | Allows OAuth over local HTTP. Never enable in production. |
 
-A local development configuration can use:
+`.env.example` has a complete local configuration.
 
-```env
-SECRET_KEY=replace-with-a-local-development-secret
-DATABASE_URL=sqlite:///cityguide.db
+### Environments
 
-PLACES_PROVIDER=mock
-PLACES_REQUEST_TIMEOUT_SECONDS=10
+| Environment | Google and OpenAI | Demo sign-in | Database |
+|---|---|---|---|
+| `development` | Optional | If turned on | Not marked as a demo |
+| `test` | Never used by the tests | Never | Not marked as a demo |
+| `demo` | The app does not start with keys present | If turned on | Marked as a demo |
+| `production` | Optional | Never | Not marked as a demo |
 
-ASSISTANT_PROVIDER=fake
-
-GOOGLE_OAUTH_CLIENT_ID=
-GOOGLE_OAUTH_CLIENT_SECRET=
-PLACES_API_KEY=
-MAPS_JAVASCRIPT_API_KEY=
-GOOGLE_MAP_ID=
-OPENAI_API_KEY=
-ASSISTANT_MODEL=
-ADMIN_EMAILS=
-```
+`python -m flask --app run.py demo mark` marks an empty database as a demo. The mark can't be changed or removed, and a server refuses to start when its environment and database don't match. [ADR 6](docs/adr/0006-isolated-demo.md) explains why.
 
 For live AI and place retrieval:
 
@@ -445,7 +473,7 @@ ASSISTANT_MODEL=your-configured-model
 Create a migration after changing SQLAlchemy models:
 
 ```bash
-flask --app run.py db migrate -m "describe the schema change"
+python -m flask --app run.py db migrate -m "describe the schema change"
 ```
 
 Review the generated migration before applying it.
@@ -453,19 +481,19 @@ Review the generated migration before applying it.
 Apply all pending migrations:
 
 ```bash
-flask --app run.py db upgrade
+python -m flask --app run.py db upgrade
 ```
 
 Show the current migration revision:
 
 ```bash
-flask --app run.py db current
+python -m flask --app run.py db current
 ```
 
 View migration history:
 
 ```bash
-flask --app run.py db history
+python -m flask --app run.py db history
 ```
 
 Do not edit a migration that has already been applied in a shared or production environment. Create a new corrective migration instead.
@@ -483,6 +511,13 @@ python run.py
 ```bash
 gunicorn run:app
 ```
+
+### Health and logs
+
+- `GET /health/live` answers when the process runs.
+- `GET /health/ready` answers 200 when the database, and Redis if it is configured, can be used, and 503 otherwise.
+
+Logs are JSON, one line for each request, with the method, route, status, duration and request id. The id is also in the `X-Request-ID` response header. Logs leave out search text, email addresses, full URLs and the messages of exceptions.
 
 ### Provider modes
 
@@ -502,9 +537,10 @@ ASSISTANT_PROVIDER=openai
 
 ## Testing and Quality Checks
 
-Run the complete test suite:
+The tests need the PostgreSQL from `infra/compose.yaml`. They use its separate `instead_test` database, never your development data:
 
 ```bash
+docker compose -f infra/compose.yaml up --build --detach --wait
 pytest
 ```
 
@@ -526,10 +562,12 @@ Generate a coverage report:
 pytest --cov=app --cov-report=term-missing
 ```
 
-Run the tests against PostgreSQL. Use an empty throwaway database, because the tests drop their tables:
+To use another PostgreSQL, set `TEST_DATABASE_URL` to an empty throwaway database, because the tests drop their tables.
+
+Check a running demo the way a visitor uses it:
 
 ```bash
-TEST_DATABASE_URL=postgresql://localhost/instead_test pytest
+python infra/check_demo.py
 ```
 
 Compile Python modules:
