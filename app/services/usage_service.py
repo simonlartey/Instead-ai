@@ -10,6 +10,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import SQLAlchemyError
 
+from app.demand.requests import delete_expired_demand
 from app.extensions import db
 from app.models.usage import (
     DailyUsage,
@@ -182,10 +183,11 @@ class UsageService:
 
         try:
             self.delete_expired(today)
+            delete_expired_demand()
         except SQLAlchemyError:
             db.session.rollback()
             current_app.logger.exception(
-                "Expired usage data could not be deleted."
+                "Expired data could not be deleted."
             )
 
     @staticmethod

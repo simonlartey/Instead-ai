@@ -9,6 +9,7 @@ BASE_DIR = Path(__file__).resolve().parent
 load_dotenv(BASE_DIR / ".env")
 
 DEVELOPMENT_SECRET_KEY = "dev-only-change-before-production"
+DEVELOPMENT_DEMAND_CODE_KEY = "dev-only-demand-code-key"
 
 
 class Config:
@@ -25,6 +26,13 @@ class Config:
     SECRET_KEY = os.environ.get(
         "SECRET_KEY",
         DEVELOPMENT_SECRET_KEY,
+    )
+
+    # Makes the codes that stand for people in demand events. If it
+    # changes, older events can't be found when consent is withdrawn.
+    DEMAND_CODE_KEY = os.environ.get(
+        "DEMAND_CODE_KEY",
+        DEVELOPMENT_DEMAND_CODE_KEY,
     )
 
     GOOGLE_OAUTH_CLIENT_ID = os.environ.get(

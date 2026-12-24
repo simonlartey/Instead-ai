@@ -420,6 +420,7 @@ Configuration is loaded from environment variables through `config.py`. Never co
 | `APP_ENV` | No | None | `development`, `test`, `demo` or `production`. The app does not start with any other value. |
 | `FLASK_ENV` | No | None | `production` has the same effect as `APP_ENV=production`. The `Procfile` sets it. |
 | `SECRET_KEY` | Production and demo | Development fallback | Signs Flask session data. Use a strong random value in production, where the app does not start without one. |
+| `DEMAND_CODE_KEY` | Production and demo | Development fallback | Makes the codes that stand for people in demand events. Use a strong random value that differs from `SECRET_KEY`. If it changes, events saved earlier can't be found when someone stops sharing, and stay until they are 30 days old. |
 | `DATABASE_URL` | Yes | None | PostgreSQL connection string. The app does not start without one. |
 | `REDIS_URL` | No | None | Redis connection string. When it is set, `/health/ready` checks Redis. |
 | `DEMO_SIGN_IN` | No | Off | `1` lets anyone sign in as an invented person. Works only when `APP_ENV` is `development` or `demo`. |
@@ -755,6 +756,26 @@ Saved places belong to the signed-in account, up to 100 per person. Only the Goo
 - `POST /api/v1/saved-places/remove` removes places.
 - `POST /api/v1/saved-places/details` looks up at most 25 saved places. Places that cannot be loaded are listed under `unavailable`. With the Google provider, each place is one paid request. A place comes with at most one photo reference, which the dashboard loads through the place-photo proxy.
 
+### Demand requests
+
+A signed-in person can ask for something that is hard to find near them. Every choice comes from a fixed list, so nobody can write a name, an address or anything else about a person.
+
+- `GET /api/v1/communities` returns the areas where the person can ask. The page picks the one around the chosen location, so the location itself is not sent.
+- `POST /api/v1/needs` saves a request. Asking again for the same thing returns the open request.
+- `GET /api/v1/me/needs` returns the person's requests, and `POST /api/v1/me/needs/<id>/cancel` cancels one.
+- `POST /api/v1/search-feedback` takes a search's `session_id`, a `community_id` and `found` as `true` or `false`. It returns choices that suit a request.
+- `GET` and `PUT /api/v1/me/consents` show and change `demand_sharing`, which is off by default and separate from sharing search text.
+
+With demand sharing on, a request or an answer also saves a demand event. The event has fixed choices, an area and a time. A code made with `DEMAND_CODE_KEY` stands for the person, so that one person counts once. Turning sharing off deletes those events, and so does cancelling a request. Events are deleted after 30 days, and requests after 180. [ADR 5](docs/adr/0005-consent-and-privacy.md) explains the choices, and [ADR 3](docs/adr/0003-outbox-and-redis-streams.md) explains the outbox that is saved with each event.
+
+An area for real people is added with a command. Totals about fewer people than its smallest group, 11 or more, are never shown:
+
+```bash
+python -m flask --app run.py community add "Waterville, ME" --latitude 44.552 --longitude -69.6317 --radius-km 15
+```
+
+`demo seed` adds an area for the invented people. Real and invented areas are never mixed, and a database marked as a demo refuses real ones.
+
 ### Usage counts
 
 Instead counts activity per account per day, without search text or place IDs. Place actions are also counted per place per week, without an account. Search text is saved only for users who turn on sharing, and is stored without an account, session, location or exact date.
@@ -793,6 +814,7 @@ The release process applies database migrations before the web process starts.
 Before deploying, configure at minimum:
 
 - a strong `SECRET_KEY`, for example from `python -c "import secrets; print(secrets.token_hex(32))"`;
+- a different `DEMAND_CODE_KEY`, made the same way. Keep it, because it finds what someone shared when they stop sharing;
 - `DATABASE_URL` for PostgreSQL;
 - live provider credentials when live providers are enabled;
 - Google OAuth credentials when authentication is enabled;

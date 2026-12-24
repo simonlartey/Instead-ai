@@ -25,6 +25,7 @@ class TestConfig:
     TESTING = True
     ENVIRONMENT = "test"
     SECRET_KEY = "test-secret-key"
+    DEMAND_CODE_KEY = "test-demand-code-key"
     SQLALCHEMY_DATABASE_URI = TEST_DATABASE_URL
     SQLALCHEMY_TRACK_MODIFICATIONS = False
 

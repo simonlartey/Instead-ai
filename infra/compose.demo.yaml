@@ -17,6 +17,7 @@ x-app: &app
     DEMO_OVER_HTTP: "1"
     # For this computer only. Never use it anywhere else.
     SECRET_KEY: local-demo-only-not-a-secret
+    DEMAND_CODE_KEY: local-demo-only-another-value
     DATABASE_URL: postgresql://instead:local-only@postgres:5432/instead
     REDIS_URL: redis://redis:6379/0
     PLACES_PROVIDER: mock
