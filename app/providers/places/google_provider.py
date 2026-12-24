@@ -69,6 +69,9 @@ class GooglePlacesProvider(PlacesProvider):
         )
     )
 
+    # Finding an ID is free, and these details are the cheapest ones.
+    POINT_FIELD_MASK = "id,location,formattedAddress"
+
     # Google does not give every place a locality.
     CITY_TYPES = (
         "locality",
@@ -79,6 +82,8 @@ class GooglePlacesProvider(PlacesProvider):
     )
 
     DEFAULT_RADIUS_METERS = 10000
+    # The widest that Google accepts.
+    POINT_RADIUS_METERS = 50000
 
     PRICE_LEVELS = {
         "PRICE_LEVEL_FREE": 1,
@@ -108,10 +113,67 @@ class GooglePlacesProvider(PlacesProvider):
         longitude: float | None = None,
         radius_meters: int | None = None,
     ) -> list[dict[str, Any]]:
-        payload: dict[str, Any] = {
-            "textQuery": query,
-            "pageSize": 10,
+        places = self._search_text(
+            {"textQuery": query, "pageSize": 10},
+            self.FIELD_MASK,
+            latitude,
+            longitude,
+            radius_meters or self.DEFAULT_RADIUS_METERS,
+        )
+
+        return [
+            self._normalize_place(
+                place,
+                origin_latitude=latitude,
+                origin_longitude=longitude,
+            )
+            for place in places
+            if isinstance(place, dict)
+        ]
+
+    def find_point(
+        self,
+        name: str,
+        latitude: float | None = None,
+        longitude: float | None = None,
+    ) -> dict[str, Any] | None:
+        places = self._search_text(
+            {"textQuery": name, "pageSize": 1},
+            "places.id",
+            latitude,
+            longitude,
+            self.POINT_RADIUS_METERS,
+        )
+
+        if not places or not isinstance(places[0], dict):
+            return None
+
+        place_id = places[0].get("id")
+
+        if not isinstance(place_id, str) or not place_id:
+            return None
+
+        place = self._normalize_place(
+            self._fetch_place(place_id, self.POINT_FIELD_MASK)
+        )
+
+        if place["latitude"] is None or place["longitude"] is None:
+            return None
+
+        return {
+            field: place[field]
+            for field in ("latitude", "longitude", "address")
         }
+
+    def _search_text(
+        self,
+        payload: dict[str, Any],
+        field_mask: str,
+        latitude: float | None,
+        longitude: float | None,
+        radius_meters: int,
+    ) -> list[Any]:
+        """Send a text search that favors places around a point."""
 
         if latitude is not None and longitude is not None:
             payload["locationBias"] = {
@@ -120,9 +182,7 @@ class GooglePlacesProvider(PlacesProvider):
                         "latitude": latitude,
                         "longitude": longitude,
                     },
-                    "radius": float(
-                        radius_meters or self.DEFAULT_RADIUS_METERS
-                    ),
+                    "radius": float(radius_meters),
                 }
             }
 
@@ -132,7 +192,7 @@ class GooglePlacesProvider(PlacesProvider):
                 headers={
                     "Content-Type": "application/json",
                     "X-Goog-Api-Key": self.api_key,
-                    "X-Goog-FieldMask": self.FIELD_MASK,
+                    "X-Goog-FieldMask": field_mask,
                 },
                 json=payload,
                 timeout=self.timeout_seconds,
@@ -162,15 +222,7 @@ class GooglePlacesProvider(PlacesProvider):
                 "Google Places returned malformed place data."
             )
 
-        return [
-            self._normalize_place(
-                place,
-                origin_latitude=latitude,
-                origin_longitude=longitude,
-            )
-            for place in places
-            if isinstance(place, dict)
-        ]
+        return places
 
     def get_place(self, place_id: str) -> dict[str, Any]:
         place = self._fetch_place(place_id, self.DETAILS_FIELD_MASK)

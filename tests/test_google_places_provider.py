@@ -806,3 +806,41 @@ def test_google_provider_rejects_malformed_places(
         match="malformed place data",
     ):
         provider.search("coffee")
+
+def test_a_named_place_is_found_with_the_cheapest_details():
+    session = Mock()
+    session.post.return_value.json.return_value = {
+        "places": [{"id": "logan"}]
+    }
+    session.get.return_value.json.return_value = {
+        "id": "logan",
+        "location": {"latitude": 42.3656, "longitude": -71.0096},
+        "formattedAddress": "Boston, MA 02128, USA",
+    }
+    provider = GooglePlacesProvider(api_key="test-key", session=session)
+
+    point = provider.find_point("logan airport", 42.3555, -71.0565)
+
+    assert point == {
+        "latitude": 42.3656,
+        "longitude": -71.0096,
+        "address": "Boston, MA 02128, USA",
+    }
+    search = session.post.call_args.kwargs
+    assert search["headers"]["X-Goog-FieldMask"] == "places.id"
+    assert search["json"]["textQuery"] == "logan airport"
+    assert search["json"]["locationBias"]["circle"]["radius"] == 50000.0
+    details = session.get.call_args.kwargs
+    assert details["headers"]["X-Goog-FieldMask"] == (
+        "id,location,formattedAddress"
+    )
+
+
+@pytest.mark.parametrize("places", ([], ["bad"], [{}]))
+def test_a_named_place_may_not_be_found(places):
+    session = Mock()
+    session.post.return_value.json.return_value = {"places": places}
+    provider = GooglePlacesProvider(api_key="test-key", session=session)
+
+    assert provider.find_point("nowhere") is None
+    session.get.assert_not_called()
