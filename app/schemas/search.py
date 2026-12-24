@@ -1,6 +1,8 @@
 from dataclasses import dataclass
 from typing import Any
 
+from app.models.stated_time import StatedTime
+
 
 class SearchValidationError(ValueError):
     """Raised when search request data is invalid."""
@@ -18,6 +20,8 @@ class SearchFilters:
     open_now: bool | None = None
     minimum_rating: float | None = None
     max_distance_meters: int | None = None
+    # Only read from the words of a request.
+    open_at: StatedTime | None = None
 
     @classmethod
     def from_dict(cls, data: Any) -> "SearchFilters":

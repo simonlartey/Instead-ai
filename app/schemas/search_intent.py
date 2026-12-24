@@ -72,6 +72,7 @@ def firm_needs(intent: SearchIntent) -> SearchFilters:
         open_now=intent.open_now,
         minimum_rating=intent.minimum_rating,
         max_distance_meters=intent.max_distance_meters,
+        open_at=intent.open_at,
     )
 
 

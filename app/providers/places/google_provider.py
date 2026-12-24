@@ -7,6 +7,7 @@ import requests
 
 from app.providers.places.base import LIVE_DETAILS, PlacesProvider
 from app.providers.places.errors import PlacesProviderError
+from app.services.opening_times import read_opening_hours
 
 
 class GooglePlacesProvider(PlacesProvider):
@@ -30,6 +31,9 @@ class GooglePlacesProvider(PlacesProvider):
             "places.userRatingCount",
             "places.priceLevel",
             "places.currentOpeningHours.openNow",
+            "places.currentOpeningHours.periods",
+            "places.currentOpeningHours.weekdayDescriptions",
+            "places.regularOpeningHours.periods",
             "places.regularOpeningHours.weekdayDescriptions",
             "places.utcOffsetMinutes",
             "places.nationalPhoneNumber",
@@ -122,11 +126,15 @@ class GooglePlacesProvider(PlacesProvider):
         )
 
         return [
-            self._normalize_place(
-                place,
-                origin_latitude=latitude,
-                origin_longitude=longitude,
-            )
+            {
+                **self._normalize_place(
+                    place,
+                    origin_latitude=latitude,
+                    origin_longitude=longitude,
+                ),
+                # Left out before the results are shown.
+                "opening_hours": read_opening_hours(place),
+            }
             for place in places
             if isinstance(place, dict)
         ]
@@ -385,10 +393,10 @@ class GooglePlacesProvider(PlacesProvider):
             destination_longitude=place_longitude,
         )
 
-        weekday_descriptions = regular_hours.get(
-            "weekdayDescriptions",
-            [],
-        )
+        # The current ones include holidays.
+        weekday_descriptions = opening_hours.get(
+            "weekdayDescriptions"
+        ) or regular_hours.get("weekdayDescriptions", [])
 
         hours = self._get_current_day_hours(
             weekday_descriptions=weekday_descriptions,

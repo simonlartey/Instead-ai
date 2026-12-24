@@ -107,6 +107,9 @@ def _describe_needs(needs: SearchFilters) -> list[str]:
     if needs.open_now:
         descriptions.append("open now")
 
+    if needs.open_at:
+        descriptions.append(f"open {needs.open_at.words}")
+
     if needs.price_levels:
         descriptions.append("in your price range")
 

@@ -1,5 +1,7 @@
 from dataclasses import dataclass, field
 
+from app.models.stated_time import StatedTime
+
 
 @dataclass(frozen=True)
 class NearbyPoint:
@@ -26,3 +28,5 @@ class SearchIntent:
     # looked up once and kept for follow-ups.
     near_place: str | None = None
     near_point: NearbyPoint | None = None
+    # A time other than now, such as "past midnight".
+    open_at: StatedTime | None = None
