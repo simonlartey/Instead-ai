@@ -1,6 +1,8 @@
 from unittest.mock import Mock
 from uuid import UUID
 
+import pytest
+
 from app.models.conversation_action import (
     ConversationAction,
 )
@@ -13,6 +15,13 @@ from app.models.search_filter_updates import (
 )
 from app.models.search_intent import SearchIntent
 from app.providers.places.errors import PlacesProviderError
+
+
+@pytest.fixture()
+def client(signed_in_client):
+    """Search requires sign-in, so these tests use a signed-in client."""
+
+    return signed_in_client
 
 
 class StubSearchService:

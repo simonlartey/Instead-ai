@@ -52,6 +52,30 @@ def login_required(view: ViewFunction) -> ViewFunction:
     return cast(ViewFunction, wrapped_view)
 
 
+def api_login_required(
+    view: ViewFunction,
+) -> ViewFunction:
+    """Require a signed-in user for an API route."""
+
+    @wraps(view)
+    def wrapped_view(*args: Any, **kwargs: Any):
+        if g.current_user is None:
+            return jsonify(
+                {
+                    "error": {
+                        "code": "authentication_required",
+                        "message": (
+                            "You must sign in to use search."
+                        ),
+                    }
+                }
+            ), 401
+
+        return view(*args, **kwargs)
+
+    return cast(ViewFunction, wrapped_view)
+
+
 def admin_api_required(
     view: ViewFunction,
 ) -> ViewFunction:

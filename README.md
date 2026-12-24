@@ -537,7 +537,7 @@ The test suite covers application setup, authentication, OAuth, providers, schem
 
 ## API Overview
 
-The primary search blueprint is exposed under `/api/v1`.
+The primary search blueprint is exposed under `/api/v1`. Search, discovery and place-photo endpoints require a signed-in session and return `401` without one.
 
 ### Start a search
 

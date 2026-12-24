@@ -6,6 +6,7 @@ from flask import (
     request,
 )
 
+from app.authentication import api_login_required
 from app.models.conversation_action import (
     ConversationAction,
 )
@@ -45,6 +46,7 @@ search_api_bp = Blueprint(
 
 
 @search_api_bp.post("/search")
+@api_login_required
 def search_places():
     """Return normalized place recommendations for a user query."""
 
@@ -106,6 +108,7 @@ def search_places():
 
 
 @search_api_bp.get("/search/<session_id>")
+@api_login_required
 def get_search_session(session_id: str):
     """Return a previous search conversation session."""
 
@@ -133,6 +136,7 @@ def get_search_session(session_id: str):
 
 
 @search_api_bp.post("/search/<session_id>/continue")
+@api_login_required
 def continue_search(session_id: str):
     """Continue an existing search conversation."""
 
@@ -438,6 +442,7 @@ def continue_search(session_id: str):
 
 
 @search_api_bp.post("/discovery")
+@api_login_required
 def get_discovery_collections():
     """Return location-aware discovery collections."""
 
@@ -521,6 +526,7 @@ def get_discovery_collections():
 
 
 @search_api_bp.get("/place-photo")
+@api_login_required
 def get_place_photo():
     """Resolve a Google Places photo without exposing the API key."""
 
