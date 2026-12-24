@@ -37,6 +37,9 @@ def engine():
     app = create_app(TestConfig)
 
     with app.app_context():
+        with db.engine.begin() as connection:
+            connection.execute(text("CREATE EXTENSION IF NOT EXISTS postgis"))
+
         db.drop_all()
         db.create_all()
         engine = db.engine

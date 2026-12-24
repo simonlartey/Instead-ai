@@ -1,3 +1,10 @@
+from app.catalog.models import (
+    Business,
+    BusinessLocation,
+    CatalogOffering,
+    OpeningException,
+    OpeningInterval,
+)
 from app.demand.models import (
     Community,
     ConsentRecord,
@@ -28,6 +35,9 @@ from app.models.usage import (
 from app.models.user import User
 
 __all__ = [
+    "Business",
+    "BusinessLocation",
+    "CatalogOffering",
     "Community",
     "ConsentRecord",
     "ConsumerRequest",
@@ -39,6 +49,8 @@ __all__ = [
     "DemandTotal",
     "DeploymentMark",
     "FailedEvent",
+    "OpeningException",
+    "OpeningInterval",
     "OutboxEntry",
     "PersonCode",
     "PlaceTip",
