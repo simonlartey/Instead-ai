@@ -99,22 +99,6 @@ def test_discovery_service_returns_grouped_places():
         "hidden-gems"
     )
 
-    assert len(response["moods"]) == 4
-
-    assert [
-        mood["id"] for mood in response["moods"]
-    ] == [
-        "eat",
-        "relax",
-        "explore",
-        "shop",
-    ]
-
-    for mood in response["moods"]:
-        assert mood["place"] is not None
-        assert mood["place"]["id"]
-        assert mood["place"]["discovery_query"]
-
     for section in response["sections"]:
         assert len(section["places"]) == 4
 

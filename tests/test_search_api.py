@@ -452,11 +452,8 @@ def test_discovery_api_returns_location_aware_sections(
     data = response.get_json()
 
     assert len(data["sections"]) == 3
-    assert len(data["moods"]) == 4
     assert data["location"]["latitude"] == 43.6591
     assert data["location"]["longitude"] == -70.2568
-    assert data["moods"][0]["id"] == "eat"
-    assert data["moods"][0]["place"]["name"]
 
     assert data["sections"][0]["title"] == (
         "Trending Near You"

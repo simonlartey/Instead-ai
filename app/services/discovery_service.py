@@ -3,37 +3,6 @@ from typing import Any
 from app.providers.places.base import PlacesProvider
 from app.schemas.discovery import DiscoveryRequest
 
-DISCOVERY_MOODS = (
-    {
-        "id": "eat",
-        "query": (
-            "popular local restaurants and food "
-            "nearby"
-        ),
-    },
-    {
-        "id": "relax",
-        "query": (
-            "relaxing cafes parks and peaceful "
-            "places nearby"
-        ),
-    },
-    {
-        "id": "explore",
-        "query": (
-            "interesting attractions activities and "
-            "places to explore nearby"
-        ),
-    },
-    {
-        "id": "shop",
-        "query": (
-            "popular local shops boutiques and "
-            "markets nearby"
-        ),
-    },
-)
-
 DISCOVERY_SECTIONS = (
     {
         "id": "trending",
@@ -88,11 +57,6 @@ class DiscoveryService:
         self,
         request: DiscoveryRequest,
     ) -> dict[str, Any]:
-        moods = self._build_moods(
-            latitude=request.location.latitude,
-            longitude=request.location.longitude,
-        )
-
         sections = [
             self._build_section(
                 definition,
@@ -107,58 +71,8 @@ class DiscoveryService:
                 "latitude": request.location.latitude,
                 "longitude": request.location.longitude,
             },
-            "moods": moods,
             "sections": sections,
         }
-
-    def _build_moods(
-        self,
-        *,
-        latitude: float,
-        longitude: float,
-    ) -> list[dict[str, Any]]:
-        moods: list[dict[str, Any]] = []
-        selected_ids: set[str] = set()
-
-        for definition in DISCOVERY_MOODS:
-            results = self.places_provider.search(
-                query=definition["query"],
-                latitude=latitude,
-                longitude=longitude,
-            )
-
-            place = self._select_place(
-                results,
-                selected_ids,
-            )
-
-            if place is None:
-                moods.append(
-                    {
-                        "id": definition["id"],
-                        "place": None,
-                    }
-                )
-                continue
-
-            normalized_place = place.copy()
-            normalized_place["discovery_query"] = (
-                definition["query"]
-            )
-
-            moods.append(
-                {
-                    "id": definition["id"],
-                    "place": normalized_place,
-                }
-            )
-
-            place_id = normalized_place.get("id")
-
-            if isinstance(place_id, str):
-                selected_ids.add(place_id)
-
-        return moods
 
     def _build_section(
         self,
@@ -217,31 +131,3 @@ class DiscoveryService:
             "description": definition["description"],
             "places": selected_places,
         }
-
-    @staticmethod
-    def _select_place(
-        places: list[dict[str, Any]],
-        selected_ids: set[str],
-    ) -> dict[str, Any] | None:
-        for place in places:
-            place_id = place.get("id")
-
-            if (
-                isinstance(place_id, str)
-                and place_id
-                and place_id not in selected_ids
-                and place.get("photos")
-            ):
-                return place
-
-        for place in places:
-            place_id = place.get("id")
-
-            if (
-                isinstance(place_id, str)
-                and place_id
-                and place_id not in selected_ids
-            ):
-                return place
-
-        return None

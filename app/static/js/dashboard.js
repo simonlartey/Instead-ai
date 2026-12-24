@@ -668,7 +668,6 @@ const activeResultFilters = new Set();
 
 let activeDashboardView = "explore";
 let discoveryCacheKey = null;
-let discoveryMoodPreviews = new Map();
 let discoverySections = [];
 let discoveryRequestId = 0;
 let latestSearchRequestId = 0;
@@ -740,7 +739,6 @@ const setSelectedLocation = ({
   updateDiscoveryLocation();
 
   discoveryCacheKey = null;
-  discoveryMoodPreviews = new Map();
   discoverySections = [];
   discoveryRequestId += 1;
 
@@ -1978,44 +1976,6 @@ const createDiscoveryMood = (mood) => {
     `${mood.title}: ${mood.description}`
   );
 
-  const previewPlace =
-    discoveryMoodPreviews.get(mood.id);
-
-  const primaryPhoto = Array.isArray(
-    previewPlace?.photos
-  )
-    ? previewPlace.photos[0]
-    : null;
-
-  const photoUrl = buildPlacePhotoUrl(
-    primaryPhoto,
-    800
-  );
-
-  if (photoUrl) {
-    const image = document.createElement("img");
-
-    image.className = "discovery-mood-photo";
-    image.src = photoUrl;
-    image.alt = "";
-    image.loading = "lazy";
-    image.decoding = "async";
-
-    image.addEventListener("error", () => {
-      image.remove();
-
-      button.classList.remove(
-        "discovery-mood--has-photo"
-      );
-    });
-
-    button.classList.add(
-      "discovery-mood--has-photo"
-    );
-
-    button.append(image);
-  }
-
   const overlay = document.createElement("span");
   overlay.className = "discovery-mood-overlay";
   overlay.setAttribute("aria-hidden", "true");
@@ -2366,21 +2326,6 @@ const renderDiscoveryHub = async ({
 
     discoveryCacheKey = locationKey;
 
-    discoveryMoodPreviews = new Map(
-      Array.isArray(response.moods)
-        ? response.moods
-            .filter(
-              (mood) =>
-                typeof mood?.id === "string" &&
-                mood.place
-            )
-            .map((mood) => [
-              mood.id,
-              mood.place,
-            ])
-        : []
-    );
-
     discoverySections = Array.isArray(
       response.sections
     )
@@ -2400,12 +2345,6 @@ const renderDiscoveryHub = async ({
 
       return;
     }
-
-    moodGrid.replaceChildren(
-      ...DISCOVERY_MOODS.map(
-        createDiscoveryMood
-      )
-    );
 
     collections.replaceChildren(
       ...discoverySections.map(
