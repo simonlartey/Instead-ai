@@ -301,6 +301,7 @@ instead-ai/
 │   ├── extensions.py
 │   └── __init__.py              # Flask application factory
 ├── docs/
+│   ├── evaluation.md            # What the invented data can and can't show
 │   ├── adr/                     # Architecture decisions
 │   ├── audit.md                 # What existed before the platform work
 │   ├── screenshot-dashboard.png # README product screenshot
@@ -308,6 +309,7 @@ instead-ai/
 ├── infra/                       # Databases for development, the demo stack and the crash demo
 ├── migrations/                  # Alembic migration environment and revisions
 ├── services/events/             # Go service that saves measurements and delivers events
+├── simulation/                  # Makes invented towns. The app never uses it
 ├── tests/                       # Unit and integration tests
 ├── .env.example                 # Environment-variable template
 ├── .gitignore
@@ -829,6 +831,16 @@ See how much is known in each area. This only reads:
 ```bash
 python -m flask --app run.py catalog check
 ```
+
+### Invented towns
+
+`simulation/` makes two invented towns with businesses, people and demand. They test the parts that find gaps between demand and supply. [docs/evaluation.md](docs/evaluation.md) explains what they can and can't show.
+
+```bash
+python -m simulation make --profile demo
+```
+
+It only writes files, into `simulation-data/`. The profiles are `tiny` (161 events), `demo` (5,040) and `bench` (42,000), and `--seed` gives another town.
 
 ### Usage counts
 
