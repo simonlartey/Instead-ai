@@ -1,4 +1,4 @@
-"""The database roles of the Go events service and the worker."""
+"""The database roles of the Go events service and of both workers."""
 
 from contextlib import closing
 from typing import Any
@@ -8,7 +8,7 @@ from psycopg2 import sql
 from app.extensions import db
 
 
-# Only what their SQL needs. Neither can read who a person is, change
+# Only what their SQL needs. None of them can read who a person is, change
 # an event, or change a table.
 EVENTS_SERVICE_GRANTS = (
     "SELECT (id, is_synthetic) ON communities",
@@ -28,6 +28,11 @@ WORKER_GRANTS = (
     "SELECT, INSERT ON processing_receipts",
     "SELECT, INSERT, UPDATE, DELETE ON failed_events",
     "SELECT, INSERT, UPDATE, DELETE ON demand_aggregates",
+)
+# The reader of sentences, which exist only for invented areas.
+READER_GRANTS = (
+    "SELECT ON need_phrases",
+    "SELECT, INSERT, UPDATE ON need_readings",
 )
 
 

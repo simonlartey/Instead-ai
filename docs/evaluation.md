@@ -162,6 +162,21 @@ So a category from a sentence can be wrong almost half of the time, and whatever
 
 **A limit:** the sentences of all splits and these rules have the same author. Nothing was added because of a choosing or final sentence, but an author can't forget them. This can make the scores better than they would be with sentences of other people.
 
+### Saving what was read
+
+`app/needs/worker.py` runs in the same image and saves one reading for each sentence in `need_readings`, together with the name of the method:
+
+```bash
+python -m flask --app run.py db upgrade
+READER_DATABASE_PASSWORD=local-only python -m flask --app run.py needs set-up-role
+docker compose -f infra/compose.yaml up --build --detach --wait needs
+```
+
+- A reading belongs to a sentence, so it exists only for invented areas and is deleted together with the event.
+- Each sentence is read once. With another `METHOD` in `app/needs/saving.py`, all of them are read again. Run only one version at a time.
+- It has its own process and database role, and at most half a processor. The worker that counts events does not wait for it, and the totals don't use the readings.
+- The role can read sentences and write readings, and nothing else.
+
 ## In a database
 
 ```bash

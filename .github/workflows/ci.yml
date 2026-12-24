@@ -242,3 +242,24 @@ jobs:
             -v "$PWD/simulation:/srv/instead/simulation:ro" \
             instead-needs python -m evaluation.reading \
             --split choosing --reader meaning --minimum 0.55
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Start the reader as in development
+        env:
+          DATABASE_URL: postgresql://instead:local-only@127.0.0.1:55432/instead
+          READER_DATABASE_PASSWORD: local-only
+        run: |
+          pip install -r requirements.txt
+          docker compose -f infra/compose.yaml up --build --detach --wait postgres
+          flask --app run.py db upgrade
+          flask --app run.py needs set-up-role
+          docker compose -f infra/compose.yaml up --build --detach --wait needs
+
+      - name: Show the logs
+        if: failure()
+        run: docker compose -f infra/compose.yaml --profile needs logs --no-color

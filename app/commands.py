@@ -10,6 +10,7 @@ from app.catalog.coverage import measure_coverage
 from app.demand.handling import replay_failed
 from app.demand.service_role import (
     EVENTS_SERVICE_GRANTS,
+    READER_GRANTS,
     WORKER_GRANTS,
     set_up_service_role,
 )
@@ -213,6 +214,24 @@ def _set_up_role(name: str, password: str, grants: tuple[str, ...]) -> None:
         raise click.ClickException(str(error)) from error
 
     click.echo(f"The role {name} is ready.")
+
+
+needs_commands = AppGroup("needs", help="Set up the reader of sentences.")
+
+
+@needs_commands.command("set-up-role")
+@click.option("--name", default="instead_reader", show_default=True)
+@click.option(
+    "--password",
+    envvar="READER_DATABASE_PASSWORD",
+    prompt=True,
+    hide_input=True,
+    help="Read from READER_DATABASE_PASSWORD if it is set.",
+)
+def set_up_reader_role(name: str, password: str) -> None:
+    """Give the reader its own database role. Safe to repeat."""
+
+    _set_up_role(name, password, READER_GRANTS)
 
 
 demand_commands = AppGroup("demand", help="Look after the totals.")
