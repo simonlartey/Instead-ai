@@ -1,4 +1,8 @@
-"""Writes the towns into files, with a manifest."""
+"""Writes the towns and the answers, and reads the towns again.
+
+The answers go into a folder of their own, and nothing here reads them.
+Only evaluation/answers.py does.
+"""
 
 import hashlib
 import json
@@ -14,31 +18,44 @@ MANIFEST = "manifest.json"
 
 
 def make_files(profile: str, seed: int, folder: Path) -> dict:
-    """Write one set of towns, and return the manifest."""
+    """Write one set of towns with its answers, and return the manifest."""
 
-    world = generate(profile, seed)
-
-    return _write(
-        folder,
-        {TOWNS: world.towns, ARRIVALS: world.arrivals},
+    world, answers = generate(profile, seed)
+    made_from = {"version": VERSION, "profile": profile, "seed": seed}
+    manifest = _write(
+        folder / "world",
         {
-            "version": VERSION,
-            "profile": profile,
-            "seed": seed,
-            "is_invented": True,
-            "counts": count(world),
+            TOWNS: world.towns,
+            ARRIVALS: world.arrivals,
         },
+        {**made_from, "is_invented": True, "counts": count(world)},
     )
+    _write(
+        folder / "answers",
+        {
+            "cases.jsonl": answers.cases,
+            "events.jsonl": answers.events,
+            "notes.jsonl": [answers.notes],
+        },
+        {**made_from, "world": manifest["checksum"]},
+    )
+
+    return manifest
 
 
 def count(world: World) -> dict[str, int]:
-    events = [item["event"] for item in world.arrivals]
+    events = {
+        item["event"]["id"]: item["event"]
+        for item in world.arrivals
+        if "event" in item
+    }
 
     return {
         "towns": len(world.towns),
         "businesses": sum(len(town["businesses"]) for town in world.towns),
-        "people": len({event["person_code"] for event in events}),
+        "people": len({event["person_code"] for event in events.values()}),
         "events": len(events),
+        "arrivals": len(world.arrivals),
     }
 
 
