@@ -22,13 +22,12 @@ from app.businesses.catalog_schemas import (
     NewHours,
     Spans,
 )
-from app.businesses.members import BusinessNotFoundError
+from app.businesses.changes import lock_business, record_change
 from app.businesses.models import BusinessChange, ChangeAction
 from app.catalog.geography import make_point
 from app.catalog.models import (
     Business,
     BusinessLocation,
-    BusinessStatus,
     CatalogOffering,
     CatalogSource,
     OpeningException,
@@ -141,7 +140,7 @@ def add_offer(
     for example after a lost answer, does not add a second offer.
     """
 
-    _lock(business)
+    lock_business(business)
     earlier = db.session.scalar(
         select(BusinessChange).where(
             BusinessChange.business_id == business.id,
@@ -179,7 +178,7 @@ def add_offer(
     )
     db.session.add(offer)
     db.session.flush()
-    _record(
+    record_change(
         business,
         user_id,
         ChangeAction.OFFER_ADDED,
@@ -201,7 +200,7 @@ def change_offer(
 ) -> CatalogOffering:
     """Replace what is known about an offer. This also confirms it."""
 
-    _lock(business)
+    lock_business(business)
     offer = _find_offer(business, offer_id, version)
     before = _read_facts(offer)
 
@@ -211,7 +210,7 @@ def change_offer(
     offer.source = CatalogSource.OWNER
     offer.confirmed_at = datetime.now(timezone.utc)
     offer.version += 1
-    _record(
+    record_change(
         business,
         user_id,
         ChangeAction.OFFER_CHANGED,
@@ -227,9 +226,9 @@ def change_offer(
 def delete_offer(
     business: Business, user_id: int, offer_id: int, version: int
 ) -> None:
-    _lock(business)
+    lock_business(business)
     offer = _find_offer(business, offer_id, version)
-    _record(
+    record_change(
         business,
         user_id,
         ChangeAction.OFFER_DELETED,
@@ -253,7 +252,7 @@ def change_hours(
     Special days in the past stay as they were.
     """
 
-    _lock(business)
+    lock_business(business)
     location = _find_location(business, location_id)
     _check_version(location.hours_version, version)
     today = find_today(business)
@@ -296,7 +295,7 @@ def change_hours(
         datetime.now(timezone.utc) if is_given else None
     )
     location.hours_version += 1
-    _record(
+    record_change(
         business,
         user_id,
         ChangeAction.HOURS_CHANGED,
@@ -335,24 +334,6 @@ def _describe_spans(spans: Spans) -> list[dict[str, str]]:
         {"opens": f"{opens:%H:%M}", "closes": f"{closes:%H:%M}"}
         for opens, closes in spans
     ]
-
-
-def _lock(business: Business) -> None:
-    """Wait for other changes to this business. It must still be open."""
-
-    if (
-        db.session.scalar(
-            select(Business.id)
-            .where(
-                Business.id == business.id,
-                Business.status == BusinessStatus.ACTIVE,
-            )
-            # Others may still add rows that only point at it.
-            .with_for_update(key_share=True)
-        )
-        is None
-    ):
-        raise BusinessNotFoundError
 
 
 def _find_location(business: Business, location_id: int) -> BusinessLocation:
@@ -460,28 +441,3 @@ def _read_hours(location_id: int, today: date) -> NewHours:
 
 def _read_facts(offer: CatalogOffering) -> dict[str, Any]:
     return {name: getattr(offer, name) for name in _FACTS}
-
-
-def _record(
-    business: Business,
-    user_id: int,
-    action: ChangeAction,
-    subject_id: int,
-    *,
-    before: dict[str, Any] | None = None,
-    after: dict[str, Any] | None = None,
-    request_id: UUID | None = None,
-) -> None:
-    """Write down who changed what, in the same transaction."""
-
-    db.session.add(
-        BusinessChange(
-            business_id=business.id,
-            user_id=user_id,
-            action=action,
-            subject_id=subject_id,
-            request_id=request_id,
-            before=before,
-            after=after,
-        )
-    )

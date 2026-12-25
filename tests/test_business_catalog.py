@@ -458,7 +458,7 @@ def test_a_removed_owner_changes_nothing(add, places):  # noqa: F811
 def test_a_business_that_closes_during_a_change(add, monkeypatch):
     """The access check has passed, and then it closes."""
 
-    lock = catalog._lock
+    lock = catalog.lock_business
 
     def close_first(business):
         with db.engine.begin() as connection:
@@ -470,7 +470,7 @@ def test_a_business_that_closes_during_a_change(add, monkeypatch):
 
         lock(business)
 
-    monkeypatch.setattr(catalog, "_lock", close_first)
+    monkeypatch.setattr(catalog, "lock_business", close_first)
     assert add().status_code == 404
     assert count_offers() == 0
 
@@ -481,7 +481,7 @@ def test_a_failure_leaves_nothing_behind(add, monkeypatch):
     def fail(*args, **values):
         raise RuntimeError
 
-    monkeypatch.setattr(catalog, "_record", fail)
+    monkeypatch.setattr(catalog, "record_change", fail)
 
     with pytest.raises(RuntimeError):
         add()
@@ -510,10 +510,10 @@ def test_the_database_refuses_a_request_twice(places):  # noqa: F811
     db.session.rollback()
 
 
-def at_once(app, count, send):
+def at_once(app, count, send, names=None):
     """Let several signed-in clients send at the same moment."""
 
-    clients = [sign_in(app, "owner") for _ in range(count)]
+    clients = [sign_in(app, name) for name in names or ["owner"] * count]
     barrier = Barrier(count)
 
     def run(index):
