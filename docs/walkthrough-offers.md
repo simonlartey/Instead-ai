@@ -57,6 +57,16 @@ To do it by hand, open http://localhost:8000/login and use a private window for 
 | Cleo turns messages off while one is made | The database deletes it, or refuses it |
 | Ada ends the offer while people claim | Who was first keeps the place, and nobody comes after the end |
 
+`python3 infra/crash_offers.py` makes the worst of these happen. It kills PostgreSQL in the middle of claims and codes, and everybody sends their request again until they have an answer:
+
+| What it checks | Why it holds |
+|---|---|
+| Who was told yes before the crash still has the place | The answer is sent only after the commit |
+| Exactly 10 places are taken, although 60 people tried again and again | The same request ID gives the same claim, and the places are counted under the lock |
+| Each code works once, also if its answer was lost | The redemption is found again by its request ID |
+| Each person has one message, although the messenger was killed while it wrote them | The messages and the end of the job are one transaction |
+| A deleted person does not come back when 500 old events are sent again | An event that is gone has nothing to be counted |
+
 ## Questions an interviewer may ask
 
 **Why a lock and not a counter?** A counter has to be right after each claim, cancel, expiry and deleted account. Counting the rows is always right, and an offer has at most 1,000. The price is that claims of one offer happen one after the other.

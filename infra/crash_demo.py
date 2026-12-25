@@ -56,12 +56,13 @@ SELECT count(*) FROM (
 """
 
 
-def compose(*arguments, quiet=True):
+def compose(*arguments, quiet=True, given=None):
     result = subprocess.run(
         [*COMPOSE, *arguments],
         stdout=subprocess.PIPE if quiet else None,
         stderr=subprocess.PIPE if quiet else None,
         text=True,
+        input=given,
     )
 
     if result.returncode:
@@ -91,7 +92,7 @@ def redis(*arguments):
     return compose("exec", "-T", "redis", "redis-cli", *arguments)
 
 
-def wait_until(what, is_true, seconds=90):
+def wait_until(what, is_true, seconds=90, of=("events-relay", "worker")):
     end = time.monotonic() + seconds
 
     while time.monotonic() < end:
@@ -99,7 +100,7 @@ def wait_until(what, is_true, seconds=90):
             return
         time.sleep(0.2)
 
-    print(compose("logs", "--tail", "20", "events-relay", "worker"))
+    print(compose("logs", "--tail", "20", *of))
     raise SystemExit(f"FAILED: {what}")
 
 
@@ -118,12 +119,12 @@ def check(text, is_true):
     say(f"ok: {text}")
 
 
-def hold(table, event, condition):
+def hold(table, event, condition="true", seconds=3):
     """Make the database wait before it accepts one kind of change."""
 
     sql(
         "CREATE FUNCTION hold() RETURNS trigger LANGUAGE plpgsql AS "
-        "$$ BEGIN PERFORM pg_sleep(3); RETURN NEW; END $$;"
+        f"$$ BEGIN PERFORM pg_sleep({seconds}); RETURN NEW; END $$;"
         f"CREATE TRIGGER hold BEFORE {event} ON {table} FOR EACH ROW "
         f"WHEN ({condition}) EXECUTE FUNCTION hold()"
     )
