@@ -223,6 +223,7 @@ jobs:
           python -m pip install pip-audit==2.10.1
           pip-audit -r requirements.txt
           pip-audit --no-deps -r requirements-needs.txt
+          pip-audit --no-deps -r requirements-evaluation.txt
 
   needs:
     name: Reader of sentences

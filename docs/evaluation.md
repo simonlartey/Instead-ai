@@ -287,6 +287,62 @@ python -m simulation remove
 
 `demo` puts about 3,750 events and 450 finished totals into the database. The relay and the worker counted them in one to two minutes on a 2017 laptop, and every total matched a direct count.
 
+## Grouping similar sentences
+
+A category is wide: "groceries" holds both import shops and delivery. `app/needs/grouping.py` looks for smaller groups by meaning. This compares it with another way and with two simple ones:
+
+```bash
+docker run --rm --network none \
+  -v "$PWD/evaluation:/srv/instead/evaluation:ro" \
+  -v "$PWD/simulation:/srv/instead/simulation:ro" \
+  instead-needs python -m evaluation.groups read --split choosing > sentences.json
+pip install -r requirements-evaluation.txt
+python -m evaluation.groups compare sentences.json
+```
+
+- **Category** and **category and values** use only what was read: the category, and also the needs, the time and the price range.
+- **Nearest center:** a sentence joins the closest group, or starts a new one if the similarity is below a limit.
+- **HDBSCAN** looks for dense places among all sentences, and leaves out what belongs nowhere. It works on different sentences, because many copies of one sentence look like a dense place of their own.
+- Both ways by meaning were tried within one category, and within one category with the same needs. For all categories together they were much worse on the tuning sentences.
+
+They get the sentences of the last four weeks of the `demo` towns, with the seeds 1 to 5, as the reader reads them. So its mistakes count too.
+
+**ARI** (adjusted Rand index) says how well the groups agree with the subjects of the answer key: 1 is the same, and 0 is no better than chance. A sentence without a group counts as a group of its own.
+
+The limit (0.35) and the smallest cluster (3) are those with the best mean of both ARI columns on the tuning sentences. HDBSCAN reacts strongly to its setting: with 5 instead of 3, its ARI there falls from 0.89 to 0.68. Before the choosing sentences were scored, the rule was: HDBSCAN has to lead by 0.05 in both columns to be worth its extra library.
+
+| ARI: all sentences, each different one once | Tuning | Choosing | Final, scored once |
+|---|---|---|---|
+| Category | 0.85, 0.76 | 0.40, 0.38 | 0.43, 0.38 |
+| Category and values | 0.53, 0.50 | 0.50, 0.46 | 0.27, 0.27 |
+| Nearest center | 0.78, 0.83 | 0.46, 0.45 | 0.47, 0.43 |
+| HDBSCAN | 0.89, 0.87 | 0.42, 0.33 | 0.51, 0.42 |
+| **Nearest center, same needs** (chosen) | 0.77, 0.87 | **0.56, 0.49** | **0.42, 0.40** |
+| HDBSCAN, same needs | 0.82, 0.88 | 0.41, 0.34 | 0.47, 0.39 |
+
+And what the chosen way gives, next to HDBSCAN with the same needs:
+
+| | Choosing | Final |
+|---|---|---|
+| Sentences in no group of 5 people | 34%, HDBSCAN 27% | 37%, HDBSCAN 28% |
+| Groups of at least 5 people | 13, HDBSCAN 25 | 13, HDBSCAN 15 |
+| Their sentences about the main subject | 77%, HDBSCAN 80% | 80%, HDBSCAN 75% |
+| Subjects of 5 people or more that have a group | 8 of 18, HDBSCAN 9 | 6 of 17, HDBSCAN 8 |
+| Same groups after a new week | 1.00, HDBSCAN 0.87 | 1.00, HDBSCAN 0.88 |
+| Same groups without the oldest week | 0.83, HDBSCAN 0.74 | 0.72, HDBSCAN 0.92 |
+| Same groups in another order | 0.85, HDBSCAN 1.00 | 0.78, HDBSCAN 1.00 |
+
+**The nearest center is used.** HDBSCAN did not lead on the choosing sentences, and on the final ones it leads in one column only. The nearest center needs no library, takes about a tenth of a second for 900 sentences, and keeps its groups when new sentences come, because only new ones are placed.
+
+### What this shows, and what not
+
+- **The groups are rough.** On the final stories, the chosen way is no better than the category alone (0.42 and 0.43). About one sentence in five of a group is about something else, and most smaller subjects get no group. So a group may add a detail to a need, and must never decide anything.
+- **No way is best everywhere.** The order of the rows changes from split to split, and the differences are often smaller than those between two versions of the towns (0.34 to 0.49 for the chosen way on the final stories).
+- **A few subjects decide the score.** Each split has 32 to 40 subjects, but the 5, 5 and 3 large ones make up more than half of the sentences. In the tuning stories each large one has its own category, so there the category alone is nearly right.
+- **The choosing sentences were scored twice.** After the first time, the ways with the same needs were added, because "category and values" was better than both. Their settings come from the tuning sentences.
+- **The final sentences were not unseen.** They helped to choose the reader. For the groups they were scored once, and nothing was changed after that.
+- **The model is small.** The median similarity of two tuning sentences about one subject is 0.45, and for one in 20 pairs about different subjects it is above 0.39.
+
 ## Finding gaps
 
 `app/gaps` compares needs with the catalog, and `docs/adr/0008-gaps.md` explains its rules. This scores its decisions against the answers of the towns:
