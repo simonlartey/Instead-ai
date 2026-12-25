@@ -27,5 +27,5 @@ npm test
 ```
 
 - The browser decides nothing about access. `/api/v1/businesses` checks each request.
-- `src/api.ts` describes the answers. The tests use the example in `src/testing`, and `tests/test_portal.py` compares it with a real answer.
+- `src/api.ts` describes the answers. The tests use the examples in `src/testing`, and `tests/test_portal.py` compares them with real answers.
 - Versions are exact in `package.json`, and `package-lock.json` holds a checksum for each package.

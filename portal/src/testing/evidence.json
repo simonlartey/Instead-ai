@@ -1,0 +1,200 @@
+{
+  "business": {
+    "id": 1,
+    "is_synthetic": true,
+    "name": "Invented Noodle Bar",
+    "role": "owner"
+  },
+  "community": {
+    "is_synthetic": true,
+    "minimum_group_size": 5,
+    "name": "Waterville, ME (invented data)"
+  },
+  "is_old": false,
+  "last_day": "2026-12-23",
+  "opportunity": {
+    "cover": "unknown",
+    "doubts": [
+      "supply_not_known",
+      "few_offers"
+    ],
+    "id": "1f0c1a52-7c0c-5d39-a4a1-000000000001",
+    "kind": "said_no",
+    "need": {
+      "category": "meals",
+      "category_label": "Food and meals",
+      "max_price_cents": 1000,
+      "need_labels": [],
+      "needs": [],
+      "price_label": "Up to $10",
+      "time_window": "late_night",
+      "time_window_label": "Late night (10 PM to 6 AM)",
+      "week_part": "weekdays"
+    },
+    "parts": {
+      "demand": 96,
+      "trend": null,
+      "unmet": 100
+    },
+    "people_at_least": {
+      "asked": 60,
+      "found": null,
+      "not_found": 60,
+      "searched": 60,
+      "wrote": null
+    },
+    "related_groups": [
+      {
+        "text": "Food and meals: ramen, late",
+        "people_at_least": 10
+      }
+    ],
+    "score": 98,
+    "score_version": 2,
+    "supply": {
+      "checked": [
+        {
+          "business": "Invented Noodle Bar",
+          "confirmed_on": "2026-12-15",
+          "distance_meters": 361,
+          "fits": {
+            "0": "no",
+            "1": "no",
+            "2": "no",
+            "3": "no",
+            "4": "no"
+          },
+          "is_yours": true,
+          "problems": {
+            "open_0": {
+              "answer": "no",
+              "reason": "closed"
+            },
+            "open_1": {
+              "answer": "no",
+              "reason": "closed"
+            },
+            "open_2": {
+              "answer": "no",
+              "reason": "closed"
+            },
+            "open_3": {
+              "answer": "no",
+              "reason": "closed"
+            },
+            "open_4": {
+              "answer": "no",
+              "reason": "closed"
+            },
+            "price": {
+              "answer": "no",
+              "reason": "over_budget"
+            }
+          }
+        },
+        {
+          "business": "Invented Soup Cart",
+          "confirmed_on": "2026-12-13",
+          "distance_meters": 540,
+          "fits": {
+            "0": "unknown",
+            "1": "unknown",
+            "2": "unknown",
+            "3": "unknown",
+            "4": "unknown"
+          },
+          "is_yours": false,
+          "problems": {
+            "open_0": {
+              "answer": "unknown",
+              "reason": "not_given"
+            },
+            "open_1": {
+              "answer": "unknown",
+              "reason": "not_given"
+            },
+            "open_2": {
+              "answer": "unknown",
+              "reason": "not_given"
+            },
+            "open_3": {
+              "answer": "unknown",
+              "reason": "not_given"
+            },
+            "open_4": {
+              "answer": "unknown",
+              "reason": "not_given"
+            }
+          }
+        },
+        {
+          "business": "Invented Night Diner",
+          "confirmed_on": "2026-12-05",
+          "distance_meters": 3082,
+          "fits": {
+            "0": "no",
+            "1": "no",
+            "2": "no",
+            "3": "no",
+            "4": "no"
+          },
+          "is_yours": false,
+          "problems": {
+            "open_0": {
+              "answer": "no",
+              "reason": "closed"
+            },
+            "open_1": {
+              "answer": "no",
+              "reason": "closed"
+            },
+            "open_2": {
+              "answer": "no",
+              "reason": "closed"
+            },
+            "price": {
+              "answer": "no",
+              "reason": "over_budget"
+            }
+          }
+        }
+      ],
+      "cover": "unknown",
+      "covered_weekdays": [],
+      "known_offers": 2,
+      "offers": 3,
+      "unknown_weekdays": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ]
+    },
+    "sureness": "low",
+    "trend": {
+      "change_percent": null,
+      "direction": "not_enough_data"
+    },
+    "weeks": [
+      {
+        "monday": "2026-11-30",
+        "signs_at_least": 550
+      },
+      {
+        "monday": "2026-12-07",
+        "signs_at_least": 585
+      },
+      {
+        "monday": "2026-12-14",
+        "signs_at_least": 575
+      }
+    ],
+    "weights": {
+      "demand": 35,
+      "trend": 10,
+      "unmet": 30
+    }
+  },
+  "status": "ok"
+}

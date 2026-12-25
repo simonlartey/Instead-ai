@@ -106,6 +106,20 @@ def test_the_portal_is_tested_with_real_answers(area, load):  # noqa: F811
 
     request(area, range(6))
     rank()
-    example = json.loads((EXAMPLES / "page.json").read_text())
+    page = load()
+    evidence = load(f"/{page['opportunities'][0]['id']}")
 
-    assert differ(describe(example), describe(load())) == []
+    for name, real in (("page", page), ("evidence", evidence)):
+        example = json.loads((EXAMPLES / f"{name}.json").read_text())
+
+        # Which conditions an offer misses is different each time.
+        for answer in (example, real):
+            for offer in (
+                answer.get("opportunity", {})
+                .get("supply", {})
+                .get("checked", [])
+            ):
+                offer["fits"] = list(offer["fits"].values())
+                offer["problems"] = list(offer["problems"].values())
+
+        assert differ(describe(example), describe(real)) == [], name

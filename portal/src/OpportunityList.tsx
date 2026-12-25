@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { useParams, useSearchParams } from "react-router";
+import { Link, useLocation, useParams, useSearchParams } from "react-router";
 
 import {
   type Choice,
@@ -7,6 +7,7 @@ import {
   type Opportunity,
   type OpportunityPage,
 } from "./api";
+import { OldData } from "./OldData";
 import { Problem } from "./Problem";
 import { Sureness } from "./Sureness";
 import { useLoad } from "./useLoad";
@@ -93,12 +94,7 @@ function ListOf({ businessId }: { businessId: string }) {
         From the four weeks up to {describeDay(lastDay)}. The surest
         gaps come first, and the score sorts each part.
       </p>
-      {page.is_old && (
-        <p className="old">
-          <strong>This is not up to date.</strong> Newer days have not been
-          counted yet, so some of it may have changed.
-        </p>
-      )}
+      {page.is_old && <OldData />}
       <div className="filters">
         <Select
           label="Category"
@@ -274,12 +270,15 @@ function Table({ items }: { items: Opportunity[] }) {
 }
 
 function Row({ item }: { item: Opportunity }) {
+  const { search } = useLocation();
   const limit = item.kind === "partly_covered" && LIMITS[item.cover];
 
   return (
     <tr role="row">
       <th role="rowheader" scope="row">
-        {item.need.category_label}
+        <Link to={item.id} state={{ search }}>
+          {item.need.category_label}
+        </Link>
         <span className="details">{describeDetails(item.need)}</span>
         {limit && <span className="details">{limit}</span>}
       </th>

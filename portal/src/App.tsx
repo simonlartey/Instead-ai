@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from "react-router";
 
 import { ApiError, loadBusinesses } from "./api";
 import { Businesses } from "./Businesses";
+import { EvidencePage } from "./EvidencePage";
 import { Layout } from "./Layout";
 import { OpportunityList } from "./OpportunityList";
 import { Problem } from "./Problem";
@@ -52,6 +53,10 @@ export function App() {
         <Route
           path=":businessId/opportunities"
           element={<OpportunityList />}
+        />
+        <Route
+          path=":businessId/opportunities/:opportunityId"
+          element={<EvidencePage />}
         />
         <Route path="*" element={NOT_FOUND} />
       </Route>

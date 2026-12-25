@@ -1,10 +1,24 @@
-import { Outlet, useNavigate, useParams } from "react-router";
+import { useEffect, useRef } from "react";
+import { Outlet, useLocation, useNavigate, useParams } from "react-router";
 
 import type { MyBusiness } from "./api";
 
 export function Layout({ businesses }: { businesses: MyBusiness[] }) {
   const { businessId } = useParams();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const main = useRef<HTMLElement>(null);
+  const shown = useRef(pathname);
+
+  // A new page starts at its top, also for a keyboard or screen reader.
+  useEffect(() => {
+    if (shown.current !== pathname) {
+      shown.current = pathname;
+      document.documentElement.scrollTop = 0;
+      main.current?.focus({ preventScroll: true });
+    }
+  }, [pathname]);
+
   const current = businesses.find((item) => String(item.id) === businessId);
   const isInvented = current
     ? current.is_synthetic
@@ -47,7 +61,7 @@ export function Layout({ businesses }: { businesses: MyBusiness[] }) {
           <strong>Invented data.</strong> No real person or shop is shown here.
         </aside>
       )}
-      <main id="content" tabIndex={-1}>
+      <main id="content" tabIndex={-1} ref={main}>
         <Outlet />
       </main>
     </>
