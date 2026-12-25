@@ -1,0 +1,31 @@
+"""The one place that says what each role may do."""
+
+from enum import StrEnum
+
+
+class Role(StrEnum):
+    OWNER = "owner"
+    MANAGER = "manager"
+    STAFF = "staff"
+
+
+class Permission(StrEnum):
+    SEE_OPPORTUNITIES = "see_opportunities"
+
+
+# What is not listed is not allowed.
+_ALLOWED: dict[Role, frozenset[Permission]] = {
+    Role.OWNER: frozenset({Permission.SEE_OPPORTUNITIES}),
+    Role.MANAGER: frozenset({Permission.SEE_OPPORTUNITIES}),
+    # Staff will redeem offers, which don't exist yet.
+    Role.STAFF: frozenset(),
+}
+
+
+def list_permissions(role: str) -> frozenset[Permission]:
+    """An unknown role may do nothing."""
+
+    return next(
+        (allowed for known, allowed in _ALLOWED.items() if known == role),
+        frozenset(),
+    )

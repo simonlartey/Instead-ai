@@ -1,6 +1,12 @@
 from datetime import datetime, timezone
 
-from sqlalchemy import CheckConstraint, DateTime, String, false
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    String,
+    UniqueConstraint,
+    false,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 from werkzeug.security import check_password_hash, generate_password_hash
 
@@ -17,6 +23,8 @@ class User(db.Model):
             "(google_sub IS NULL AND password_hash IS NULL)",
             name="ck_users_synthetic_without_sign_in",
         ),
+        # So that other tables can refer to the kind of account too.
+        UniqueConstraint("id", "is_synthetic", name="uq_users_kind"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)

@@ -153,6 +153,7 @@ def create_app(config_class=Config):
 
     from app import models  # noqa: F401
     from app.commands import (
+        business_commands,
         catalog_commands,
         community_commands,
         daily_command,
@@ -182,6 +183,7 @@ def create_app(config_class=Config):
     from app.routes.health import health_bp
     from app.routes.main import main_bp
 
+    app.cli.add_command(business_commands)
     app.cli.add_command(catalog_commands)
     app.cli.add_command(community_commands)
     app.cli.add_command(demo_commands)

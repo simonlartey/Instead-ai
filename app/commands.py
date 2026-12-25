@@ -7,6 +7,13 @@ from flask.cli import AppGroup, with_appcontext
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
+from app.businesses.members import (
+    MemberError,
+    add_member,
+    list_members,
+    remove_member,
+)
+from app.businesses.permissions import Role
 from app.catalog.coverage import measure_coverage
 from app.demand.choices import CATEGORY_LABELS
 from app.demand.handling import replay_failed
@@ -196,6 +203,55 @@ def check_catalog() -> None:
             )
 
     click.echo(f"Fresh means confirmed in the last {days} days.")
+
+
+business_commands = AppGroup(
+    "business", help="Say who works for a business."
+)
+
+
+@business_commands.command("list")
+def show_businesses() -> None:
+    """Show each business with its ID and its people."""
+
+    for business, members in list_members():
+        click.echo(f"{business.id}: {business.name}")
+
+        for email, role in members:
+            click.echo(f"  {role}: {email}")
+
+
+@business_commands.command("add-member")
+@click.argument("business_id", type=int)
+@click.argument("email")
+@click.option(
+    "--role",
+    type=click.Choice([str(role) for role in Role]),
+    required=True,
+)
+def add_business_member(business_id: int, email: str, role: str) -> None:
+    """Add a person who has signed in before, or change the role."""
+
+    try:
+        is_new = add_member(business_id, email, Role(role))
+    except MemberError as error:
+        raise click.ClickException(str(error)) from error
+
+    click.echo(f"{'Added' if is_new else 'Changed'}: {role}.")
+
+
+@business_commands.command("remove-member")
+@click.argument("business_id", type=int)
+@click.argument("email")
+def remove_business_member(business_id: int, email: str) -> None:
+    """Take the access away, from the next request on."""
+
+    try:
+        remove_member(business_id, email)
+    except MemberError as error:
+        raise click.ClickException(str(error)) from error
+
+    click.echo("Removed.")
 
 
 events_commands = AppGroup("events", help="Set up the events service.")

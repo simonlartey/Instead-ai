@@ -49,6 +49,7 @@ python_version = "3.11"
 # The newer packages and files. Not checked yet: the rest of app/, config.py,
 # infra/ and the tests.
 files = [
+    "app/businesses",
     "app/catalog",
     "app/demand",
     "app/gaps",
@@ -78,6 +79,7 @@ ignore_missing_imports = true
 # Flask-SQLAlchemy makes db.Model at run time, so mypy can't find it.
 # Ruff still finds undefined names here.
 module = [
+    "app.businesses.models",
     "app.catalog.models",
     "app.demand.models",
     "app.gaps.models",
