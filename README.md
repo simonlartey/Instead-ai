@@ -105,6 +105,7 @@ A request is read as a set of needs, and each place is checked against them:
 
 - **Firm needs** are price, distance, minimum rating and open now. Price, distance and open now are read from the request by the assistant, and plain wording such as "within a mile" is also read without it, so these needs hold when the assistant fails. All four can be set with the dashboard filters or a follow-up, and a filter wins over the request. Places known to miss one are left out.
 - **Soft needs** come from a fixed list, such as `quiet`, `outlets`, `vegan` and `late_night` (`app/models/soft_needs.py`). They never rule a place out.
+- **A time other than now** is a firm need too. Each place is checked at that moment with its opening hours on its own clock, also across midnight (`app/services/opening_times.py`). Google's current hours, which include holidays, cover seven days. The regular hours are used after that. Missing hours are not known, and never closed.
 - Each need is **met**, **not met** or **unknown**. An unknown detail never counts as met, and does not rule a place out.
 
 Places are ranked by the firm needs they meet and by being the right kind of place, then by how far they are past a distance limit, by matching words and soft needs, distance, and a rating that takes the number of reviews into account. Closed places come last when the user wants to go now. When no place meets every firm need, the closest ones are returned with a message that says what was missed.

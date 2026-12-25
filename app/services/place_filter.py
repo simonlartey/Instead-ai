@@ -13,6 +13,13 @@ NEED_DESCRIPTIONS = {
 }
 
 
+def describe_needs(needs: SearchFilters) -> dict[str, str]:
+    if needs.open_at is None:
+        return NEED_DESCRIPTIONS
+
+    return {**NEED_DESCRIPTIONS, "open_at": f"open {needs.open_at.words}"}
+
+
 @dataclass
 class PlaceFilterResult:
     """Describe the outcome of applying the firm needs."""
@@ -51,6 +58,7 @@ class PlaceFilter:
             )
 
         checks = [check_firm_needs(place, needs) for place in places]
+        descriptions = describe_needs(needs)
         possible = [
             place
             for place, check in zip(places, checks, strict=True)
@@ -64,7 +72,7 @@ class PlaceFilter:
             places=possible or list(places),
             mode="fallback",
             title="No place is a full match",
-            message=self._describe_missed_needs(checks),
+            message=self._describe_missed_needs(checks, descriptions),
         )
 
     @staticmethod
@@ -76,17 +84,19 @@ class PlaceFilter:
     @staticmethod
     def _describe_missed_needs(
         checks: list[dict[str, NeedStatus]],
+        descriptions: dict[str, str],
     ) -> str:
         sentences = []
 
         for need in checks[0]:
-            description = NEED_DESCRIPTIONS[need]
+            description = descriptions[need]
             statuses = {check[need] for check in checks}
 
             if NeedStatus.MET in statuses:
                 continue
 
-            if NeedStatus.UNKNOWN in statuses:
+            # Hours can change, and only a few places were checked.
+            if NeedStatus.UNKNOWN in statuses or need == "open_at":
                 sentences.append(
                     f"No place is confirmed to be {description}."
                 )
@@ -95,7 +105,7 @@ class PlaceFilter:
 
         if not sentences:
             needs = " and ".join(
-                NEED_DESCRIPTIONS[need] for need in checks[0]
+                descriptions[need] for need in checks[0]
             )
             sentences.append(f"No place is confirmed to be {needs}.")
 

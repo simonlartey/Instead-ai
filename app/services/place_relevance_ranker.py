@@ -11,6 +11,7 @@ from app.services.need_checker import (
     check_firm_needs,
     check_soft_needs,
 )
+from app.services.opening_times import check_opening
 
 
 NEED_POINTS = {
@@ -31,7 +32,8 @@ class PlaceRelevanceRanker:
     """
     Rank places by the needs they meet, then by how well they match.
 
-    The order is: closed places last when the user wants to go now,
+    The order is: places that are closed now, or at the time asked
+    for, last,
     firm needs met, how far a place is past the distance limit,
     matching words and soft needs, distance, rating.
     """
@@ -167,8 +169,12 @@ class PlaceRelevanceRanker:
 
     @staticmethod
     def _is_closed(place: dict, needs: SearchFilters) -> bool:
+        if needs.open_now is True and place.get("open_now") is False:
+            return True
+
         return (
-            needs.open_now is True and place.get("open_now") is False
+            needs.open_at is not None
+            and check_opening(place, needs.open_at).is_open is False
         )
 
     def _miles_over_limit(

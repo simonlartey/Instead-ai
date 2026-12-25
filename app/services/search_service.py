@@ -163,7 +163,9 @@ class SearchService:
         return SearchExecutionResult(
             intent=intent,
             places=filtered_results,
-            ranked_places=ranked_results,
+            ranked_places=[
+                self._leave_out_hours(place) for place in ranked_results
+            ],
             assistant_response=write_answer(
                 intent,
                 filter_result,
@@ -210,6 +212,16 @@ class SearchService:
         reasons = explain_match(place, intent)
 
         return {**place, "match_reasons": reasons} if reasons else place
+
+    @staticmethod
+    def _leave_out_hours(place: dict) -> dict:
+        """They were only for checking, and can't be sent as JSON."""
+
+        return {
+            name: value
+            for name, value in place.items()
+            if name != "opening_hours"
+        }
 
     def _parse_search_intent(
         self,

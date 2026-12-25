@@ -141,6 +141,8 @@ def test_google_provider_searches_and_normalizes_results(
             "price_level": 2,
             "open_now": True,
             "hours_text": "Monday: 9:00 AM – 6:00 PM",
+            # Google gave no times that can be checked.
+            "opening_hours": None,
             "description": (
                 "Portland Fade Studio is rated 4.8 based on "
                 "240 Google reviews."
@@ -348,6 +350,7 @@ def test_google_provider_matches_dashboard_place_schema(
         "price_level",
         "open_now",
         "hours_text",
+        "opening_hours",
         "description",
         "tags",
         "match_reasons",

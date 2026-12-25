@@ -1,6 +1,8 @@
+from datetime import datetime, timedelta
 from typing import Any
 
 from app.models.search_intent import SearchIntent
+from app.models.stated_time import StatedTime
 from app.schemas.search import SearchFilters
 from app.schemas.search_intent import firm_needs
 from app.services.need_checker import (
@@ -9,6 +11,7 @@ from app.services.need_checker import (
     check_firm_needs,
     check_soft_needs,
 )
+from app.services.opening_times import check_opening
 
 
 SOFT_NEED_LABELS = {"wifi": "Wi-Fi", "late_night": "Open late"}
@@ -75,6 +78,9 @@ def _explain_firm_need(
 ) -> str:
     is_met = status is NeedStatus.MET
 
+    if need == "open_at" and needs.open_at is not None:
+        return _explain_time(place, needs.open_at)
+
     if status is NeedStatus.UNKNOWN:
         return {
             "open_now": "Opening hours: not confirmed",
@@ -106,6 +112,36 @@ def _explain_firm_need(
         f"{'at least' if is_met else 'below'} "
         f"the {needs.minimum_rating} you asked for"
     )
+
+
+def _explain_time(place: dict[str, Any], wanted: StatedTime) -> str:
+    """Name the hours around the time asked for, on the place's clock."""
+
+    check = check_opening(place, wanted)
+
+    if check.is_open is None:
+        return f"Open {wanted.words}: not known"
+
+    if check.span is None or check.now is None:
+        return f"Not open {wanted.words}"
+
+    opens, closes = check.span
+
+    if closes - max(opens, check.now) >= timedelta(days=1):
+        return "Open 24 hours"
+
+    if opens <= check.now:
+        return f"Open until {_write_time(closes)}"
+
+    day = "" if opens.date() == check.now.date() else f"{opens:%A} "
+
+    return (
+        f"Open {day}from {_write_time(opens)} to {_write_time(closes)}"
+    )
+
+
+def _write_time(moment: datetime) -> str:
+    return f"{moment:%I:%M %p}".lstrip("0")
 
 
 def _describe_distance(

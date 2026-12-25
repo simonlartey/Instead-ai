@@ -3,6 +3,7 @@ from enum import Enum
 from typing import Any
 
 from app.schemas.search import SearchFilters
+from app.services.opening_times import check_opening
 
 
 METERS_PER_MILE = 1609.344
@@ -56,6 +57,12 @@ def check_firm_needs(
         checks["open_now"] = _check(
             _boolean(place.get("open_now")),
             lambda is_open: is_open is needs.open_now,
+        )
+
+    if needs.open_at is not None:
+        checks["open_at"] = _check(
+            check_opening(place, needs.open_at).is_open,
+            lambda is_open: is_open,
         )
 
     if needs.price_levels:

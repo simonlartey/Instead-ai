@@ -46,13 +46,15 @@ extend-immutable-calls = [
 
 [tool.mypy]
 python_version = "3.11"
-# The newer packages. Not checked yet: the rest of app/, config.py,
+# The newer packages and files. Not checked yet: the rest of app/, config.py,
 # infra/ and the tests.
 files = [
     "app/catalog",
     "app/demand",
     "app/gaps",
+    "app/models/stated_time.py",
     "app/needs",
+    "app/services/opening_times.py",
     "evaluation",
     "simulation",
 ]
