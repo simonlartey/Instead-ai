@@ -55,6 +55,7 @@ files = [
     "app/gaps",
     "app/models/stated_time.py",
     "app/needs",
+    "app/offers",
     "app/opportunities",
     "app/services/opening_times.py",
     "app/services/time_reader.py",
@@ -83,6 +84,7 @@ module = [
     "app.catalog.models",
     "app.demand.models",
     "app.gaps.models",
+    "app.offers.models",
     "app.opportunities.models",
     "app.needs.models",
 ]

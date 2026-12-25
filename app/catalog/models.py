@@ -135,6 +135,10 @@ class BusinessLocation(db.Model):
         UniqueConstraint(
             "id", "is_synthetic", name="uq_business_locations_kind"
         ),
+        # Lets an offer name the location and its business together.
+        UniqueConstraint(
+            "id", "business_id", name="uq_business_locations_business"
+        ),
         CheckConstraint(
             "latitude BETWEEN -90 AND 90 AND longitude BETWEEN -180 AND 180",
             name="ck_business_locations_point",

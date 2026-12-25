@@ -66,6 +66,9 @@ class ChangeAction(StrEnum):
     MEMBER_ADDED = "member_added"
     MEMBER_CHANGED = "member_changed"
     MEMBER_REMOVED = "member_removed"
+    LIMITED_OFFER_ADDED = "limited_offer_added"
+    LIMITED_OFFER_CHANGED = "limited_offer_changed"
+    LIMITED_OFFER_STEP = "limited_offer_step"
 
 
 class BusinessChange(db.Model):

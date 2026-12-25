@@ -123,7 +123,8 @@ def test_a_member_of_two_businesses_has_a_role_in_each(app, places):  # noqa: F8
         ("Far", "staff"), ("One", "owner")
     ]
     assert [item["permissions"] for item in shown] == [
-        [], ["edit_catalog", "manage_team", "see_opportunities"]
+        [],
+        ["edit_catalog", "manage_offers", "manage_team", "see_opportunities"],
     ]
     paths = {
         name: f"{ROUTES}{places[name]}/opportunities" for name in places
