@@ -24,4 +24,4 @@ The web app still deletes old data on the first request of a day. So the promise
 
 ## What is not covered
 - The worker signs in to the database as the app, because deleting needs rights on many tables.
-- PostgreSQL overwrites deleted rows on its disk only after a while, and a backup keeps what it had. The page about backups says how a restore deletes it again.
+- PostgreSQL overwrites deleted rows on its disk only after a while, and a backup keeps what it had. [The runbook](../runbook/restore.md) says how a restore deletes it again.

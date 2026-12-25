@@ -32,7 +32,7 @@ The time when the account was made is part of the list, because PostgreSQL gives
 - **Wait 30 days before deleting.** Kinder after a mistake, but it means keeping what somebody asked us to delete. The second question has to be enough.
 
 ## What is not covered
-- If PostgreSQL and Redis are both lost, the deletions since the newest backup are not known any more. The page about backups says how to keep the list with each backup.
+- If PostgreSQL and Redis are both lost, the deletions since the newest backup are not known any more. [The runbook](../runbook/restore.md) says so too.
 - A backup has the data until the backup itself is deleted.
 - A search that is answered at the very moment of the deletion can leave its chat in Redis. Nobody can open it, and it ends after two hours.
 - Other web processes keep the places of a chat in memory for up to two hours, which nobody can open either.

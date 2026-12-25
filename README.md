@@ -399,6 +399,12 @@ The second one kills the messenger while it writes, and PostgreSQL while 60 peop
 python3 infra/crash_offers.py
 ```
 
+The third one breaks the copy and repairs it with the [runbook](docs/runbook/README.md). It runs every command of the runbook as it is written, with a full restore after the disk is lost:
+
+```bash
+python3 infra/check_runbook.py
+```
+
 With `--keep` each copy stays, and the script says how to open its admin page. [The walkthrough](docs/walkthrough-phase-1.md) explains what happens.
 
 ### Develop
@@ -590,6 +596,10 @@ gunicorn run:app
 `python3 -m loadtest` measures the app with 20, 50 and 100 people at once ([docs/load-tests.md](docs/load-tests.md)).
 
 Logs are JSON, one line for each request, with the method, route, status, duration and request id. The id is also in the `X-Request-ID` response header. Logs leave out search text, email addresses, full URLs and the messages of exceptions.
+
+### When something is wrong
+
+[The runbook](docs/runbook/README.md) has one page for each problem: a stopped service, waiting work, a lost disk, a leaked secret. It also says how to make a backup and restore it.
 
 ### Security headers
 
