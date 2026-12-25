@@ -10,13 +10,18 @@ class Role(StrEnum):
 
 
 class Permission(StrEnum):
+    EDIT_CATALOG = "edit_catalog"
     SEE_OPPORTUNITIES = "see_opportunities"
 
 
 # What is not listed is not allowed.
 _ALLOWED: dict[Role, frozenset[Permission]] = {
-    Role.OWNER: frozenset({Permission.SEE_OPPORTUNITIES}),
-    Role.MANAGER: frozenset({Permission.SEE_OPPORTUNITIES}),
+    Role.OWNER: frozenset(
+        {Permission.EDIT_CATALOG, Permission.SEE_OPPORTUNITIES}
+    ),
+    Role.MANAGER: frozenset(
+        {Permission.EDIT_CATALOG, Permission.SEE_OPPORTUNITIES}
+    ),
     # Staff will redeem offers, which don't exist yet.
     Role.STAFF: frozenset(),
 }

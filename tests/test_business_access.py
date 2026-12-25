@@ -36,7 +36,11 @@ def list_routes(app):
 
 
 def open_route(app, client, rule, business_id):
-    values = {"business_id": business_id, "need_id": GUESS}
+    values = {
+        "business_id": business_id,
+        "need_id": GUESS,
+        "offer_id": 999,
+    }
     path = app.url_map.bind("localhost").build(
         rule.endpoint, {key: values[key] for key in rule.arguments}
     )
@@ -91,8 +95,14 @@ def test_every_role_against_every_business_route(app, places):  # noqa: F811
             permission = permission_of(app.view_functions[rule.endpoint])
             is_allowed = permission in list_permissions(role)
             response = open_route(app, client, rule, places[business])
-            is_list = "need_id" not in rule.arguments
-            assert (response.status_code == 200) == (is_allowed and is_list)
+
+            if not is_allowed:
+                assert response.json == NOT_FOUND, rule
+            elif "GET" in rule.methods and "need_id" not in rule.arguments:
+                assert response.status_code == 200, rule
+            elif "GET" not in rule.methods:
+                # It gets as far as the missing body.
+                assert response.status_code == 400, rule
 
 
 def test_signed_out(app, places):  # noqa: F811
@@ -111,7 +121,7 @@ def test_a_member_of_two_businesses_has_a_role_in_each(app, places):  # noqa: F8
         ("Far", "staff"), ("One", "owner")
     ]
     assert [item["permissions"] for item in shown] == [
-        [], ["see_opportunities"]
+        [], ["edit_catalog", "see_opportunities"]
     ]
     paths = {
         name: f"{ROUTES}{places[name]}/opportunities" for name in places
