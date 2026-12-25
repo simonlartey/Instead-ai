@@ -14,6 +14,7 @@ from app.routes.api.deal_moderation import (
 )
 from app.routes.api.deals import deals_api_bp
 from app.routes.api.demand import demand_api_bp
+from app.routes.api.my_offers import my_offers_api_bp
 from app.routes.api.offer_review import offer_review_api_bp
 from app.routes.api.saved_lists import saved_lists_api_bp
 from app.routes.api.saved_places import saved_places_api_bp
@@ -31,6 +32,7 @@ __all__ = [
     "deals_api_bp",
     "demand_api_bp",
     "my_businesses_api_bp",
+    "my_offers_api_bp",
     "offer_review_api_bp",
     "saved_lists_api_bp",
     "saved_places_api_bp",

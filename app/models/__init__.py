@@ -42,7 +42,7 @@ from app.needs.models import (
     NeedReading,
     NeedVector,
 )
-from app.offers.models import LimitedOffer
+from app.offers.models import LimitedOffer, MessageAgreement, OfferInterest
 from app.opportunities.models import Opportunity
 
 __all__ = [
@@ -64,11 +64,13 @@ __all__ = [
     "FailedEvent",
     "GapDecision",
     "LimitedOffer",
+    "MessageAgreement",
     "NeedGroup",
     "NeedGroupMember",
     "NeedPhrase",
     "NeedReading",
     "NeedVector",
+    "OfferInterest",
     "OpeningException",
     "OpeningInterval",
     "Opportunity",

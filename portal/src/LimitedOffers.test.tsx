@@ -176,6 +176,17 @@ test("only a real offer is read by somebody first", () => {
   ).toBe("It needs 8 people who want it, by January 23, 2027.");
 });
 
+test("the number of people who want it is never a small one", async () => {
+  const waiting = { ...DRAFT, state: "collecting", interest_goal: 8 } as const;
+  serve({
+    [PATH]: withOffers(waiting, { ...waiting, id: 9, interested_at_least: 5 }),
+  });
+  await openOffers();
+
+  expect(screen.getByText("Fewer than 5 people")).toBeDefined();
+  expect(screen.getByText("5 or more")).toBeDefined();
+});
+
 test("the page and its form are accessible", async () => {
   serve({ [PATH]: OFFERS });
   await openOffers();

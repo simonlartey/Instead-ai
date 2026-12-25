@@ -31,7 +31,7 @@ def lock_business(business: Business) -> None:
 
 def record_change(
     business: Business,
-    user_id: int,
+    user_id: int | None,
     action: ChangeAction,
     subject_id: int,
     *,

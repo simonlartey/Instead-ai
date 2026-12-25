@@ -11,6 +11,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.demand.requests import delete_expired_demand
+from app.offers.interest import delete_old_interest
 from app.extensions import db
 from app.models.usage import (
     DailyUsage,
@@ -184,6 +185,7 @@ class UsageService:
         try:
             self.delete_expired(today)
             delete_expired_demand()
+            delete_old_interest()
         except SQLAlchemyError:
             db.session.rollback()
             current_app.logger.exception(

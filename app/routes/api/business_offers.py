@@ -8,6 +8,7 @@ from app.businesses.access import current_membership, requires
 from app.businesses.permissions import Permission
 from app.demand.models import Community
 from app.extensions import db
+from app.offers.interest import describe_interest
 from app.offers.models import LimitedOffer
 from app.offers.schemas import (
     OfferValidationError,
@@ -48,7 +49,20 @@ def handle_offer_conflict(error):
     return error_response("conflict", str(error), 409)
 
 
+def describe_offers(offers: list[LimitedOffer]) -> list[dict]:
+    interest = describe_interest(offers)
+
+    return [
+        {**_describe(offer), "interested_at_least": interest[offer.id]}
+        for offer in offers
+    ]
+
+
 def describe_offer(offer: LimitedOffer) -> dict:
+    return describe_offers([offer])[0]
+
+
+def _describe(offer: LimitedOffer) -> dict:
     state = offer.state_at(datetime.now(timezone.utc))
 
     return {
@@ -97,10 +111,7 @@ def show_offers(business_id):
             "smallest_goal": community.minimum_group_size,
             # The town's midnight ends an offer, wherever the reader is.
             "time_zone": community.time_zone,
-            "offers": [
-                describe_offer(offer)
-                for offer in list_offers(membership.business)
-            ],
+            "offers": describe_offers(list_offers(membership.business)),
         }
     )
 

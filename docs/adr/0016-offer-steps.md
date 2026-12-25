@@ -12,11 +12,12 @@ A business can answer an opportunity with an offer for a limited time and number
 | In review | `take_back` | Draft | Owner, manager |
 | In review | `approve` | Collecting interest, or ready if there is no goal | Admin |
 | In review | `send_back`, with a note | Draft | Admin |
+| Collecting | Nobody. It happens when enough people want it ([ADR 17](0017-interest.md)) | Ready | |
 | Ready | `publish` | Published | Owner, manager |
 | Published | `end` | Ended | Owner, manager |
 | Draft, in review, collecting, ready | `cancel` | Cancelled | Owner, manager |
 
-`app/offers/steps.py` is the only place that says it. What is not listed is refused with 409. Collecting becomes ready when enough people want the offer, which comes with the part that asks them. Nothing is ever published without a click by the business.
+`app/offers/steps.py` is the only place that says it. What is not listed is refused with 409. Nothing is ever published without a click by the business.
 
 ## Decision
 - **Only a draft can change.** What an admin approved, and what people said yes to, stays the same. For another text there is a new offer.

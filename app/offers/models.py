@@ -11,6 +11,7 @@ from uuid import UUID
 from sqlalchemy import (
     CheckConstraint,
     DateTime,
+    ForeignKey,
     ForeignKeyConstraint,
     Index,
     Integer,
@@ -69,6 +70,8 @@ class LimitedOffer(db.Model):
         UniqueConstraint(
             "id", "business_id", name="uq_limited_offers_business"
         ),
+        # Real people and invented offers never meet, nor the reverse.
+        UniqueConstraint("id", "is_synthetic", name="uq_limited_offers_kind"),
         CheckConstraint(
             one_of("state", OfferState), name="ck_limited_offers_state"
         ),
@@ -189,3 +192,51 @@ class LimitedOffer(db.Model):
             return OfferState.CANCELLED
 
         return OfferState(self.state)
+
+
+class OfferInterest(db.Model):
+    """Somebody who would want an offer. Only the number is ever shown."""
+
+    __tablename__ = "offer_interests"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["offer_id", "is_synthetic"],
+            ["limited_offers.id", "limited_offers.is_synthetic"],
+            name="fk_offer_interests_offer",
+            ondelete="CASCADE",
+        ),
+        ForeignKeyConstraint(
+            ["user_id", "is_synthetic"],
+            ["users.id", "users.is_synthetic"],
+            name="fk_offer_interests_user",
+            ondelete="CASCADE",
+        ),
+        Index("ix_offer_interests_user", "user_id"),
+    )
+
+    # Both together, so one person counts once.
+    offer_id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(primary_key=True)
+    is_synthetic: Mapped[bool] = mapped_column(nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class MessageAgreement(db.Model):
+    """
+    Somebody who wants messages about offers. Stopping deletes the row.
+
+    It is apart from the agreement to share demand, because one is about
+    what we count and the other about what we send.
+    """
+
+    __tablename__ = "message_agreements"
+
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    version: Mapped[int] = mapped_column(SmallInteger, nullable=False)
+    agreed_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
