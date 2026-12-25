@@ -11,6 +11,7 @@ from app.extensions import db
 from app.offers.claims import count_taken
 from app.offers.interest import describe_interest
 from app.offers.models import LimitedOffer
+from app.offers.results import is_too_early, read_results
 from app.offers.schemas import (
     OfferValidationError,
     parse_facts,
@@ -179,3 +180,29 @@ def move_limited_offer(business_id, offer_id):
     )
 
     return jsonify({"offer": describe_offer(offer)})
+
+
+@businesses_api_bp.get("/<int:business_id>/offers/<int:offer_id>/results")
+@requires(Permission.MANAGE_OFFERS)
+def show_results(business_id, offer_id):
+    """Return what came of an offer that was published."""
+
+    membership = current_membership()
+    results = read_results(membership.business, offer_id)
+
+    return jsonify(
+        {
+            "business": describe_business(membership),
+            "smallest_group": _find_community().minimum_group_size,
+            "offer": describe_offer(results.offer),
+            "told_at_least": results.told_at_least,
+            "claimed": results.claimed,
+            "came": results.came,
+            "need": {
+                "before": results.before,
+                "after": results.after,
+                "is_too_early": is_too_early(results),
+                "after_ready_on": results.after_ready_on.isoformat(),
+            },
+        }
+    )

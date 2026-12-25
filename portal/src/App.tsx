@@ -11,6 +11,7 @@ import { OpportunityList } from "./OpportunityList";
 import { findHome, listParts } from "./parts";
 import { Problem } from "./Problem";
 import { Redeem } from "./Redeem";
+import { Results } from "./Results";
 import { Team } from "./Team";
 import { useLoad } from "./useLoad";
 
@@ -68,6 +69,10 @@ export function App() {
         <Route
           path=":businessId/offers/new/:opportunityId"
           element={<NewOffer />}
+        />
+        <Route
+          path=":businessId/offers/:offerId/results"
+          element={<Results />}
         />
         <Route path=":businessId/redeem" element={<Redeem />} />
         <Route path=":businessId/catalog" element={<Catalog />} />

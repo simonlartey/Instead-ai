@@ -513,3 +513,38 @@ export async function redeemCode(
 
   return ((await response.json()) as { offer: RedeemedOffer }).offer;
 }
+
+/** The people of four weeks who had this need. Empty is too few. */
+export interface NeedThen {
+  last_day: string;
+  asked_at_least: AtLeast;
+  not_found_at_least: AtLeast;
+  found_at_least: AtLeast;
+}
+
+export interface ResultsPage {
+  business: Business;
+  smallest_group: number;
+  offer: LimitedOffer;
+  told_at_least: AtLeast;
+  claimed: number;
+  came: number;
+  need: {
+    // Empty if nothing was counted then.
+    before: NeedThen | null;
+    after: NeedThen | null;
+    is_too_early: boolean;
+    after_ready_on: string;
+  };
+}
+
+export function loadResults(
+  businessId: string,
+  offerId: string,
+  signal: AbortSignal,
+): Promise<ResultsPage> {
+  return load(
+    `${offersPath(businessId)}/${encodeURIComponent(offerId)}/results`,
+    signal,
+  );
+}

@@ -199,6 +199,11 @@ function Offer({ businessId, page, offer, done, reload }: OfferProps) {
                 Change
               </button>
             )}
+            {offer.published_at !== null && (
+              <Link to={`/${businessId}/offers/${offer.id}/results`}>
+                See what came of it
+              </Link>
+            )}
             {offer.actions.map((action) => (
               <button
                 key={action}

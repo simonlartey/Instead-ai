@@ -100,7 +100,9 @@ def test_every_role_against_every_business_route(app, places):  # noqa: F811
 
             if not is_allowed:
                 assert response.json == NOT_FOUND, rule
-            elif "GET" in rule.methods and "need_id" not in rule.arguments:
+            elif "GET" in rule.methods and not (
+                {"need_id", "offer_id"} & rule.arguments
+            ):
                 assert response.status_code == 200, rule
             elif "GET" not in rule.methods:
                 # It gets as far as the missing body.
