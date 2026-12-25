@@ -37,7 +37,7 @@ def test_who_can_open_it(app, places, built, path):  # noqa: F811
     assert (signed_out.status_code, signed_out.location) == (302, "/login")
 
     for name, status in (
-        ("owner", 200), ("manager", 200), ("staff", 404), ("nobody", 404)
+        ("owner", 200), ("manager", 200), ("staff", 200), ("nobody", 404)
     ):
         response = sign_in(app, name).get(path)
         assert response.status_code == status, name
@@ -49,7 +49,7 @@ def test_who_can_open_it(app, places, built, path):  # noqa: F811
 
 def test_the_link_is_only_for_those_who_can_open_it(app, places):  # noqa: F811
     for name, is_shown in (
-        ("owner", True), ("manager", True), ("staff", False), ("nobody", False)
+        ("owner", True), ("manager", True), ("staff", True), ("nobody", False)
     ):
         page = sign_in(app, name).get("/dashboard").text
         assert ("Business portal" in page) == is_shown, name

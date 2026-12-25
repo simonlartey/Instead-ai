@@ -24,6 +24,7 @@ from app.offers.interest import (
 )
 from app.offers.models import ClaimState, OfferClaim, OfferState
 from app.offers.messages import list_messages, mark_read
+from app.offers.redemption import open_code
 from app.offers.schemas import (
     LARGEST_ID,
     OfferValidationError,
@@ -176,6 +177,15 @@ def remove_interest(offer_id):
     take_back_yes(g.current_user.id, offer_id)
 
     return jsonify({"said_yes": False})
+
+
+@my_offers_api_bp.post("/claims/<int:claim_id>/code")
+@api_login_required
+@change_limit
+def show_code(claim_id):
+    """Return a new code. The one from before stops working."""
+
+    return jsonify({"code": open_code(g.current_user.id, claim_id)})
 
 
 @my_offers_api_bp.get("/messages/agreement")
