@@ -130,6 +130,9 @@ class Config:
     # Optional. Checked by /health/ready when it is set.
     REDIS_URL = os.environ.get("REDIS_URL", "").strip()
 
+    # Optional. Without it, /metrics does not exist.
+    METRICS_TOKEN = os.environ.get("METRICS_TOKEN", "").strip()
+
     # Optional. The Go service that counts finished searches.
     EVENTS_SERVICE_URL = os.environ.get("EVENTS_SERVICE_URL", "").strip()
     EVENTS_SERVICE_SECRET = os.environ.get(

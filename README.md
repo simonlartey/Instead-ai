@@ -479,6 +479,7 @@ Configuration is loaded from environment variables through `config.py`. Never co
 | `REDIS_URL` | No | None | Redis connection string. When it is set, `/health/ready` checks Redis. |
 | `EVENTS_SERVICE_URL` | No | None | Address of the [events service](services/events/README.md). Without it, finished searches are not counted. |
 | `EVENTS_SERVICE_SECRET` | With `EVENTS_SERVICE_URL` | None | Shared with that service. At least 32 random characters that differ from the other keys. |
+| `METRICS_TOKEN` | No | None | At least 32 random characters. Whoever sends it can read `/metrics`. Without it, that page does not exist. |
 | `DEMO_SIGN_IN` | No | Off | `1` lets anyone sign in as an invented person. Works only when `APP_ENV` is `development` or `demo`. |
 | `DEMO_OVER_HTTP` | No | Off | `1` lets the demo keep its session cookie over plain HTTP, for a demo on your own computer. |
 | `GOOGLE_OAUTH_CLIENT_ID` | For Google login | None | Google OAuth client ID. |
@@ -576,6 +577,7 @@ gunicorn run:app
 
 - `GET /health/live` answers when the process runs.
 - `GET /health/ready` answers 200 when the database, and Redis if it is configured, can be used, and 503 otherwise.
+- `GET /metrics` shows requests, times and database use for Prometheus, to whoever sends `Authorization: Bearer <METRICS_TOKEN>`. Without that setting it answers 404. [ADR 23](docs/adr/0023-metrics.md) lists the numbers.
 
 Logs are JSON, one line for each request, with the method, route, status, duration and request id. The id is also in the `X-Request-ID` response header. Logs leave out search text, email addresses, full URLs and the messages of exceptions.
 
