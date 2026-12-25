@@ -1,0 +1,52 @@
+# Used by "python3 -m loadtest" on top of infra/compose.demo.yaml. Everything
+# has its own name, so the demo and the development database stay as they
+# are. The relay and the workers stay off: this measures the web app.
+name: instead-load
+
+services:
+  postgres:
+    image: instead-load-postgres
+    # Notes each statement, to find the slow ones. It costs very little.
+    command: [postgres, -c, shared_preload_libraries=pg_stat_statements]
+
+  migrate:
+    image: instead-load-web
+
+  web:
+    image: instead-load-web
+    ports: !override
+      - "127.0.0.1:8003:8000"
+
+  # Loads the towns once and says who takes part.
+  prepare:
+    extends:
+      file: ../infra/compose.demo.yaml
+      service: web
+    image: instead-load-web
+    profiles: [load]
+    command: [python, -m, loadtest.prepare]
+    ports: !reset []
+    healthcheck:
+      disable: true
+    volumes:
+      - ../simulation:/srv/instead/simulation:ro
+      - ../loadtest:/srv/instead/loadtest:ro
+    mem_limit: 1g
+
+  k6:
+    image: grafana/k6:1.4.2
+    profiles: [load]
+    volumes:
+      - ../loadtest:/load:ro
+      - ../loadtest-data:/data:ro
+    read_only: true
+    tmpfs: /tmp
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+
+volumes:
+  demo-postgres-data:
+    name: instead-load-postgres
+  demo-redis-data:
+    name: instead-load-redis

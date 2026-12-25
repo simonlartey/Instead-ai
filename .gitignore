@@ -33,3 +33,6 @@ coverage.xml
 # The business portal. Make it with "npm run build" in portal/.
 node_modules/
 app/static/portal/
+
+# Sessions of invented people, made for each load test
+loadtest-data/

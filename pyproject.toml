@@ -60,6 +60,7 @@ files = [
     "app/services/opening_times.py",
     "app/services/time_reader.py",
     "evaluation",
+    "loadtest",
     "simulation",
 ]
 explicit_package_bases = true
