@@ -73,7 +73,14 @@ const addClaim = (offer, item, text) => {
         `Your place is kept until ${until}.`
       )
     );
-    item.append(createOfferButton(offer, "Give it back", givePlaceBack));
+
+    const actions = createSavedElement("div", "requests-actions");
+
+    actions.append(
+      createOfferButton(offer, "Show my code", showPlaceCode),
+      createOfferButton(offer, "Give it back", givePlaceBack)
+    );
+    item.append(actions);
   } else if (offer.is_full) {
     text.append(
       createSavedElement(
@@ -269,6 +276,40 @@ const claimPlace = (offer, button) =>
     },
     "You have a place. Give it back if you can’t come."
   );
+
+// Each time a new one, because the server keeps only a hash of it.
+const showPlaceCode = async (offer, button) => {
+  button.disabled = true;
+
+  try {
+    const { code } = await requestDemand(
+      `/me/claims/${offer.claim.id}/code`,
+      "POST"
+    );
+    const text = button.closest("li").querySelector("div");
+    const shown =
+      text.querySelector("[data-offer-code]") ??
+      createSavedElement("p", "requests-code");
+
+    shown.dataset.offerCode = "";
+    shown.tabIndex = -1;
+    shown.replaceChildren(
+      createSavedElement("strong", "", code),
+      " Show this at the counter. It works once, and a new code replaces it."
+    );
+    text.append(shown);
+    shown.focus();
+    button.disabled = false;
+  } catch (error) {
+    console.warn(error);
+    showOffersMessage(
+      error.status === 409
+        ? error.userMessage
+        : "The code could not be made. Try again."
+    );
+    await renderMyOffers();
+  }
+};
 
 const givePlaceBack = (offer, button) =>
   changeOffer(

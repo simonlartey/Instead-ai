@@ -76,8 +76,8 @@ function TeamOf({ businessId, reloadBusinesses }: Props & { businessId: string }
       <h1>Who works on {page.business.name}</h1>
       <p>
         Owners can do everything here. Managers see what people can’t find and
-        change what you offer, but not the team. Staff can’t open these pages
-        yet.
+        change what you offer, but not the team. Staff only take the codes of
+        limited offers.
       </p>
       <p role="status" tabIndex={-1} ref={status} className="saved">
         {message.text}

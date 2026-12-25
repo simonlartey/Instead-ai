@@ -8,18 +8,7 @@ import {
 } from "react-router";
 
 import type { MyBusiness } from "./api";
-
-// Each part of the portal, and the permission that it needs.
-const PARTS = [
-  {
-    path: "opportunities",
-    name: "What people can’t find",
-    permission: "see_opportunities",
-  },
-  { path: "offers", name: "Limited offers", permission: "manage_offers" },
-  { path: "catalog", name: "What you offer", permission: "edit_catalog" },
-  { path: "team", name: "Your team", permission: "manage_team" },
-];
+import { listParts } from "./parts";
 
 export function Layout({ businesses }: { businesses: MyBusiness[] }) {
   const { businessId } = useParams();
@@ -38,9 +27,7 @@ export function Layout({ businesses }: { businesses: MyBusiness[] }) {
   }, [pathname]);
 
   const current = businesses.find((item) => String(item.id) === businessId);
-  const parts = PARTS.filter(({ permission }) =>
-    current?.permissions.includes(permission),
-  );
+  const parts = listParts(current);
   const isInvented = current
     ? current.is_synthetic
     : businesses.some((item) => item.is_synthetic);
@@ -64,9 +51,7 @@ export function Layout({ businesses }: { businesses: MyBusiness[] }) {
                 // Stay in the same part of the portal, if the role allows it.
                 const { value } = event.target;
                 const next = businesses.find(({ id }) => String(id) === value);
-                const allowed = PARTS.filter(({ permission }) =>
-                  next?.permissions.includes(permission),
-                );
+                const allowed = listParts(next);
                 const part =
                   allowed.find(({ path }) => pathname.endsWith(`/${path}`)) ??
                   allowed[0];

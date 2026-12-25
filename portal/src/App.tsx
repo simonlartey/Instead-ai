@@ -8,7 +8,9 @@ import { Layout } from "./Layout";
 import { LimitedOffers } from "./LimitedOffers";
 import { NewOffer } from "./NewOffer";
 import { OpportunityList } from "./OpportunityList";
+import { findHome, listParts } from "./parts";
 import { Problem } from "./Problem";
+import { Redeem } from "./Redeem";
 import { Team } from "./Team";
 import { useLoad } from "./useLoad";
 
@@ -34,8 +36,8 @@ export function App() {
   }
 
   // Only for the eye. The server checks each request by itself.
-  const businesses = loaded.value.filter((item) =>
-    item.permissions.includes("see_opportunities"),
+  const businesses = loaded.value.filter(
+    (item) => listParts(item).length > 0,
   );
   const [first, second] = businesses;
 
@@ -48,7 +50,7 @@ export function App() {
             first === undefined ? (
               NOT_FOUND
             ) : second === undefined ? (
-              <Navigate to={`/${first.id}/opportunities`} replace />
+              <Navigate to={findHome(first)} replace />
             ) : (
               <Businesses businesses={businesses} />
             )
@@ -67,6 +69,7 @@ export function App() {
           path=":businessId/offers/new/:opportunityId"
           element={<NewOffer />}
         />
+        <Route path=":businessId/redeem" element={<Redeem />} />
         <Route path=":businessId/catalog" element={<Catalog />} />
         <Route
           path=":businessId/team"
