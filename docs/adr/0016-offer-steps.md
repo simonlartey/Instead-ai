@@ -30,6 +30,8 @@ A business can answer an opportunity with an offer for a limited time and number
 - **Each change is recorded** in `business_changes`, in the same transaction.
 
 ## Row-level security: later, in its own change
+**Since then:** it was added with [ADR 22](0022-tenant-rows.md), without a second sign-in for the app.
+
 [ADR 12](0012-business-access.md) asked for this decision with the first private tables. The answer is yes, but not yet:
 
 - The rules depend on who reads. Members see their drafts, people see what is published, an admin sees what waits, and a worker sees claims. Written now, they would be written again with each of the next parts.

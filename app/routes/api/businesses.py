@@ -10,6 +10,7 @@ from app.businesses.access import (
     current_membership,
     requires,
 )
+from app.businesses.isolation import leave_business
 from app.businesses.members import (
     BusinessNotFoundError,
     Membership,
@@ -41,6 +42,7 @@ my_businesses_api_bp = Blueprint(
 # The limit comes first, so that guessing IDs is slow too.
 limiter.limit("120 per minute")(businesses_api_bp)
 businesses_api_bp.before_request(check_access)
+businesses_api_bp.teardown_request(leave_business)
 
 
 def error_response(code: str, message: str, status: int):
