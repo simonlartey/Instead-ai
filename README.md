@@ -883,7 +883,7 @@ python -m flask --app run.py business remove-member 1 owner@example.com
 - `GET` and `POST .../members`, and `PUT` or `DELETE .../members/<user id>`, manage the team, for owners only. [ADR 15](docs/adr/0015-business-team.md) explains why an owner always stays.
 - `GET` and `POST .../offers`, `PUT .../offers/<offer id>` and `POST .../offers/<offer id>/actions` write an offer for an opportunity and take it from a draft to its end. An admin reads the offers of real businesses first, at `/api/v1/admin/offers`. [ADR 16](docs/adr/0016-offer-steps.md) explains the steps.
 
-The page at `/business` shows the gaps, and owners and managers change their offers and opening hours there under "What you offer". Owners add and remove people under "Your team". It has to be built once, see [portal/README.md](portal/README.md).
+The page at `/business` shows the gaps, and owners and managers change their offers and opening hours there under "What you offer". They publish and end offers for a limited time under "Limited offers". Owners add and remove people under "Your team". It has to be built once, see [portal/README.md](portal/README.md).
 
 Everyone else gets the same 404 as for a business that doesn't exist. Numbers of people are rounded down, and `null` if they are too small.
 

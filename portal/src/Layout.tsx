@@ -16,6 +16,7 @@ const PARTS = [
     name: "What people can’t find",
     permission: "see_opportunities",
   },
+  { path: "offers", name: "Limited offers", permission: "manage_offers" },
   { path: "catalog", name: "What you offer", permission: "edit_catalog" },
   { path: "team", name: "Your team", permission: "manage_team" },
 ];

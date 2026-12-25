@@ -6,12 +6,14 @@ import type {
   CatalogPage,
   EvidencePage,
   MyBusiness,
+  OffersPage,
   OpportunityPage,
   TeamPage,
 } from "../api";
 import { App } from "../App";
 import catalog from "./catalog.json";
 import evidence from "./evidence.json";
+import offers from "./offers.json";
 import example from "./page.json";
 import team from "./team.json";
 
@@ -19,6 +21,7 @@ export const PAGE = example as OpportunityPage;
 export const EVIDENCE = evidence as EvidencePage;
 
 export const CATALOG = catalog as CatalogPage;
+export const OFFERS = offers as OffersPage;
 export const TEAM = team as TeamPage;
 
 export const NOODLE_BAR: MyBusiness = {
@@ -26,14 +29,19 @@ export const NOODLE_BAR: MyBusiness = {
   name: "Invented Noodle Bar",
   is_synthetic: true,
   role: "owner",
-  permissions: ["edit_catalog", "manage_team", "see_opportunities"],
+  permissions: [
+    "edit_catalog",
+    "manage_offers",
+    "manage_team",
+    "see_opportunities",
+  ],
 };
 export const COFFEE: MyBusiness = {
   ...NOODLE_BAR,
   id: 3,
   name: "Invented Corner Coffee",
   role: "manager",
-  permissions: ["edit_catalog", "see_opportunities"],
+  permissions: ["edit_catalog", "manage_offers", "see_opportunities"],
 };
 
 /** An error with the reason that the server gives. */
@@ -47,6 +55,7 @@ type Answer =
   | { businesses: MyBusiness[] }
   | CatalogPage
   | EvidencePage
+  | OffersPage
   | OpportunityPage
   | TeamPage
   | number;

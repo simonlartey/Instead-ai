@@ -73,22 +73,27 @@ def describe_offer(offer: LimitedOffer) -> dict:
     }
 
 
-def _read_facts(data) -> dict:
-    community = db.session.get_one(
+def _find_community() -> Community:
+    return db.session.get_one(
         Community, current_membership().business.community_id
     )
 
-    return parse_facts(data, community.minimum_group_size)
+
+def _read_facts(data) -> dict:
+    return parse_facts(data, _find_community().minimum_group_size)
 
 
 @businesses_api_bp.get("/<int:business_id>/offers")
 @requires(Permission.MANAGE_OFFERS)
 def show_offers(business_id):
     membership = current_membership()
+    community = _find_community()
 
     return jsonify(
         {
             "business": describe_business(membership),
+            # The town's midnight ends an offer, wherever the reader is.
+            "time_zone": community.time_zone,
             "offers": [
                 describe_offer(offer)
                 for offer in list_offers(membership.business)

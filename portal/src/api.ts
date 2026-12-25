@@ -201,6 +201,55 @@ export interface TeamPage {
   members: Member[];
 }
 
+export type OfferState =
+  | "draft"
+  | "in_review"
+  | "collecting"
+  | "ready"
+  | "published"
+  | "ended"
+  | "cancelled";
+
+export type OfferAction =
+  | "submit"
+  | "take_back"
+  | "publish"
+  | "end"
+  | "cancel";
+
+/** What a business writes in an offer for a limited time. */
+export interface LimitedFacts {
+  location_id: number;
+  title: string;
+  details: string;
+  // Empty if it differs.
+  price_cents: number | null;
+  capacity: number;
+  // How many people must want it first. Empty if nobody is asked.
+  interest_goal: number | null;
+  runs_days: number;
+}
+
+export interface LimitedOffer extends LimitedFacts {
+  id: number;
+  version: number;
+  state: OfferState;
+  // What is possible now.
+  actions: OfferAction[];
+  opportunity_id: string;
+  need: Need;
+  review_note: string | null;
+  collects_until: string | null;
+  published_at: string | null;
+  ends_at: string | null;
+}
+
+export interface OffersPage {
+  business: Business;
+  time_zone: string;
+  offers: LimitedOffer[];
+}
+
 export class ApiError extends Error {
   readonly status: number;
   // What the server says about a change that it refused.
@@ -387,4 +436,26 @@ export function removeMember(
     "DELETE",
     `${teamPath(businessId)}/${member.user_id}?seen_role=${member.role}`,
   );
+}
+
+function offersPath(businessId: string): string {
+  return `/businesses/${encodeURIComponent(businessId)}/offers`;
+}
+
+export function loadOffers(
+  businessId: string,
+  signal: AbortSignal,
+): Promise<OffersPage> {
+  return load(offersPath(businessId), signal);
+}
+
+export function moveOffer(
+  businessId: string,
+  offer: LimitedOffer,
+  action: OfferAction,
+): Promise<void> {
+  return send("POST", `${offersPath(businessId)}/${offer.id}/actions`, {
+    action,
+    version: offer.version,
+  });
 }

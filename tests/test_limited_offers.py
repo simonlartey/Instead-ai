@@ -257,3 +257,7 @@ def test_the_database_keeps_a_location_with_its_business(add, real):
         db.session.flush()
 
     db.session.rollback()
+
+
+def test_the_time_zone_of_the_town(area, owner, path):  # noqa: F811
+    assert owner.get(path).json["time_zone"] == area.time_zone
