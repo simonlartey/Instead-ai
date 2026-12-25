@@ -124,7 +124,7 @@ def test_a_person_says_yes_and_takes_it_back(app, offer, people):
     assert set(asked) == {
         "id", "business", "is_synthetic", "title", "details", "price_cents",
         "need", "is_published", "last_day", "latitude", "longitude",
-        "said_yes",
+        "said_yes", "time_zone", "is_full", "claim",
     }
 
     for _ in range(2):

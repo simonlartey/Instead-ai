@@ -8,6 +8,7 @@ from app.businesses.access import current_membership, requires
 from app.businesses.permissions import Permission
 from app.demand.models import Community
 from app.extensions import db
+from app.offers.claims import count_taken
 from app.offers.interest import describe_interest
 from app.offers.models import LimitedOffer
 from app.offers.schemas import (
@@ -51,9 +52,15 @@ def handle_offer_conflict(error):
 
 def describe_offers(offers: list[LimitedOffer]) -> list[dict]:
     interest = describe_interest(offers)
+    taken = count_taken([offer.id for offer in offers])
 
     return [
-        {**_describe(offer), "interested_at_least": interest[offer.id]}
+        {
+            **_describe(offer),
+            "interested_at_least": interest[offer.id],
+            # The exact number, because the business has to prepare for it.
+            "places_taken": taken[offer.id],
+        }
         for offer in offers
     ]
 
