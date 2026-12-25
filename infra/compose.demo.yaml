@@ -22,6 +22,7 @@ x-app: &app
     REDIS_URL: redis://redis:6379/0
     EVENTS_SERVICE_URL: http://events:8080
     EVENTS_SERVICE_SECRET: local-demo-only-events-secret-0123456789
+    METRICS_TOKEN: local-demo-only-metrics-token-0123456789
     PLACES_PROVIDER: mock
     ASSISTANT_PROVIDER: fake
   read_only: true

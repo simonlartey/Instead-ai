@@ -7,6 +7,7 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 from app.authentication import load_current_user
 from app.demand.measurements import MeasurementSender
 from app.extensions import db, limiter, migrate
+from app.metrics import metrics_bp, set_up_metrics, watch_database
 from app.observability import set_up_observability
 from app.providers.assistant.conversation_decision_factory import (
     create_conversation_decision_provider,
@@ -29,12 +30,15 @@ from app.startup import (
 from config import Config
 
 
+UNCHECKED = {"health", "metrics"}
+
+
 def _except_health_checks(function):
-    """Health checks must work without a database or a user."""
+    """Health and metrics must work without a database or a user."""
 
     @wraps(function)
     def run():
-        return None if request.blueprint == "health" else function()
+        return None if request.blueprint in UNCHECKED else function()
 
     return run
 
@@ -54,6 +58,7 @@ def create_app(config_class=Config):
     app.config.from_object(config_class)
     check_settings(app.config)
     set_up_observability(app)
+    set_up_metrics(app)
 
     @app.before_request
     def reject_invalid_google_oauth_callbacks():
@@ -106,6 +111,7 @@ def create_app(config_class=Config):
     )
 
     db.init_app(app)
+    watch_database(app)
     migrate.init_app(app, db)
 
     app.extensions["usage_service"] = UsageService()
@@ -203,6 +209,7 @@ def create_app(config_class=Config):
     app.cli.add_command(import_sqlite_command)
 
     app.register_blueprint(health_bp)
+    app.register_blueprint(metrics_bp)
     app.register_blueprint(main_bp)
     app.register_blueprint(portal_bp)
     app.register_blueprint(auth_bp)

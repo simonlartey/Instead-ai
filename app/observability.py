@@ -101,8 +101,10 @@ def _start_request() -> None:
 def _finish_request(response):
     response.headers["X-Request-ID"] = g.request_id
 
-    # Health checks run every few seconds, so only failures are logged.
-    if request.blueprint == "health" and response.status_code < 400:
+    # These run every few seconds, so only failures are logged.
+    is_routine = request.blueprint in {"health", "metrics"}
+
+    if is_routine and response.status_code < 400:
         return response
 
     access_log.info(

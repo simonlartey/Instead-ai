@@ -42,6 +42,7 @@ def check_settings(config) -> None:
     _require_redis_address(config)
     _require_secret_keys(config)
     _require_events_service(config)
+    _require_a_strong_metrics_token(config)
     _require_no_outside_calls_in_demo(config)
 
     if config.get("CATALOG_FRESH_DAYS", 90) < 1:
@@ -143,6 +144,16 @@ def _require_events_service(config) -> None:
     if secret in (config.get("SECRET_KEY"), config.get("DEMAND_CODE_KEY")):
         raise StartupError(
             "EVENTS_SERVICE_SECRET must differ from the other keys."
+        )
+
+
+def _require_a_strong_metrics_token(config) -> None:
+    token = config.get("METRICS_TOKEN") or ""
+
+    if token and len(token) < 32:
+        raise StartupError(
+            "Set METRICS_TOKEN to a random value of at least 32 characters, "
+            "or remove it."
         )
 
 
