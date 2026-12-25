@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useParams } from "react-router";
+import { Link, useLocation, useParams } from "react-router";
 
 import {
   type LimitedOffer,
@@ -8,6 +8,7 @@ import {
   type OfferAction,
   type OffersPage,
 } from "./api";
+import { LimitedOfferForm } from "./LimitedOfferForm";
 import { ACTIONS, countDays, describeState } from "./offers";
 import { Problem } from "./Problem";
 import { SaveProblem } from "./SaveProblem";
@@ -28,7 +29,10 @@ function OffersOf({ businessId }: { businessId: string }) {
     [businessId],
   );
   const [loaded, reload] = useLoad(load);
-  const [message, setMessage] = useState({ text: "" });
+  const isNew: unknown = useLocation().state;
+  const [message, setMessage] = useState({
+    text: isNew === "saved" ? "The draft was saved." : "",
+  });
   const status = useRef<HTMLParagraphElement>(null);
 
   // The button that was used is gone, so a keyboard goes on from here.
@@ -54,7 +58,8 @@ function OffersOf({ businessId }: { businessId: string }) {
       <h1>Limited offers of {page.business.name}</h1>
       <p>
         An offer for a limited time and number of people, for something that
-        they can’t find here.
+        they can’t find here. To write one, open a need in{" "}
+        <Link to={`/${businessId}/opportunities`}>What people can’t find</Link>.
       </p>
       <p role="status" tabIndex={-1} ref={status} className="saved">
         {message.text}
@@ -90,9 +95,33 @@ interface OfferProps {
 }
 
 function Offer({ businessId, page, offer, done, reload }: OfferProps) {
+  const [isOpen, setIsOpen] = useState(false);
   const [asked, setAsked] = useState<OfferAction | null>(null);
   const [save, isSaving, error] = useSave();
   const [state, explanation] = describeState(offer, page.time_zone);
+
+  if (isOpen) {
+    return (
+      <LimitedOfferForm
+        businessId={businessId}
+        page={page}
+        opportunityId={offer.opportunity_id}
+        need={offer.need}
+        offer={offer}
+        cancel={() => {
+          setIsOpen(false);
+        }}
+        reload={() => {
+          setIsOpen(false);
+          reload();
+        }}
+        done={() => {
+          setIsOpen(false);
+          done("The draft was saved.");
+        }}
+      />
+    );
+  }
 
   const facts = [
     ["State", `${state}. ${explanation}`],
@@ -151,6 +180,16 @@ function Offer({ businessId, page, offer, done, reload }: OfferProps) {
           </>
         ) : (
           <>
+            {offer.state === "draft" && (
+              <button
+                type="button"
+                onClick={() => {
+                  setIsOpen(true);
+                }}
+              >
+                Change
+              </button>
+            )}
             {offer.actions.map((action) => (
               <button
                 key={action}
