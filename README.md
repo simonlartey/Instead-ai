@@ -849,9 +849,9 @@ Accounts in `USAGE_VIEWER_EMAILS` can see the totals. Everyone else gets 404:
 
 ### Catalog
 
-The catalog holds what local businesses offer: a category, a price, needs, opening hours and where. The app does not show it yet. Later parts compare it with demand. [ADR 7](docs/adr/0007-catalog.md) explains the choices.
+The catalog holds what local businesses offer: a category, a price, needs, opening hours and where. Owners change it in the business API below, and the app compares it with demand. [ADR 7](docs/adr/0007-catalog.md) explains the choices.
 
-- It holds only invented data and, later, what owners enter themselves. **Nothing from Google may be saved in it.**
+- It holds only invented data and what owners enter themselves. **Nothing from Google may be saved in it.**
 - What is missing or older than `CATALOG_FRESH_DAYS` is "not known", and never "no". A real area starts with an empty catalog, which says nothing about what exists there.
 - `demo seed` adds a few invented businesses, with gaps on purpose.
 
@@ -876,6 +876,8 @@ python -m flask --app run.py business remove-member 1 owner@example.com
 - `GET /api/v1/me/businesses` returns the person's businesses with role and permissions.
 - `GET /api/v1/businesses/<id>/opportunities` returns what is missing in the area, for owners and managers. Choose with `category` and `time_window`, and page with `limit` (at most 50) and `cursor`.
 - `GET /api/v1/businesses/<id>/opportunities/<opportunity id>` adds the offers that were compared, the weeks and related groups.
+- `GET /api/v1/businesses/<id>/catalog` returns the own locations with their offers.
+- `POST .../catalog/offers`, and `PUT` or `DELETE .../catalog/offers/<offer id>`, change the offers. [ADR 14](docs/adr/0014-catalog-changes.md) explains versions and repeated requests.
 
 The page at `/business` shows it. It has to be built once, see [portal/README.md](portal/README.md).
 

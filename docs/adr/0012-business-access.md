@@ -11,6 +11,7 @@ Owners, managers and staff share one app with students and with each other's com
 | Permission | Owner | Manager | Staff |
 |---|---|---|---|
 | `see_opportunities` | Yes | Yes | No |
+| `edit_catalog` | Yes | Yes | No |
 
 Staff will redeem offers, and get that permission when offers exist.
 
