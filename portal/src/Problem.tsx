@@ -1,3 +1,5 @@
+import { Link } from "react-router";
+
 import { ApiError } from "./api";
 
 interface Props {
@@ -32,10 +34,28 @@ export function Problem({ error, retry }: Props) {
     );
   }
 
+  if (status === 400) {
+    return (
+      <div className="message" role="alert">
+        <h1>This filter doesn’t exist</h1>
+        <p>
+          The address of the page has a category or time that is not known.{" "}
+          <Link to="?">Show all needs</Link>
+        </p>
+      </div>
+    );
+  }
+
   return (
     <div className="message" role="alert">
-      <h1>This page did not load</h1>
-      <p>Check your connection, or wait a minute, and try again.</p>
+      <h1>
+        {status === 409 ? "The list has changed" : "This page did not load"}
+      </h1>
+      <p>
+        {status === 409
+          ? "It was made again while you were reading."
+          : "Check your connection, or wait a minute, and try again."}
+      </p>
       <button type="button" onClick={retry}>
         Load it again
       </button>

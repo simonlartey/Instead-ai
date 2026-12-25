@@ -358,6 +358,22 @@ Delete the demo data, to start again from nothing:
 docker compose -f infra/compose.demo.yaml down --volumes
 ```
 
+To fill the business portal, add invented demand for four weeks and look for gaps:
+
+```bash
+docker compose -f infra/compose.demo.yaml exec web flask --app run.py demo demand --people 60 --days 28
+```
+
+```bash
+docker compose -f infra/compose.demo.yaml exec web flask --app run.py demand check --fix
+```
+
+```bash
+docker compose -f infra/compose.demo.yaml exec web flask --app run.py daily
+```
+
+Then continue as Ada Example and open "Business portal" in the profile menu. Ada owns one invented business and manages another. Ben is staff, and Cleo has none, so neither can open it.
+
 The demo has its own containers, network and volumes (`instead-demo-postgres` and `instead-demo-redis`), so this command can't delete the development database. Always pass the demo file, because the same command with `infra/compose.yaml` deletes the development data.
 
 ### Try to break it
@@ -861,7 +877,7 @@ python -m flask --app run.py business remove-member 1 owner@example.com
 - `GET /api/v1/businesses/<id>/opportunities` returns what is missing in the area, for owners and managers. Choose with `category` and `time_window`, and page with `limit` (at most 50) and `cursor`.
 - `GET /api/v1/businesses/<id>/opportunities/<opportunity id>` adds the offers that were compared, the weeks and related groups.
 
-The page at `/business` lists the businesses of a person. It has to be built once, see [portal/README.md](portal/README.md).
+The page at `/business` shows it. It has to be built once, see [portal/README.md](portal/README.md).
 
 Everyone else gets the same 404 as for a business that doesn't exist. Numbers of people are rounded down, and `null` if they are too small.
 

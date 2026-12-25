@@ -1,4 +1,7 @@
-"""The page of the portal, and who can open it."""
+"""The page of the portal, who can open it, and what it is told."""
+
+import json
+from pathlib import Path
 
 import pytest
 
@@ -6,8 +9,11 @@ from app.extensions import db
 from app.models import Business
 from tests.test_business_access import sign_in
 from tests.test_business_members import places  # noqa: F401
+from tests.test_gap_decisions import area, request  # noqa: F401
+from tests.test_opportunity_api import load, rank, shop  # noqa: F401
 
 
+EXAMPLES = Path(__file__).parent.parent / "portal/src/testing"
 PAGES = ("/business", "/business/", "/business/1/opportunities")
 
 
@@ -36,12 +42,22 @@ def test_who_can_open_it(app, places, built, path):  # noqa: F811
     assert response.headers["Cache-Control"] == "private, no-cache"
 
 
+def test_the_link_is_only_for_those_who_can_open_it(app, places):  # noqa: F811
+    for name, is_shown in (
+        ("owner", True), ("manager", True), ("staff", False), ("nobody", False)
+    ):
+        page = sign_in(app, name).get("/dashboard").text
+        assert ("Business portal" in page) == is_shown, name
+        assert ('href="/business"' in page) == is_shown, name
+
+
 def test_a_closed_business_opens_nothing(app, places, built):  # noqa: F811
     client = sign_in(app, "owner")
     db.session.get(Business, places["one"]).status = "closed"
     db.session.commit()
 
     assert client.get("/business").status_code == 404
+    assert "Business portal" not in client.get("/dashboard").text
 
 
 def test_the_app_runs_without_a_built_portal(
@@ -52,3 +68,44 @@ def test_the_app_runs_without_a_built_portal(
 
     assert response.status_code == 503
     assert "not built yet" in response.text
+
+
+def describe(value):
+    """Return the names and types in an answer. Empty fits anything."""
+
+    if isinstance(value, dict):
+        return {name: describe(item) for name, item in value.items()}
+
+    if isinstance(value, list):
+        return [describe(item) for item in value[:1]]
+
+    return type(value).__name__
+
+
+def differ(example, real, path=""):
+    if "NoneType" in (example, real) or [] in (example, real):
+        return []
+
+    if isinstance(example, dict) and isinstance(real, dict):
+        return [path + name for name in example.keys() ^ real.keys()] + [
+            problem
+            for name in example.keys() & real.keys()
+            for problem in differ(
+                example[name], real[name], f"{path}{name}."
+            )
+        ]
+
+    if isinstance(example, list) and isinstance(real, list):
+        return differ(example[0], real[0], path)
+
+    return [] if example == real else [f"{path} {example} {real}"]
+
+
+def test_the_portal_is_tested_with_real_answers(area, load):  # noqa: F811
+    """If this fails, change the example and portal/src/api.ts too."""
+
+    request(area, range(6))
+    rank()
+    example = json.loads((EXAMPLES / "page.json").read_text())
+
+    assert differ(describe(example), describe(load())) == []

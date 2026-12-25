@@ -1,0 +1,134 @@
+{
+  "business": {
+    "id": 1,
+    "is_synthetic": true,
+    "name": "Invented Noodle Bar",
+    "role": "owner"
+  },
+  "choices": {
+    "categories": [
+      {
+        "value": "coffee",
+        "label": "Coffee and tea"
+      },
+      {
+        "value": "meals",
+        "label": "Food and meals"
+      },
+      {
+        "value": "personal_care",
+        "label": "Personal care"
+      }
+    ],
+    "time_windows": [
+      {
+        "value": "any",
+        "label": "No time named"
+      },
+      {
+        "value": "morning",
+        "label": "Morning (6 AM to 12 PM)"
+      },
+      {
+        "value": "afternoon",
+        "label": "Afternoon (12 to 5 PM)"
+      },
+      {
+        "value": "evening",
+        "label": "Evening (5 to 10 PM)"
+      },
+      {
+        "value": "late_night",
+        "label": "Late night (10 PM to 6 AM)"
+      }
+    ]
+  },
+  "community": {
+    "is_synthetic": true,
+    "minimum_group_size": 5,
+    "name": "Waterville, ME (invented data)"
+  },
+  "is_old": false,
+  "last_day": "2026-12-23",
+  "next_cursor": null,
+  "opportunities": [
+    {
+      "cover": "none",
+      "doubts": [
+        "few_offers"
+      ],
+      "id": "1f0c1a52-7c0c-5d39-a4a1-000000000001",
+      "kind": "likely_gap",
+      "need": {
+        "category": "personal_care",
+        "category_label": "Personal care",
+        "max_price_cents": 3500,
+        "need_labels": [],
+        "needs": [],
+        "price_label": "Up to $35",
+        "time_window": null,
+        "time_window_label": null,
+        "week_part": "weekdays"
+      },
+      "parts": {
+        "demand": 91,
+        "trend": null,
+        "unmet": 100
+      },
+      "people_at_least": {
+        "asked": 40,
+        "found": null,
+        "not_found": 50,
+        "searched": 55,
+        "wrote": null
+      },
+      "score": 95,
+      "sureness": "medium",
+      "trend": {
+        "change_percent": null,
+        "direction": "not_enough_data"
+      }
+    },
+    {
+      "cover": "far_away",
+      "doubts": [],
+      "id": "1f0c1a52-7c0c-5d39-a4a1-000000000002",
+      "kind": "partly_covered",
+      "need": {
+        "category": "meals",
+        "category_label": "Food and meals",
+        "max_price_cents": 1000,
+        "need_labels": [
+          "Wi-Fi"
+        ],
+        "needs": [
+          "wifi"
+        ],
+        "price_label": "Up to $10",
+        "time_window": "late_night",
+        "time_window_label": "Late night (10 PM to 6 AM)",
+        "week_part": "weekend"
+      },
+      "parts": {
+        "demand": 91,
+        "trend": null,
+        "unmet": 100
+      },
+      "people_at_least": {
+        "asked": 25,
+        "found": null,
+        "not_found": null,
+        "searched": 55,
+        "wrote": null
+      },
+      "score": 71,
+      "sureness": "high",
+      "trend": {
+        "direction": "up",
+        "change_percent": 40
+      }
+    }
+  ],
+  "status": "ok",
+  "total": 2
+}

@@ -56,10 +56,20 @@ try:
         address.endswith("/dashboard") and "@demo.invalid" in page,
     )
 
+    check("the menu links to the business portal", "/business" in page)
+
     _, portal = load("/business")
     script = re.search(r'src="(/static/portal/[^"]+)"', portal)
     check("the portal is built", script is not None)
     check("the portal can start", bool(load(script[1])[1]))
+
+    _, body = load("/api/v1/me/businesses")
+    businesses = json.loads(body)["businesses"]
+    _, body = load(f"/api/v1/businesses/{businesses[0]['id']}/opportunities")
+    check(
+        "a member can read opportunities",
+        json.loads(body)["status"] in ("ok", "not_enough_data"),
+    )
 
     _, body = load(
         "/api/v1/search",
