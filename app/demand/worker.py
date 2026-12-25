@@ -35,6 +35,7 @@ from app.demand.totals import close_old_days
 from app.extensions import db
 from app.observability import set_up_logging
 from app.outages import is_outage
+from app.worker_metrics import WorkerMetrics
 from config import Config
 
 
@@ -66,6 +67,7 @@ class Worker:
         block_seconds: float = 2,
     ) -> None:
         self.counts: Counter = Counter()
+        self.metrics = WorkerMetrics()
         self.last_beat = time.monotonic()
         self._client = client
         self._stream = stream
@@ -92,6 +94,7 @@ class Worker:
                 db.session.rollback()
                 self._has_group = False
                 failures += 1
+                self.metrics.record_outage()
                 logger.error(
                     "The worker waits and tries again.",
                     extra={"fields": {"error": type(error).__name__}},
@@ -183,6 +186,8 @@ class Worker:
             self._give_up(message_id, event_id, "no answer from the worker")
             return
 
+        started = time.monotonic()
+
         try:
             result = handle_event(event_id, self._name)
         except UnknownVersionError:
@@ -191,6 +196,10 @@ class Worker:
         except Exception as error:
             if isinstance(error, DBAPIError) and is_outage(error):
                 raise
+
+            self.metrics.record(
+                "event", time.monotonic() - started, done=0, failed=1
+            )
 
             if self._count_deliveries(message_id) >= MAX_TRIES:
                 self._give_up(message_id, event_id, type(error).__name__)
@@ -205,6 +214,7 @@ class Worker:
             return
 
         self._count(result)
+        self.metrics.record("event", time.monotonic() - started)
         self._confirm(message_id)
 
     def _give_up(
@@ -302,17 +312,22 @@ class _HealthHandler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:
         if self.path == "/metrics":
-            lines = [
-                f'instead_worker_events_total{{result="{name}"}} {count}'
-                for name, count in sorted(self.server.worker.counts.items())
-            ]
-            self._answer(200, "text/plain", "\n".join(lines) + "\n")
+            self._answer(200, "text/plain", self._show_metrics())
         elif self.path == "/health/live":
             self._answer_health(self.server.is_live(), "ok")
         elif self.path == "/health/ready":
             self._answer_health(self.server.is_ready(), "ready")
         else:
             self._answer(404, "text/plain", "")
+
+    def _show_metrics(self) -> str:
+        worker = self.server.worker
+        lines = [
+            f'instead_worker_events_total{{result="{name}"}} {count}\n'
+            for name, count in sorted(worker.counts.items())
+        ]
+
+        return "".join(lines) + worker.metrics.show()
 
     def _answer_health(self, is_good: bool, status: str) -> None:
         self._answer(

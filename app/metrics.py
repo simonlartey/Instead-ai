@@ -20,6 +20,7 @@ from prometheus_client import (
 from sqlalchemy import event
 
 from app.extensions import db
+from app.waiting import WaitingWork
 
 
 # 0.5 seconds is the goal for the pages of a business.
@@ -76,6 +77,7 @@ def set_up_metrics(app: Flask) -> None:
     """Count requests and queries. This has to run before other checks."""
 
     metrics = Metrics()
+    metrics.registry.register(WaitingWork(app))
     app.extensions["metrics"] = metrics
 
     app.before_request(_start_request)

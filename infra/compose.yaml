@@ -116,6 +116,7 @@ services:
     command: [python, -m, app.offers.messenger]
     environment:
       DATABASE_URL: postgresql://instead_messenger:local-only@postgres:5432/instead
+      WORKER_METRICS_PORT: "8080"
     healthcheck:
       test: ["CMD-SHELL", "find /tmp/messenger-alive -mmin -2 | grep -q ."]
       interval: 10s
@@ -138,6 +139,7 @@ services:
     profiles: [needs]
     environment:
       DATABASE_URL: postgresql://instead_reader:local-only@postgres:5432/instead
+      WORKER_METRICS_PORT: "8080"
     healthcheck:
       test: ["CMD-SHELL", "find /tmp/needs-alive -mmin -2 | grep -q ."]
       interval: 10s

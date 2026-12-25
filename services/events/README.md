@@ -96,7 +96,7 @@ The body is one event that fits [demand-event.schema.json](contract/demand-event
 
 ## Health, counters and logs
 
-Both Go commands and the worker answer `GET /health/live`, `GET /health/ready` and `GET /metrics`. The worker counts events handled, repeated, gone, tried again and failed. The Go counters show events accepted, refused, ignored and turned away, and for the relay events sent, retried and waiting, with the age of the oldest. Logs are JSON with the request ID from Flask. They never hold anything from an event.
+Both Go commands and the worker answer `GET /health/live`, `GET /health/ready` and `GET /metrics`. The worker counts events handled, repeated, gone, tried again and failed, and shows times and outages like the other Python workers ([ADR 23](../../docs/adr/0023-metrics.md)). The Go counters show events accepted, refused, ignored and turned away, and for the relay events sent, retried and waiting, with the age of the oldest. Logs are JSON with the request ID from Flask. They never hold anything from an event.
 
 ## Tests
 
