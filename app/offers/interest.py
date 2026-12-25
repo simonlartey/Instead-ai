@@ -4,6 +4,7 @@ Only somebody who asked for something like it is asked. The business
 sees how many said yes, never who.
 """
 
+from collections.abc import Collection
 from datetime import datetime, timedelta, timezone
 from typing import NamedTuple
 
@@ -43,13 +44,14 @@ class PersonalOffer(NamedTuple):
 
 
 def list_for(
-    user_id: int, now: datetime | None = None
+    user_id: int, now: datetime | None = None, held: Collection[int] = ()
 ) -> list[PersonalOffer]:
     """
     Return the offers that this person can say yes to or use.
 
     Those they said yes to stay, also if their own request has ended, so
-    that they can always take it back.
+    that they can always take it back. So do the offers in `held`, where
+    they have a place, also if the business ended the offer.
     """
 
     now = now or datetime.now(timezone.utc)
@@ -58,7 +60,8 @@ def list_for(
     return [
         PersonalOffer(*row)
         for row in db.session.execute(
-            _find_open(now)
+            select(LimitedOffer)
+            .join(Business, Business.id == LimitedOffer.business_id)
             .join(Community, Community.id == Business.community_id)
             .join(
                 BusinessLocation,
@@ -67,7 +70,15 @@ def list_for(
             .add_columns(
                 Business, BusinessLocation, Community.time_zone, has_said_yes
             )
-            .where(or_(has_said_yes, asked_for_it(user_id, now)))
+            .where(
+                or_(
+                    LimitedOffer.id.in_(held),
+                    and_(
+                        _is_open(now),
+                        or_(has_said_yes, asked_for_it(user_id, now)),
+                    ),
+                )
+            )
             .order_by(LimitedOffer.id.desc())
         )
     ]
@@ -84,9 +95,9 @@ def say_yes(
     """
 
     now = now or datetime.now(timezone.utc)
-    _lock(offer_id)
+    lock_offer(offer_id)
     offer = db.session.scalar(
-        _find_open(now)
+        find_open(now)
         .where(
             LimitedOffer.id == offer_id,
             LimitedOffer.state != OfferState.PUBLISHED,
@@ -140,7 +151,7 @@ def take_back_yes(user_id: int, offer_id: int) -> None:
     """
 
     # Or somebody who says yes right now would still count this one.
-    _lock(offer_id)
+    lock_offer(offer_id)
     db.session.execute(
         delete(OfferInterest).where(
             OfferInterest.offer_id == offer_id,
@@ -204,7 +215,7 @@ def delete_old_interest(now: datetime | None = None) -> None:
     db.session.commit()
 
 
-def _lock(offer_id: int) -> None:
+def lock_offer(offer_id: int) -> None:
     db.session.scalar(
         select(LimitedOffer.id)
         .where(LimitedOffer.id == offer_id)
@@ -212,25 +223,29 @@ def _lock(offer_id: int) -> None:
     )
 
 
-def _find_open(now: datetime) -> Select[tuple[LimitedOffer]]:
+def find_open(now: datetime) -> Select[tuple[LimitedOffer]]:
     return (
         select(LimitedOffer)
         .join(Business, Business.id == LimitedOffer.business_id)
-        .where(
-            Business.status == BusinessStatus.ACTIVE,
-            or_(
-                # A yes still helps after the goal, until it is published.
-                LimitedOffer.state == OfferState.READY,
-                and_(
-                    LimitedOffer.state == OfferState.COLLECTING,
-                    LimitedOffer.collects_until > now,
-                ),
-                and_(
-                    LimitedOffer.state == OfferState.PUBLISHED,
-                    LimitedOffer.ends_at > now,
-                ),
+        .where(_is_open(now))
+    )
+
+
+def _is_open(now: datetime) -> ColumnElement[bool]:
+    return and_(
+        Business.status == BusinessStatus.ACTIVE,
+        or_(
+            # A yes still helps after the goal, until it is published.
+            LimitedOffer.state == OfferState.READY,
+            and_(
+                LimitedOffer.state == OfferState.COLLECTING,
+                LimitedOffer.collects_until > now,
             ),
-        )
+            and_(
+                LimitedOffer.state == OfferState.PUBLISHED,
+                LimitedOffer.ends_at > now,
+            ),
+        ),
     )
 
 
@@ -276,7 +291,12 @@ def asked_for_it(user_id: _UserId, now: datetime) -> ColumnElement[bool]:
         )
         .exists()
     )
-    works_there = (
+
+    return and_(fits, ~works_there(user_id))
+
+
+def works_there(user_id: _UserId) -> ColumnElement[bool]:
+    return (
         select(BusinessMember.user_id)
         .where(
             BusinessMember.business_id == LimitedOffer.business_id,
@@ -284,5 +304,3 @@ def asked_for_it(user_id: _UserId, now: datetime) -> ColumnElement[bool]:
         )
         .exists()
     )
-
-    return and_(fits, ~works_there)

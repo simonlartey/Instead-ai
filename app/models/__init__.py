@@ -46,6 +46,7 @@ from app.offers.models import (
     LimitedOffer,
     MessageAgreement,
     MessageJob,
+    OfferClaim,
     OfferInterest,
     OfferMessage,
 )
@@ -77,6 +78,7 @@ __all__ = [
     "NeedPhrase",
     "NeedReading",
     "NeedVector",
+    "OfferClaim",
     "OfferInterest",
     "OfferMessage",
     "OpeningException",

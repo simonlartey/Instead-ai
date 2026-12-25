@@ -883,6 +883,7 @@ python -m flask --app run.py business remove-member 1 owner@example.com
 - `GET` and `POST .../members`, and `PUT` or `DELETE .../members/<user id>`, manage the team, for owners only. [ADR 15](docs/adr/0015-business-team.md) explains why an owner always stays.
 - `GET` and `POST .../offers`, `PUT .../offers/<offer id>` and `POST .../offers/<offer id>/actions` write an offer for an opportunity and take it from a draft to its end. An admin reads the offers of real businesses first, at `/api/v1/admin/offers`. [ADR 16](docs/adr/0016-offer-steps.md) explains the steps.
 - `GET /api/v1/me/offers` lists the offers for something that the signed-in person asked for, and `PUT` or `DELETE .../<offer id>/interest` says "I would want this" or takes it back. `GET` and `PUT /api/v1/me/messages/agreement` turn messages about offers on or off, which is off at first. [ADR 17](docs/adr/0017-interest.md) explains both.
+- `POST /api/v1/me/offers/<offer id>/claims` keeps one place of a published offer for 48 hours, and `POST /api/v1/me/claims/<claim id>/cancel` gives it back. Sending the same `request_id` again is safe. [ADR 19](docs/adr/0019-claims.md) explains why there are never too many.
 - `GET /api/v1/me/messages` lists what the person was told about offers, and `POST .../messages/read` marks it as read up to one message. [ADR 18](docs/adr/0018-messages.md) explains how nobody is told twice, or after they stopped.
 
 Messages are made by their own worker. Without it, jobs wait in PostgreSQL. Give it its database role once, and start it:

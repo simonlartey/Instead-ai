@@ -224,6 +224,97 @@ class OfferInterest(db.Model):
     )
 
 
+class ClaimState(StrEnum):
+    # A place is kept for this person until the time runs out.
+    HELD = "held"
+    CANCELLED = "cancelled"
+    EXPIRED = "expired"
+    # They came. This is final.
+    REDEEMED = "redeemed"
+
+
+class OfferClaim(db.Model):
+    """One of the places of an offer, kept for one person."""
+
+    __tablename__ = "offer_claims"
+    __table_args__ = (
+        # The business is on each claim, so none is ever looked up by a
+        # number alone.
+        ForeignKeyConstraint(
+            ["offer_id", "business_id"],
+            ["limited_offers.id", "limited_offers.business_id"],
+            name="fk_offer_claims_business",
+            ondelete="CASCADE",
+        ),
+        ForeignKeyConstraint(
+            ["offer_id", "is_synthetic"],
+            ["limited_offers.id", "limited_offers.is_synthetic"],
+            name="fk_offer_claims_offer",
+            ondelete="CASCADE",
+        ),
+        ForeignKeyConstraint(
+            ["user_id", "is_synthetic"],
+            ["users.id", "users.is_synthetic"],
+            name="fk_offer_claims_user",
+            ondelete="CASCADE",
+        ),
+        # Makes it safe to send a request again.
+        UniqueConstraint(
+            "offer_id",
+            "user_id",
+            "request_id",
+            name="uq_offer_claims_request",
+        ),
+        # Never two places for one person, whatever the code does.
+        Index(
+            "uq_offer_claims_person",
+            "offer_id",
+            "user_id",
+            unique=True,
+            postgresql_where=text("state IN ('held', 'redeemed')"),
+        ),
+        CheckConstraint(
+            one_of("state", ClaimState), name="ck_offer_claims_state"
+        ),
+        CheckConstraint(
+            "(state = 'held') = (closed_at IS NULL)",
+            name="ck_offer_claims_closed",
+        ),
+        CheckConstraint(
+            "expires_at > created_at", name="ck_offer_claims_time"
+        ),
+        Index("ix_offer_claims_user", "user_id"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    offer_id: Mapped[int] = mapped_column(nullable=False)
+    business_id: Mapped[int] = mapped_column(nullable=False)
+    user_id: Mapped[int] = mapped_column(nullable=False)
+    is_synthetic: Mapped[bool] = mapped_column(nullable=False)
+    request_id: Mapped[UUID] = mapped_column(Uuid, nullable=False)
+    state: Mapped[str] = mapped_column(
+        String(20), nullable=False, default=ClaimState.HELD
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    expires_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
+    # When it was cancelled, redeemed or ran out.
+    closed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True)
+    )
+
+    def state_at(self, now: datetime) -> ClaimState:
+        """Return the state, also if the time has just run out."""
+
+        if self.state == ClaimState.HELD and self.expires_at <= now:
+            return ClaimState.EXPIRED
+
+        return ClaimState(self.state)
+
+
 class MessageAgreement(db.Model):
     """
     Somebody who wants messages about offers. Stopping deletes the row.
