@@ -1,5 +1,5 @@
-// What Flask answers. tests/test_portal_contract.py compares the example
-// in testing/ with a real answer, so that both sides stay the same.
+// What Flask answers. tests/test_portal.py compares the examples in
+// testing/ with real answers, so that both sides stay the same.
 
 export interface Business {
   id: number;
