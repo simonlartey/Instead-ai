@@ -322,3 +322,17 @@ def test_the_command(area, app):  # noqa: F811
     assert "likely_gap, sureness low (few_offers, few_answers)" in output
     assert "unmet not known, trend not known" in output
     assert "at least 5 people asked" in output
+
+
+def test_the_list_leaves_the_checked_offers_out(area):  # noqa: F811
+    """They are the largest part, and only the page of one need has them."""
+
+    add_diner(area)
+    request(area, range(12))
+    find(area)
+    db.session.expunge_all()
+    [found] = list_opportunities(area)
+
+    assert "checked_offers" in db.inspect(found.decision).unloaded
+    # They are still there for whoever asks.
+    assert found.decision.checked_offers

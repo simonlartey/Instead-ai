@@ -97,7 +97,8 @@ def list_opportunities(community: Community) -> list[Opportunity]:
     Return the newest ones, the most important first.
 
     Likely gaps come first, and what the catalog doesn't know comes
-    last, whatever the scores are.
+    last, whatever the scores are. The checked offers of a decision are
+    read when somebody asks for them.
     """
 
     found = db.session.scalars(
@@ -107,7 +108,12 @@ def list_opportunities(community: Community) -> list[Opportunity]:
             GapDecision.community_id == community.id,
             GapDecision.day == _newest_day(community),
         )
-        .options(contains_eager(Opportunity.decision))
+        .options(
+            contains_eager(Opportunity.decision).defer(
+                # The largest part by far, and only one page shows it.
+                GapDecision.checked_offers
+            )
+        )
     )
 
     return sorted(found, key=_place)

@@ -17,7 +17,7 @@ from enum import StrEnum
 from math import sqrt
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import select
+from sqlalchemy import Date, DateTime, cast, distinct, func, select
 
 from app.demand.choices import Category
 from app.demand.models import Community, DemandTotal
@@ -66,8 +66,18 @@ def read_weeks(
     today = now.astimezone(ZoneInfo(community.time_zone)).date()
     this_monday = today - timedelta(days=today.weekday())
     minimum = community.minimum_group_size
+    # Adding up in the database, because there are thousands of totals.
+    monday_of = cast(
+        func.date_trunc("week", cast(DemandTotal.day, DateTime)), Date
+    )
     totals = db.session.execute(
-        select(DemandTotal.day, DemandTotal.category, DemandTotal.people)
+        select(
+            monday_of,
+            DemandTotal.category,
+            # Rounded down like each number in the report.
+            func.sum(DemandTotal.people // minimum * minimum),
+            func.array_agg(distinct(DemandTotal.day)),
+        )
         .where(
             DemandTotal.community_id == community.id,
             DemandTotal.people >= minimum,
@@ -75,22 +85,21 @@ def read_weeks(
             DemandTotal.day < this_monday,
             DemandTotal.day >= today - timedelta(days=TOTAL_DAYS),
         )
+        .group_by(monday_of, DemandTotal.category)
     ).all()
-    days = {total.day for total in totals}
+    days: dict[date, set[date]] = defaultdict(set)
+    signs: dict[tuple[str, date], int] = defaultdict(int)
+
+    for monday, category, people, seen in totals:
+        days[monday].update(seen)
+        signs[category, monday] = people
+
     mondays: list[date] = []
     monday = this_monday - WEEK
 
-    while all(monday + timedelta(days=i) in days for i in range(7)):
+    while len(days[monday]) == 7:
         mondays.insert(0, monday)
         monday -= WEEK
-
-    signs: dict[tuple[str, date], int] = defaultdict(int)
-
-    for day, category, people in totals:
-        # Rounded down like each number in the report.
-        signs[category, day - timedelta(days=day.weekday())] += (
-            people // minimum * minimum
-        )
 
     return {
         category: [signs[category, monday] for monday in mondays]
