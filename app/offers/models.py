@@ -20,6 +20,7 @@ from sqlalchemy import (
     UniqueConstraint,
     Uuid,
     func,
+    text,
 )
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import Mapped, mapped_column
@@ -240,3 +241,110 @@ class MessageAgreement(db.Model):
     agreed_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
+
+
+class MessageKind(StrEnum):
+    # "Would you want this?"
+    ASKED = "asked"
+    # For the business: enough people want it.
+    READY = "ready"
+    PUBLISHED = "published"
+
+
+class MessageJob(db.Model):
+    """Something that people should be told, saved with the change."""
+
+    __tablename__ = "message_jobs"
+    __table_args__ = (
+        # Each of these happens once in the life of an offer.
+        UniqueConstraint("offer_id", "kind", name="uq_message_jobs_offer"),
+        CheckConstraint(
+            one_of("kind", MessageKind), name="ck_message_jobs_kind"
+        ),
+        CheckConstraint(
+            "done_at IS NULL OR failed_at IS NULL", name="ck_message_jobs_end"
+        ),
+        Index(
+            "ix_message_jobs_waiting",
+            "id",
+            postgresql_where=text("done_at IS NULL AND failed_at IS NULL"),
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    offer_id: Mapped[int] = mapped_column(
+        ForeignKey("limited_offers.id", ondelete="CASCADE"), nullable=False
+    )
+    kind: Mapped[str] = mapped_column(String(20), nullable=False)
+    attempts: Mapped[int] = mapped_column(
+        SmallInteger, nullable=False, default=0, server_default="0"
+    )
+    next_attempt_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    # The name of the last error, without its text.
+    reason: Mapped[str | None] = mapped_column(String(80))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    done_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    failed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True)
+    )
+
+
+class OfferMessage(db.Model):
+    """
+    What one person was told about one offer. Only they see it.
+
+    It points at the agreement of the person. When they turn messages
+    off, the database deletes it, and it refuses one that comes later.
+    """
+
+    __tablename__ = "offer_messages"
+    __table_args__ = (
+        # Never the same message twice, whatever a worker does.
+        UniqueConstraint(
+            "user_id", "offer_id", "kind", name="uq_offer_messages_once"
+        ),
+        ForeignKeyConstraint(
+            ["offer_id", "is_synthetic"],
+            ["limited_offers.id", "limited_offers.is_synthetic"],
+            name="fk_offer_messages_offer",
+            ondelete="CASCADE",
+        ),
+        ForeignKeyConstraint(
+            ["user_id", "is_synthetic"],
+            ["users.id", "users.is_synthetic"],
+            name="fk_offer_messages_user",
+            ondelete="CASCADE",
+        ),
+        CheckConstraint(
+            one_of("kind", MessageKind), name="ck_offer_messages_kind"
+        ),
+        # Only a business is told without one, about its own offer.
+        CheckConstraint(
+            "CASE WHEN kind = 'ready' THEN agreement_id IS NULL "
+            "ELSE agreement_id IS NOT NULL AND agreement_id = user_id END",
+            name="ck_offer_messages_agreement",
+        ),
+        Index("ix_offer_messages_agreement", "agreement_id"),
+        Index("ix_offer_messages_offer", "offer_id"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(nullable=False)
+    agreement_id: Mapped[int | None] = mapped_column(
+        ForeignKey(
+            "message_agreements.user_id",
+            name="fk_offer_messages_agreement",
+            ondelete="CASCADE",
+        )
+    )
+    offer_id: Mapped[int] = mapped_column(nullable=False)
+    is_synthetic: Mapped[bool] = mapped_column(nullable=False)
+    kind: Mapped[str] = mapped_column(String(20), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+    read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

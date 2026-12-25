@@ -223,23 +223,25 @@ jobs:
         # One package at a time, because they share a database.
         run: go test -race -p 1 -count=1 ./...
 
-      - name: Start the services and the worker as in development
+      - name: Start the services and the workers as in development
         working-directory: .
         env:
           DATABASE_URL: postgresql://instead:local-only@127.0.0.1:55432/instead
           WORKER_DATABASE_PASSWORD: local-only
+          MESSENGER_DATABASE_PASSWORD: local-only
         run: |
           flask --app run.py db upgrade
           flask --app run.py events set-up-role
           flask --app run.py demand set-up-role
+          flask --app run.py messages set-up-role
           chmod -R go= app migrations config.py run.py
-          docker compose -f infra/compose.yaml up --build --detach --wait events events-relay worker
+          docker compose -f infra/compose.yaml up --build --detach --wait events events-relay worker messenger
           flask --app run.py demand check
 
       - name: Show the logs
         if: failure()
         working-directory: .
-        run: docker compose -f infra/compose.yaml --profile events logs --no-color
+        run: docker compose -f infra/compose.yaml --profile events --profile messages logs --no-color
 
   audit:
     name: Dependency audit

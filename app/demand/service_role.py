@@ -1,4 +1,4 @@
-"""The database roles of the Go events service and of both workers."""
+"""The database roles of the Go events service and of the workers."""
 
 from contextlib import closing
 from typing import Any
@@ -37,6 +37,21 @@ READER_GRANTS = (
     "SELECT, INSERT, UPDATE ON need_readings",
     "SELECT, INSERT, UPDATE ON need_vectors",
 )
+# The messenger knows whom to tell by a number, never by name or email. It
+# can't read demand events, so it can't connect them to a person.
+MESSENGER_GRANTS = (
+    "SELECT ON limited_offers",
+    "SELECT ON businesses",
+    "SELECT ON business_members",
+    "SELECT (id, user_id, community_id, status, category, budget_cents, "
+    "time_window, needs, created_at) ON consumer_requests",
+    "SELECT ON message_agreements",
+    "SELECT ON offer_interests",
+    "SELECT, UPDATE (attempts, next_attempt_at, reason, done_at, failed_at) "
+    "ON message_jobs",
+    "SELECT, INSERT ON offer_messages",
+    "USAGE ON SEQUENCE offer_messages_id_seq",
+)
 
 
 def set_up_service_role(
@@ -70,8 +85,9 @@ def set_up_service_role(
             )
             cursor.execute(
                 sql.SQL(
-                    "REVOKE ALL ON ALL TABLES IN SCHEMA public FROM {}"
-                ).format(role)
+                    "REVOKE ALL ON ALL TABLES IN SCHEMA public FROM {role}; "
+                    "REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM {role}"
+                ).format(role=role)
             )
 
             for grant in grants:

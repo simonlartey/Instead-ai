@@ -23,12 +23,7 @@ from uuid import UUID
 import redis
 from flask import Flask
 from sqlalchemy import text
-from sqlalchemy.exc import (
-    DBAPIError,
-    InterfaceError,
-    OperationalError,
-    SQLAlchemyError,
-)
+from sqlalchemy.exc import DBAPIError, SQLAlchemyError
 
 from app.demand.handling import (
     UnknownVersionError,
@@ -39,6 +34,7 @@ from app.demand.handling import (
 from app.demand.totals import close_old_days
 from app.extensions import db
 from app.observability import set_up_logging
+from app.outages import is_outage
 from config import Config
 
 
@@ -193,7 +189,7 @@ class Worker:
             self._give_up(message_id, event_id, "unknown schema version")
             return
         except Exception as error:
-            if isinstance(error, DBAPIError) and _is_outage(error):
+            if isinstance(error, DBAPIError) and is_outage(error):
                 raise
 
             if self._count_deliveries(message_id) >= MAX_TRIES:
@@ -267,15 +263,6 @@ class Worker:
         except redis.RedisError:
             # Another worker takes over what is left.
             pass
-
-
-def _is_outage(error: DBAPIError) -> bool:
-    """Say whether the database, and not the event, is the problem."""
-
-    # Lost connections, no resources, shutdowns and deadlocks.
-    return error.connection_invalidated or isinstance(
-        error, (InterfaceError, OperationalError)
-    )
 
 
 class HealthServer(ThreadingHTTPServer):

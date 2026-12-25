@@ -883,6 +883,16 @@ python -m flask --app run.py business remove-member 1 owner@example.com
 - `GET` and `POST .../members`, and `PUT` or `DELETE .../members/<user id>`, manage the team, for owners only. [ADR 15](docs/adr/0015-business-team.md) explains why an owner always stays.
 - `GET` and `POST .../offers`, `PUT .../offers/<offer id>` and `POST .../offers/<offer id>/actions` write an offer for an opportunity and take it from a draft to its end. An admin reads the offers of real businesses first, at `/api/v1/admin/offers`. [ADR 16](docs/adr/0016-offer-steps.md) explains the steps.
 - `GET /api/v1/me/offers` lists the offers for something that the signed-in person asked for, and `PUT` or `DELETE .../<offer id>/interest` says "I would want this" or takes it back. `GET` and `PUT /api/v1/me/messages/agreement` turn messages about offers on or off, which is off at first. [ADR 17](docs/adr/0017-interest.md) explains both.
+- `GET /api/v1/me/messages` lists what the person was told about offers, and `POST .../messages/read` marks it as read up to one message. [ADR 18](docs/adr/0018-messages.md) explains how nobody is told twice, or after they stopped.
+
+Messages are made by their own worker. Without it, jobs wait in PostgreSQL. Give it its database role once, and start it:
+
+```bash
+MESSENGER_DATABASE_PASSWORD=local-only python -m flask --app run.py messages set-up-role
+docker compose -f infra/compose.yaml up --build --detach --wait messenger
+```
+
+`python -m flask --app run.py messages retry` tries jobs again that failed five times.
 
 The page at `/business` shows the gaps, and owners and managers change their offers and opening hours there under "What you offer". They write, publish and end offers for a limited time under "Limited offers", starting from a gap. An offer of a real business first waits for an admin (`ADMIN_EMAILS`) at `/admin/offers`. Owners add and remove people under "Your team". It has to be built once, see [portal/README.md](portal/README.md).
 
