@@ -274,6 +274,51 @@ thead th:last-child {
   fill: #dbe2e5;
 }
 
+h2 {
+  margin: 0 0 8px;
+  font-size: 1.25rem;
+  line-height: 1.3;
+}
+
+section {
+  margin-top: 40px;
+}
+
+section ul {
+  max-width: 68ch;
+  margin: 0 0 16px;
+  padding-left: 1.2em;
+}
+
+.wish {
+  margin-top: -6px;
+  font-size: 1.125rem;
+}
+
+.lead {
+  font-size: 1.25rem;
+  line-height: 1.45;
+}
+
+.facts {
+  width: auto;
+  min-width: min(100%, 640px);
+}
+
+.facts thead th:last-child {
+  text-align: left;
+}
+
+.facts td {
+  white-space: normal;
+}
+
+.facts td ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 @media (max-width: 860px) {
   thead {
     position: absolute;

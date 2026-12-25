@@ -2,11 +2,13 @@ import { render } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { vi } from "vitest";
 
-import type { MyBusiness, OpportunityPage } from "../api";
+import type { EvidencePage, MyBusiness, OpportunityPage } from "../api";
 import { App } from "../App";
+import evidence from "./evidence.json";
 import example from "./page.json";
 
 export const PAGE = example as OpportunityPage;
+export const EVIDENCE = evidence as EvidencePage;
 
 export const NOODLE_BAR: MyBusiness = {
   id: 1,
@@ -23,7 +25,11 @@ export const COFFEE: MyBusiness = {
 };
 
 /** An answer, or the status of an error. */
-type Answer = { businesses: MyBusiness[] } | OpportunityPage | number;
+type Answer =
+  | { businesses: MyBusiness[] }
+  | EvidencePage
+  | OpportunityPage
+  | number;
 
 /** Answer each path from `answers`, and return the list of requests. */
 export function serve(answers: Record<string, Answer | (() => Answer)>) {

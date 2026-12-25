@@ -57,6 +57,50 @@ export interface Opportunity {
   trend: { direction: Direction; change_percent: number | null };
 }
 
+export type Answer = "yes" | "no" | "unknown";
+
+export interface Problem {
+  answer: Answer;
+  reason: string;
+}
+
+export interface CheckedOffer {
+  // Empty if the offer is gone since then.
+  business: string | null;
+  is_yours: boolean;
+  confirmed_on: string | null;
+  distance_meters: number;
+  // By weekday, from "0" for Monday.
+  fits: Record<string, Answer>;
+  problems: Record<string, Problem>;
+}
+
+export interface Week {
+  monday: string;
+  signs_at_least: AtLeast;
+}
+
+type Part = keyof Opportunity["parts"];
+
+export interface Evidence extends Opportunity {
+  score_version: number;
+  weights: Record<Part, number>;
+  supply: {
+    cover: Cover;
+    covered_weekdays: number[];
+    unknown_weekdays: number[];
+    offers: number;
+    known_offers: number;
+    checked: CheckedOffer[];
+  };
+  weeks: Week[];
+  related_groups: { text: string; people_at_least: number }[];
+}
+
+export interface EvidencePage extends State {
+  opportunity: Evidence;
+}
+
 export interface State {
   business: Business;
   community: {
@@ -125,4 +169,16 @@ export function loadOpportunities(
   const path = `/businesses/${encodeURIComponent(businessId)}/opportunities`;
 
   return load(query === "" ? path : `${path}?${query}`, signal);
+}
+
+export function loadEvidence(
+  businessId: string,
+  opportunityId: string,
+  signal: AbortSignal,
+): Promise<EvidencePage> {
+  return load(
+    `/businesses/${encodeURIComponent(businessId)}/opportunities/` +
+      encodeURIComponent(opportunityId),
+    signal,
+  );
 }

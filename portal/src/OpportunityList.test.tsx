@@ -86,7 +86,7 @@ test("more needs are added below", async () => {
   await userEvent.click(
     await screen.findByRole("button", { name: "Show more needs" }),
   );
-  await screen.findByText("Food and meals", { selector: "th" });
+  await screen.findByText("Food and meals", { selector: "a" });
   expect(readRows()).toHaveLength(5);
   expect(screen.queryByRole("button", { name: "Show more needs" })).toBeNull();
 });
