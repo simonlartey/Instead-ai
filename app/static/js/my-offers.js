@@ -1,6 +1,8 @@
 // Offers for something that the person asked for, and messages about them.
 
 let latestOffersLoad = 0;
+// Sent again after a lost answer, so it never takes a second place.
+const claimRequests = new Map();
 
 const showOffersMessage = (text) => {
   document.querySelector("[data-my-offers-message]").textContent = text;
@@ -28,6 +30,61 @@ const describeOfferPrice = (cents) => {
   return cents === 0
     ? "Free"
     : `$${(cents / 100).toFixed(2).replace(/\.00$/, "")}`;
+};
+
+const describeMoment = (moment, timeZone) =>
+  new Date(moment).toLocaleString(undefined, {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone,
+  });
+
+const createOfferButton = (offer, label, change) => {
+  const button = createSavedElement("button", "", label);
+
+  button.type = "button";
+  button.dataset.offer = offer.id;
+  button.setAttribute("aria-label", `${label}: ${offer.title}`);
+  button.addEventListener("click", () => change(offer, button));
+
+  return button;
+};
+
+const addClaim = (offer, item, text) => {
+  const { claim } = offer;
+
+  if (claim) {
+    // It worked, even if the answer was lost. The next one is another.
+    claimRequests.delete(offer.id);
+  }
+
+  if (claim?.state === "redeemed") {
+    text.append(createSavedElement("p", "", "You used this offer."));
+  } else if (claim) {
+    const until = describeMoment(claim.expires_at, offer.time_zone);
+
+    text.append(
+      createSavedElement(
+        "p",
+        "requests-place",
+        `Your place is kept until ${until}.`
+      )
+    );
+    item.append(createOfferButton(offer, "Give it back", givePlaceBack));
+  } else if (offer.is_full) {
+    text.append(
+      createSavedElement(
+        "p",
+        "",
+        "All places are taken. Look again later, somebody may give one back."
+      )
+    );
+  } else {
+    item.append(createOfferButton(offer, "Claim a place", claimPlace));
+  }
 };
 
 const createOfferItem = (offer, isNew) => {
@@ -61,12 +118,6 @@ const createOfferItem = (offer, isNew) => {
   item.append(text);
 
   if (!offer.is_published) {
-    const button = createSavedElement(
-      "button",
-      "",
-      offer.said_yes ? "Take it back" : "I would want this"
-    );
-
     if (offer.said_yes) {
       text.append(
         createSavedElement(
@@ -77,24 +128,29 @@ const createOfferItem = (offer, isNew) => {
       );
     }
 
-    button.type = "button";
-    button.dataset.offer = offer.id;
-    button.setAttribute(
-      "aria-label",
-      `${button.textContent}: ${offer.title}`
+    item.append(
+      createOfferButton(
+        offer,
+        offer.said_yes ? "Take it back" : "I would want this",
+        changeInterest
+      )
     );
-    button.addEventListener("click", () => changeInterest(offer, button));
-    item.append(button);
-  } else if (!offer.is_synthetic) {
-    const link = createSavedElement("a", "requests-map", "Show on a map");
+
+    return item;
+  }
+
+  if (!offer.is_synthetic) {
+    const link = createSavedElement("a", "requests-link", "Show on a map");
 
     link.href =
       "https://www.google.com/maps/search/?api=1&query=" +
       `${offer.latitude},${offer.longitude}`;
     link.target = "_blank";
     link.rel = "noopener noreferrer";
-    item.append(link);
+    text.append(link);
   }
+
+  addClaim(offer, item, text);
 
   return item;
 };
@@ -159,28 +215,68 @@ const renderMyOffers = async () => {
   }
 };
 
-const changeInterest = async (offer, button) => {
+const changeOffer = async (offer, button, send, done) => {
   button.disabled = true;
 
   try {
-    await requestDemand(
-      `/me/offers/${offer.id}/interest`,
-      offer.said_yes ? "DELETE" : "PUT"
-    );
-    showOffersMessage(
-      offer.said_yes
-        ? "You took it back."
-        : "Thanks! The business sees only how many people want it."
-    );
-    await renderMyOffers();
-    // The button was drawn again, so a keyboard goes on from the new one.
-    document.querySelector(`[data-offer="${offer.id}"]`)?.focus();
+    await send();
+    showOffersMessage(done);
   } catch (error) {
     console.warn(error);
-    button.disabled = false;
-    showOffersMessage("This didn’t work. The offer may be over.");
+    showOffersMessage(
+      error.userMessage && error.status === 409
+        ? error.userMessage
+        : "This didn’t work. The offer may be over."
+    );
   }
+
+  // Also after an error, because somebody else may have been first.
+  await renderMyOffers();
+  button.disabled = false;
+  // The button was drawn again, so a keyboard goes on from the new one.
+  (
+    document.querySelector(`[data-offer="${offer.id}"]`) ??
+    document.querySelector("[data-my-offers-title]")
+  ).focus();
 };
+
+const changeInterest = (offer, button) =>
+  changeOffer(
+    offer,
+    button,
+    () =>
+      requestDemand(
+        `/me/offers/${offer.id}/interest`,
+        offer.said_yes ? "DELETE" : "PUT"
+      ),
+    offer.said_yes
+      ? "You took it back."
+      : "Thanks! The business sees only how many people want it."
+  );
+
+const claimPlace = (offer, button) =>
+  changeOffer(
+    offer,
+    button,
+    async () => {
+      if (!claimRequests.has(offer.id)) {
+        claimRequests.set(offer.id, crypto.randomUUID());
+      }
+
+      await requestDemand(`/me/offers/${offer.id}/claims`, "POST", {
+        request_id: claimRequests.get(offer.id),
+      });
+    },
+    "You have a place. Give it back if you can’t come."
+  );
+
+const givePlaceBack = (offer, button) =>
+  changeOffer(
+    offer,
+    button,
+    () => requestDemand(`/me/claims/${offer.claim.id}/cancel`, "POST"),
+    "Somebody else can have your place now."
+  );
 
 const changeOfferMessages = async (event) => {
   const input = event.currentTarget;

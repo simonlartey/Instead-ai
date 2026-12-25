@@ -240,6 +240,7 @@ export interface LimitedOffer extends LimitedFacts {
   need: Need;
   // Empty below the smallest group.
   interested_at_least: number | null;
+  places_taken: number;
   review_note: string | null;
   collects_until: string | null;
   published_at: string | null;
