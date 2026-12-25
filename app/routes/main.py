@@ -8,6 +8,7 @@ from flask import (
 )
 
 from app.authentication import login_required
+from app.businesses.members import can_open_portal
 from app.demand.choices import CATEGORY_LABELS, FORM_CHOICES
 from app.demand.consent import find_consent
 from app.demand.report import (
@@ -46,6 +47,7 @@ def dashboard():
         "dashboard.html",
         current_user=g.current_user,
         can_view_usage=can_view_usage(g.current_user),
+        can_open_portal=can_open_portal(g.current_user.id),
         can_submit_tips=can_submit_tips(g.current_user),
         demand_choices=FORM_CHOICES,
         shares_demand=find_consent(g.current_user.id) is not None,

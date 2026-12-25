@@ -1,3 +1,5 @@
+import { Link } from "react-router";
+
 import type { MyBusiness } from "./api";
 
 const ROLES: Record<MyBusiness["role"], string> = {
@@ -6,6 +8,7 @@ const ROLES: Record<MyBusiness["role"], string> = {
   staff: "Staff",
 };
 
+/** Where somebody with more than one business chooses one. */
 export function Businesses({ businesses }: { businesses: MyBusiness[] }) {
   return (
     <>
@@ -14,7 +17,7 @@ export function Businesses({ businesses }: { businesses: MyBusiness[] }) {
       <ul className="businesses">
         {businesses.map((item) => (
           <li key={item.id}>
-            <strong>{item.name}</strong>
+            <Link to={`/${item.id}/opportunities`}>{item.name}</Link>
             <span>{ROLES[item.role]}</span>
           </li>
         ))}

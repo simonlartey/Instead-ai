@@ -277,6 +277,15 @@
               How your data is used
             </a>
 
+            {% if can_open_portal %}
+            <a
+              class="profile-menu-link"
+              href="{{ url_for('portal.show_portal') }}"
+            >
+              Business portal
+            </a>
+            {% endif %}
+
             {% if can_view_usage %}
             <a
               class="profile-menu-link"

@@ -1,8 +1,9 @@
-import { Route, Routes } from "react-router";
+import { Navigate, Route, Routes } from "react-router";
 
 import { ApiError, loadBusinesses } from "./api";
 import { Businesses } from "./Businesses";
 import { Layout } from "./Layout";
+import { OpportunityList } from "./OpportunityList";
 import { Problem } from "./Problem";
 import { useLoad } from "./useLoad";
 
@@ -31,6 +32,7 @@ export function App() {
   const businesses = loaded.value.filter((item) =>
     item.permissions.includes("see_opportunities"),
   );
+  const [first, second] = businesses;
 
   return (
     <Routes>
@@ -38,12 +40,18 @@ export function App() {
         <Route
           index
           element={
-            businesses.length > 0 ? (
-              <Businesses businesses={businesses} />
-            ) : (
+            first === undefined ? (
               NOT_FOUND
+            ) : second === undefined ? (
+              <Navigate to={`/${first.id}/opportunities`} replace />
+            ) : (
+              <Businesses businesses={businesses} />
             )
           }
+        />
+        <Route
+          path=":businessId/opportunities"
+          element={<OpportunityList />}
         />
         <Route path="*" element={NOT_FOUND} />
       </Route>

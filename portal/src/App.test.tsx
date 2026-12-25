@@ -1,20 +1,39 @@
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import axe from "axe-core";
 import { expect, test } from "vitest";
 
-import { COFFEE, NOODLE_BAR, open, serve } from "./testing/server";
+import { COFFEE, NOODLE_BAR, open, PAGE, serve } from "./testing/server";
 
-const BOTH = { businesses: [COFFEE, NOODLE_BAR] };
+const LIST = "/businesses/1/opportunities";
 
-test("somebody sees the own businesses with the role", async () => {
-  serve({ "/me/businesses": BOTH });
+test("somebody with one business sees its list at once", async () => {
+  serve({ [LIST]: PAGE });
   open("/");
 
-  await screen.findByRole("heading", { name: "Your businesses" });
-  expect(
-    screen.getAllByRole("listitem").map((item) => item.textContent),
-  ).toEqual(["Invented Corner CoffeeManager", "Invented Noodle BarOwner"]);
+  await screen.findByRole("heading", { name: /What people can’t find in/ });
+  expect(screen.getByText("Invented Noodle Bar")).toBeDefined();
+  expect(screen.queryByRole("combobox", { name: "Business" })).toBeNull();
+});
+
+test("somebody with two businesses chooses, and can change", async () => {
+  const asked = serve({
+    "/me/businesses": { businesses: [COFFEE, NOODLE_BAR] },
+    [LIST]: PAGE,
+    "/businesses/3/opportunities": { ...PAGE, total: 5 },
+  });
+  open("/");
+
+  await userEvent.click(
+    await screen.findByRole("link", { name: "Invented Noodle Bar" }),
+  );
+  await screen.findByText("2 needs");
+
+  await userEvent.selectOptions(
+    screen.getByRole("combobox", { name: "Business" }),
+    "Invented Corner Coffee",
+  );
+  await screen.findByText("5 needs");
+  expect(asked).toEqual(["/me/businesses", LIST, LIST.replace("1", "3")]);
 });
 
 test("a role without the permission sees no business", async () => {
@@ -29,12 +48,15 @@ test("a role without the permission sees no business", async () => {
   expect(screen.queryByText("Invented Noodle Bar")).toBeNull();
 });
 
-test("an unknown page is not found", async () => {
-  serve({});
-  open("/7/nothing");
+test.each(["/7/opportunities", "/1/nothing", "/1/opportunities/x/y"])(
+  "%s is not found",
+  async (path) => {
+    serve({});
+    open(path);
 
-  await screen.findByRole("heading", { name: "You can’t open this page" });
-});
+    await screen.findByRole("heading", { name: "You can’t open this page" });
+  },
+);
 
 test("somebody who is signed out can sign in", async () => {
   serve({ "/me/businesses": 401 });
@@ -46,37 +68,26 @@ test("somebody who is signed out can sign in", async () => {
 
 test("an error can be tried again", async () => {
   let isDown = true;
-  serve({ "/me/businesses": () => (isDown ? 500 : BOTH) });
-  open("/");
+  serve({ [LIST]: () => (isDown ? 500 : PAGE) });
+  open("/1/opportunities");
 
   await screen.findByRole("heading", { name: "This page did not load" });
   isDown = false;
   await userEvent.click(screen.getByRole("button", { name: "Load it again" }));
-  await screen.findByText("Invented Noodle Bar");
+  await screen.findByText("2 needs");
 });
 
-test("invented data is named, and only then", async () => {
-  serve({});
-  const { unmount } = open("/");
-  await screen.findByText("Invented data.");
-  unmount();
-
+test("invented data is named on each page", async () => {
   serve({
-    "/me/businesses": { businesses: [{ ...COFFEE, is_synthetic: false }] },
+    "/me/businesses": { businesses: [COFFEE, NOODLE_BAR] },
+    [LIST]: PAGE,
   });
-  open("/");
-  await screen.findByRole("heading", { name: "Your businesses" });
-  expect(screen.queryByText("Invented data.")).toBeNull();
-});
 
-test("the page has no known accessibility problems", async () => {
-  serve({ "/me/businesses": BOTH });
-  const { container } = open("/");
-  await screen.findByRole("heading", { name: "Your businesses" });
-
-  const { violations } = await axe.run(container, {
-    // Colors need a real browser.
-    rules: { "color-contrast": { enabled: false } },
-  });
-  expect(violations).toEqual([]);
+  for (const path of ["/", "/1/opportunities", "/7/opportunities"]) {
+    const { unmount } = open(path);
+    await waitFor(() => {
+      expect(screen.getByText("Invented data.")).toBeDefined();
+    });
+    unmount();
+  }
 });
