@@ -577,7 +577,7 @@ gunicorn run:app
 
 - `GET /health/live` answers when the process runs.
 - `GET /health/ready` answers 200 when the database, and Redis if it is configured, can be used, and 503 otherwise.
-- `GET /metrics` shows requests, times and database use for Prometheus, to whoever sends `Authorization: Bearer <METRICS_TOKEN>`. Without that setting it answers 404. [ADR 23](docs/adr/0023-metrics.md) lists the numbers.
+- `GET /metrics` shows requests, times, database use and the work that waits for the workers, for Prometheus, to whoever sends `Authorization: Bearer <METRICS_TOKEN>`. Without that setting it answers 404. [ADR 23](docs/adr/0023-metrics.md) lists the numbers.
 
 Logs are JSON, one line for each request, with the method, route, status, duration and request id. The id is also in the `X-Request-ID` response header. Logs leave out search text, email addresses, full URLs and the messages of exceptions.
 

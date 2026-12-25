@@ -9,6 +9,7 @@ events, so that neither waits for the other.
 
 import argparse
 import logging
+import os
 import signal
 import threading
 import time
@@ -24,6 +25,7 @@ from app.extensions import db
 from app.needs.reading import Reading
 from app.needs.saving import METHOD, read_batch
 from app.observability import set_up_logging
+from app.worker_metrics import WorkerMetrics
 from config import Config
 
 
@@ -44,9 +46,11 @@ def work(
     *,
     once: bool = False,
     alive: Path = ALIVE,
+    metrics: WorkerMetrics | None = None,
 ) -> int:
     """Read until told to stop, or once until nothing is left."""
 
+    metrics = metrics or WorkerMetrics()
     total = 0
     failures = 0
     # Tried again only after a restart.
@@ -67,6 +71,7 @@ def work(
                 raise
 
             failures += 1
+            metrics.record_outage()
             logger.error(
                 "The reader waits and tries again.",
                 extra={"fields": {"error": type(error).__name__}},
@@ -79,13 +84,18 @@ def work(
         total += count
 
         if count:
+            missed = len(failed) - known
+            seconds = time.monotonic() - started
+            metrics.record(
+                "sentences", seconds, done=count - missed, failed=missed
+            )
             logger.info(
                 "Sentences were read.",
                 extra={
                     "fields": {
                         "count": count,
-                        "failed": len(failed) - known,
-                        "seconds": round(time.monotonic() - started, 2),
+                        "failed": missed,
+                        "seconds": round(seconds, 2),
                     }
                 },
             )
@@ -122,8 +132,15 @@ def main() -> None:
     read = MeaningReader(encode)
     logger.info("Reading sentences.", extra={"fields": {"method": METHOD}})
 
+    metrics = WorkerMetrics()
+
+    if port := os.environ.get("WORKER_METRICS_PORT"):
+        metrics.serve(int(port))
+
     with create_worker_app().app_context():
-        total = work(read, encode, stop, once=options.once)
+        total = work(
+            read, encode, stop, once=options.once, metrics=metrics
+        )
 
     logger.info("Stopped.", extra={"fields": {"read": total}})
 
