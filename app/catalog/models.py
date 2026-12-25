@@ -171,6 +171,10 @@ class BusinessLocation(db.Model):
     hours_confirmed_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True)
     )
+    # One more with each change by an owner, also of special days.
+    hours_version: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=1, server_default=text("1")
+    )
 
 
 class CatalogOffering(db.Model):
@@ -238,6 +242,10 @@ class CatalogOffering(db.Model):
     source: Mapped[str] = mapped_column(String(20), nullable=False)
     confirmed_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False
+    )
+    # One more with each change by an owner.
+    version: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=1, server_default=text("1")
     )
 
 
