@@ -157,6 +157,20 @@ jobs:
           docker compose -f infra/compose.demo.yaml exec -T web flask --app run.py daily
           python3 infra/offer_story.py
 
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24.24.0"
+          cache: npm
+          cache-dependency-path: browser/package-lock.json
+
+      - name: Use the app in a real browser, on a laptop and a phone
+        working-directory: browser
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          npm test
+
       - name: Show the logs
         if: failure()
         run: docker compose -f infra/compose.demo.yaml logs --no-color
