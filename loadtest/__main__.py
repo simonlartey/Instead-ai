@@ -6,9 +6,11 @@ It needs only Docker. The results go to docs/results/load-<label>.json.
 """
 
 import argparse
+import io
 import json
 import statistics
 import subprocess
+import tarfile
 import threading
 import time
 import urllib.request
@@ -19,7 +21,6 @@ from typing import Any
 
 HERE = Path(__file__).parent
 ROOT = HERE.parent
-DATA = ROOT / "loadtest-data"
 COMPOSE = (
     "docker",
     "compose",
@@ -46,23 +47,42 @@ SELECT json_agg(s) FROM (
 """
 
 
-def run(*command: str, quiet: bool = True) -> str:
+def run(*command: str, quiet: bool = True, send: bytes = b"") -> str:
     result = subprocess.run(
-        command, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True
+        command, input=send, stdout=subprocess.PIPE, stderr=subprocess.PIPE
     )
+    answer, notes = result.stdout.decode(), result.stderr.decode()
 
     if result.returncode:
-        print(result.stdout[-2000:], result.stderr[-4000:], sep="\n")
+        print(answer[-2000:], notes[-4000:], sep="\n")
         raise SystemExit(f"This failed: {' '.join(command[-6:])}")
 
     if not quiet:
-        print(result.stderr, end="")
+        print(notes, end="")
 
-    return result.stdout.strip()
+    return answer.strip()
 
 
-def compose(*arguments: str, quiet: bool = True) -> str:
-    return run(*COMPOSE, *arguments, quiet=quiet)
+def compose(*arguments: str, quiet: bool = True, send: bytes = b"") -> str:
+    return run(*COMPOSE, *arguments, quiet=quiet, send=send)
+
+
+def pack(*folders: str) -> bytes:
+    """Pack folders for a container, as it may not see this computer's."""
+
+    packed = io.BytesIO()
+
+    with tarfile.open(fileobj=packed, mode="w") as archive:
+        for folder in folders:
+            archive.add(
+                ROOT / folder,
+                folder,
+                filter=lambda file: (
+                    None if "__pycache__" in file.name else file
+                ),
+            )
+
+    return packed.getvalue()
 
 
 def sql(statement: str) -> str:
@@ -169,7 +189,8 @@ def read_database_use() -> tuple[float, float]:
     return float(numbers[f"{name}_count"]), float(numbers[f"{name}_sum"])
 
 
-def measure(people: int, seconds: int) -> dict[str, Any]:
+def measure(people: int, seconds: int, who: str) -> dict[str, Any]:
+    script = (HERE / "people.js").read_text()
     before = read_database_use()
     watcher = Watcher()
     watcher.start()
@@ -179,7 +200,8 @@ def measure(people: int, seconds: int) -> dict[str, Any]:
             "run", "--rm", "--no-deps", "-T", "k6", "run", "--quiet",
             "--no-usage-report", "-e", "APP_URL=http://web:8000",
             "-e", f"PEOPLE={people}", "-e", f"SECONDS={seconds}",
-            "/load/people.js",
+            "-",
+            send=f"const WHO = {who};\n{script}".encode(),
         )
     finally:
         use = watcher.finish()
@@ -272,9 +294,10 @@ def main() -> None:
     compose("--profile", "load", "down", "--volumes", "--remove-orphans")
     compose("build", "--quiet", "postgres", "web")
     compose("up", "--detach", "--wait", "web")
-    DATA.mkdir(exist_ok=True)
-    (DATA / "people.json").write_text(
-        compose("run", "--rm", "--no-deps", "-T", "prepare", quiet=False)
+    who = compose(
+        "run", "--rm", "--no-deps", "-T", "prepare",
+        quiet=False,
+        send=pack("simulation", "loadtest"),
     )
     sql("CREATE EXTENSION pg_stat_statements")
     sql("SELECT pg_stat_statements_reset()")
@@ -287,7 +310,7 @@ def main() -> None:
                 f"{people} people for {options.seconds} seconds.",
                 flush=True,
             )
-            rounds.append(measure(people, options.seconds))
+            rounds.append(measure(people, options.seconds, who))
             time.sleep(2)
 
     summary = summarize(rounds)

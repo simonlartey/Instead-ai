@@ -24,21 +24,21 @@ services:
       service: web
     image: instead-load-web
     profiles: [load]
-    command: [python, -m, loadtest.prepare]
+    # The two folders come in as a tar file, so Docker needs no access to
+    # the folders of this computer.
+    command:
+      - sh
+      - -c
+      - mkdir /tmp/more && tar -x -C /tmp/more &&
+        PYTHONPATH=/tmp/more exec python -m loadtest.prepare
     ports: !reset []
     healthcheck:
       disable: true
-    volumes:
-      - ../simulation:/srv/instead/simulation:ro
-      - ../loadtest:/srv/instead/loadtest:ro
     mem_limit: 1g
 
   k6:
     image: grafana/k6:1.4.2
     profiles: [load]
-    volumes:
-      - ../loadtest:/load:ro
-      - ../loadtest-data:/data:ro
     read_only: true
     tmpfs: /tmp
     cap_drop: [ALL]

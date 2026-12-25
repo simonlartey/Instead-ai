@@ -10,7 +10,8 @@ const PEOPLE = Number(__ENV.PEOPLE);
 const SECONDS = Number(__ENV.SECONDS);
 const PAUSE = Number(__ENV.PAUSE || 0.6);
 const WARM_UP = 5;
-const { owners, guests } = JSON.parse(open(__ENV.WHO || "/data/people.json"));
+// "python3 -m loadtest" puts them above this script.
+const { owners, guests } = WHO;
 
 // The pages of the business portal, for which there is a goal.
 const OWNER = [
