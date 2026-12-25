@@ -8,6 +8,7 @@ import type {
   MyBusiness,
   OffersPage,
   OpportunityPage,
+  RedeemedOffer,
   TeamPage,
 } from "../api";
 import { App } from "../App";
@@ -33,6 +34,7 @@ export const NOODLE_BAR: MyBusiness = {
     "edit_catalog",
     "manage_offers",
     "manage_team",
+    "redeem_offers",
     "see_opportunities",
   ],
 };
@@ -41,7 +43,12 @@ export const COFFEE: MyBusiness = {
   id: 3,
   name: "Invented Corner Coffee",
   role: "manager",
-  permissions: ["edit_catalog", "manage_offers", "see_opportunities"],
+  permissions: [
+    "edit_catalog",
+    "manage_offers",
+    "redeem_offers",
+    "see_opportunities",
+  ],
 };
 
 /** An error with the reason that the server gives. */
@@ -58,6 +65,7 @@ type Answer =
   | OffersPage
   | OpportunityPage
   | TeamPage
+  | { offer: RedeemedOffer }
   | number;
 
 /** A change that was sent. */

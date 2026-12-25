@@ -489,3 +489,27 @@ export function moveOffer(
     version: offer.version,
   });
 }
+
+/** What the staff hand out. Nothing says who the person is. */
+export interface RedeemedOffer {
+  title: string;
+  details: string;
+  price_cents: number | null;
+}
+
+/** Sending the same request ID again never uses a second place. */
+export async function redeemCode(
+  businessId: string,
+  code: string,
+  requestId: string,
+): Promise<RedeemedOffer> {
+  const response = await ask(
+    `/businesses/${encodeURIComponent(businessId)}/redemptions`,
+    {
+      method: "POST",
+      body: JSON.stringify({ code, request_id: requestId }),
+    },
+  );
+
+  return ((await response.json()) as { offer: RedeemedOffer }).offer;
+}

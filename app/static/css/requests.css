@@ -211,6 +211,24 @@
   color: var(--dashboard-text);
 }
 
+.requests-actions {
+  display: flex;
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.requests-item .requests-code {
+  margin-top: 12px;
+}
+
+.requests-code strong {
+  display: block;
+  color: var(--dashboard-text);
+  font-size: 1.7rem;
+  letter-spacing: 0.08em;
+}
+
 .requests-link {
   display: inline-block;
   padding: 6px 0;

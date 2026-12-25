@@ -373,7 +373,7 @@ docker compose -f infra/compose.demo.yaml exec web flask --app run.py demand che
 docker compose -f infra/compose.demo.yaml exec web flask --app run.py daily
 ```
 
-Then continue as Ada Example and open "Business portal" in the profile menu. Ada owns one invented business and manages another. Ben is staff, and Cleo has none, so neither can open it.
+Then continue as Ada Example and open "Business portal" in the profile menu. Ada owns one invented business and manages another. Ben is staff and can only take codes there. Cleo has no business, so there is no link.
 
 The demo has its own containers, network and volumes (`instead-demo-postgres` and `instead-demo-redis`), so this command can't delete the development database. Always pass the demo file, because the same command with `infra/compose.yaml` deletes the development data.
 
