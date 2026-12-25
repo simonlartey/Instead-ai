@@ -63,6 +63,9 @@ class ChangeAction(StrEnum):
     OFFER_CHANGED = "offer_changed"
     OFFER_DELETED = "offer_deleted"
     HOURS_CHANGED = "hours_changed"
+    MEMBER_ADDED = "member_added"
+    MEMBER_CHANGED = "member_changed"
+    MEMBER_REMOVED = "member_removed"
 
 
 class BusinessChange(db.Model):
@@ -98,7 +101,7 @@ class BusinessChange(db.Model):
         ForeignKey("users.id", ondelete="SET NULL")
     )
     action: Mapped[str] = mapped_column(String(30), nullable=False)
-    # The offer or the location. It can be deleted, so it is no key.
+    # The offer, location or person. It can be deleted, so it is no key.
     subject_id: Mapped[int] = mapped_column(Integer, nullable=False)
     request_id: Mapped[UUID | None] = mapped_column(Uuid)
     before: Mapped[dict[str, Any] | None] = mapped_column(

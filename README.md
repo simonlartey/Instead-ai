@@ -879,8 +879,9 @@ python -m flask --app run.py business remove-member 1 owner@example.com
 - `GET /api/v1/businesses/<id>/opportunities/<opportunity id>` adds the offers that were compared, the weeks and related groups.
 - `GET /api/v1/businesses/<id>/catalog` returns the own locations with hours and offers.
 - `POST .../catalog/offers`, and `PUT` or `DELETE .../catalog/offers/<offer id>`, change the offers. `PUT .../catalog/locations/<location id>/hours` replaces the hours of a week and of special days. [ADR 14](docs/adr/0014-catalog-changes.md) explains versions and repeated requests.
+- `GET` and `POST .../members`, and `PUT` or `DELETE .../members/<user id>`, manage the team, for owners only. [ADR 15](docs/adr/0015-business-team.md) explains why an owner always stays.
 
-The page at `/business` shows the gaps, and owners and managers change their offers and opening hours there under "What you offer". It has to be built once, see [portal/README.md](portal/README.md).
+The page at `/business` shows the gaps, and owners and managers change their offers and opening hours there under "What you offer". Owners add and remove people under "Your team". It has to be built once, see [portal/README.md](portal/README.md).
 
 Everyone else gets the same 404 as for a business that doesn't exist. Numbers of people are rounded down, and `null` if they are too small.
 
