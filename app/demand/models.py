@@ -410,7 +410,7 @@ class DemandTotal(db.Model):
     How many different people gave one signal on one day.
 
     This holds exact counts, also small ones. Only app/demand/report.py
-    may show them. See app/demand/totals.py.
+    and app/demand/trends.py may show them. See app/demand/totals.py.
     """
 
     __tablename__ = "demand_aggregates"

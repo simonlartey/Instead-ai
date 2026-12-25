@@ -1,7 +1,8 @@
 """What the owner may see about demand and its delivery.
 
-This is the only way out for the totals. What it protects, and what it
-does not, is in docs/adr/0005-consent-and-privacy.md:
+This is the only way out for the totals. A trend also shows them, but it
+only adds up numbers that are shown here. What this protects, and what
+it does not, is in docs/adr/0005-consent-and-privacy.md:
 
 - A total about too few people looks the same as no demand at all.
 - Other totals are rounded down to a multiple of the smallest group.

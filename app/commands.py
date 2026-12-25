@@ -4,9 +4,11 @@ from zoneinfo import ZoneInfo
 import click
 from flask import current_app
 from flask.cli import AppGroup, with_appcontext
+from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
 from app.catalog.coverage import measure_coverage
+from app.demand.choices import CATEGORY_LABELS
 from app.demand.handling import replay_failed
 from app.demand.service_role import (
     EVENTS_SERVICE_GRANTS,
@@ -15,6 +17,7 @@ from app.demand.service_role import (
     set_up_service_role,
 )
 from app.demand.totals import find_wrong_totals, recount
+from app.demand.trends import describe_trend, read_weeks
 from app.extensions import db
 from app.gaps.decisions import count_decisions, make_decisions
 from app.models import Community
@@ -278,6 +281,21 @@ def set_up_worker_role(name: str, password: str) -> None:
     """Give the worker its own database role. Safe to repeat."""
 
     _set_up_role(name, password, WORKER_GRANTS)
+
+
+@demand_commands.command("trends")
+def show_trends() -> None:
+    """Show how demand changes from week to week. This changes nothing."""
+
+    for community in db.session.scalars(
+        select(Community).order_by(Community.name)
+    ):
+        click.echo(f"{community.name}:")
+
+        for category, weeks in read_weeks(community).items():
+            click.echo(
+                f"  {CATEGORY_LABELS[category]}: {describe_trend(weeks)}"
+            )
 
 
 @demand_commands.command("check")

@@ -24,7 +24,7 @@ The totals leave the database only through one report, for people who may see th
 | Someone tries to | What stops it |
 |---|---|
 | Read a small total | It looks exactly like zero. The report does not say which one it is. |
-| Take a day from a week, or a part from its whole | There are no weeks and no sums, only separate totals of single days. |
+| Take a day from a week, or a part from its whole | The report has only separate totals of single days. A trend adds up only the rounded numbers of that report, so a week says nothing new. |
 | Compare before and after one person leaves | Rounding hides it, except at a step. See below. |
 | Watch a number grow during the day | Today is not shown. |
 | Add many filters | There are only the area and the day. |
