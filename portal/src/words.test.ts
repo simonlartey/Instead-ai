@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 
-import { describePrice, readPrice, writePrice } from "./words";
+import { describePrice, describeSpans, readPrice, writePrice } from "./words";
 
 test.each([
   ["", null],
@@ -29,4 +29,16 @@ test("a price can be written and read again", () => {
   }
 
   expect(describePrice(0)).toBe("Free");
+});
+
+test.each([
+  [null, "Not known"],
+  [[], "Closed"],
+  [[{ opens: "09:05", closes: "12:00" }], "9:05 AM to 12 PM"],
+  [[{ opens: "17:00", closes: "00:00" }], "5 PM to midnight"],
+  [[{ opens: "00:00", closes: "00:00" }], "Open all day"],
+  [[{ opens: "08:00", closes: "08:00" }], "8 AM for 24 hours"],
+  [[{ opens: "20:00", closes: "01:30" }], "8 PM to 1:30 AM the next day"],
+])("hours read like a sign on a door", (spans, words) => {
+  expect(describeSpans(spans)).toBe(words);
 });

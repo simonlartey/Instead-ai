@@ -880,7 +880,7 @@ python -m flask --app run.py business remove-member 1 owner@example.com
 - `GET /api/v1/businesses/<id>/catalog` returns the own locations with hours and offers.
 - `POST .../catalog/offers`, and `PUT` or `DELETE .../catalog/offers/<offer id>`, change the offers. `PUT .../catalog/locations/<location id>/hours` replaces the hours of a week and of special days. [ADR 14](docs/adr/0014-catalog-changes.md) explains versions and repeated requests.
 
-The page at `/business` shows the gaps, and owners and managers change their offers there under "What you offer". It has to be built once, see [portal/README.md](portal/README.md).
+The page at `/business` shows the gaps, and owners and managers change their offers and opening hours there under "What you offer". It has to be built once, see [portal/README.md](portal/README.md).
 
 Everyone else gets the same 404 as for a business that doesn't exist. Numbers of people are rounded down, and `null` if they are too small.
 

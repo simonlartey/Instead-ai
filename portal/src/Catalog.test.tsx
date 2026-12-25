@@ -3,17 +3,18 @@ import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
 import { expect, test } from "vitest";
 
-import type { CatalogOffer } from "./api";
+import type { CatalogLocation, CatalogOffer } from "./api";
 import { CATALOG, open, serve } from "./testing/server";
 
 const PATH = "/businesses/1/catalog";
-const [MEAL, COFFEE] = CATALOG.locations[0]?.offers as [
+const PLACE = CATALOG.locations[0] as CatalogLocation;
+const [MEAL, COFFEE] = PLACE.offers as [
   CatalogOffer,
   CatalogOffer,
 ];
 
 function withOffers(...offers: CatalogOffer[]) {
-  return { ...CATALOG, locations: [{ ...CATALOG.locations[0], id: 5, offers }] };
+  return { ...CATALOG, locations: [{ ...PLACE, offers }] };
 }
 
 async function openCatalog() {

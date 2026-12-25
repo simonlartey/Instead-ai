@@ -372,7 +372,8 @@ input {
   display: none;
 }
 
-.offers > li {
+.offers > li,
+.card {
   padding: 20px;
   background: #fff;
   border: 1px solid var(--line);
@@ -456,6 +457,53 @@ dd {
 
 .wrong {
   color: #a3271b;
+}
+
+.edit .day {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px 12px;
+  margin: 0;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.edit .day legend {
+  float: left;
+  width: 100%;
+}
+
+.edit .day label {
+  margin: 0;
+}
+
+.day .span {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px 12px;
+}
+
+.edit h4 + .details {
+  margin-bottom: 8px;
+}
+
+.day + p {
+  margin-top: 16px;
+}
+
+section > * + h2 {
+  margin-top: 40px;
+}
+
+.card {
+  max-width: 760px;
+}
+
+.edit h4 {
+  margin: 24px 0 4px;
+  font-size: inherit;
 }
 
 .saved:empty {

@@ -149,8 +149,28 @@ export interface CatalogOffer extends OfferFacts {
   is_known: boolean;
 }
 
+/** Times such as 09:30. An end that is not after the start is the next day. */
+export interface Span {
+  opens: string;
+  closes: string;
+}
+
+export interface HoursFacts {
+  // From Monday. An empty list means closed, and null means not known.
+  week: (Span[] | null)[];
+  // Days that differ from the week, from today on.
+  days: { day: string; hours: Span[] }[];
+}
+
+export interface CatalogHours extends HoursFacts {
+  version: number;
+  confirmed_at: string | null;
+  is_known: boolean;
+}
+
 export interface CatalogLocation {
   id: number;
+  hours: CatalogHours;
   offers: CatalogOffer[];
 }
 
@@ -161,6 +181,8 @@ export interface CatalogPage {
     needs: Choice[];
   };
   fresh_days: number;
+  // The date in the area of the business.
+  today: string;
   locations: CatalogLocation[];
 }
 
@@ -295,5 +317,18 @@ export function removeOffer(
   return send(
     "DELETE",
     `${catalogPath(businessId)}/offers/${offer.id}?version=${offer.version}`,
+  );
+}
+
+/** Replace all hours of a location. The same hours again only confirm them. */
+export function changeHours(
+  businessId: string,
+  location: CatalogLocation,
+  { week, days }: HoursFacts,
+): Promise<void> {
+  return send(
+    "PUT",
+    `${catalogPath(businessId)}/locations/${location.id}/hours`,
+    { week, days, version: location.hours.version },
   );
 }

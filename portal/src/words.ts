@@ -6,6 +6,7 @@ import type {
   Kind,
   Level,
   Need,
+  Span,
 } from "./api";
 
 const NOT_ENOUGH = "Not enough data";
@@ -120,4 +121,49 @@ export function describeMoment(moment: string | null): string {
         day: "numeric",
         year: "numeric",
       });
+}
+
+/** From Monday, as on the server. */
+export const WEEKDAYS = [
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+  "Sunday",
+];
+
+export function describeSpans(spans: Span[] | null): string {
+  if (spans === null) {
+    return "Not known";
+  }
+
+  return spans.length === 0 ? "Closed" : spans.map(describeSpan).join(", ");
+}
+
+function describeSpan({ opens, closes }: Span): string {
+  if (opens === closes) {
+    return opens === "00:00"
+      ? "Open all day"
+      : `${describeTime(opens)} for 24 hours`;
+  }
+
+  const end = describeTime(closes);
+
+  // Both have the form 09:30, so they sort like times.
+  return closes < opens && closes !== "00:00"
+    ? `${describeTime(opens)} to ${end} the next day`
+    : `${describeTime(opens)} to ${end}`;
+}
+
+function describeTime(time: string): string {
+  if (time === "00:00") {
+    return "midnight";
+  }
+
+  const [hour = 0, minute = 0] = time.split(":").map(Number);
+  const minutes = minute === 0 ? "" : `:${String(minute).padStart(2, "0")}`;
+
+  return `${hour % 12 || 12}${minutes} ${hour < 12 ? "AM" : "PM"}`;
 }

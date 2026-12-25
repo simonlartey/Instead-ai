@@ -9,6 +9,7 @@ import {
   loadCatalog,
   removeOffer,
 } from "./api";
+import { Hours } from "./Hours";
 import { OfferForm } from "./OfferForm";
 import { Problem } from "./Problem";
 import { SaveProblem } from "./SaveProblem";
@@ -75,12 +76,28 @@ function CatalogOf({ businessId }: { businessId: string }) {
       {page.locations.map((location, index) => (
         <section key={location.id}>
           <h2>
-            {page.locations.length === 1 ? "Offers" : `Location ${index + 1}`}
+            {page.locations.length === 1
+              ? "Offers"
+              : `Offers at location ${index + 1}`}
           </h2>
           <Offers
             businessId={businessId}
             location={location}
             page={page}
+            finish={finish}
+            reload={reload}
+          />
+          <h2>
+            {page.locations.length === 1
+              ? "Opening hours"
+              : `Opening hours of location ${index + 1}`}
+          </h2>
+          <Hours
+            // A newer version starts again, without an old error.
+            key={location.hours.version}
+            businessId={businessId}
+            location={location}
+            today={page.today}
             finish={finish}
             reload={reload}
           />
