@@ -212,7 +212,7 @@ These scores are too good. The author of the examples had seen the choosing sent
 
 ### Saving what was read
 
-`app/needs/worker.py` runs in the same image and saves one reading for each sentence in `need_readings`, together with the name of the method:
+`app/needs/worker.py` runs in the same image. For each sentence it saves the reading in `need_readings` and the meaning as a vector in `need_vectors`, each with the name of its method:
 
 ```bash
 python -m flask --app run.py db upgrade
@@ -220,10 +220,10 @@ READER_DATABASE_PASSWORD=local-only python -m flask --app run.py needs set-up-ro
 docker compose -f infra/compose.yaml up --build --detach --wait needs
 ```
 
-- A reading belongs to a sentence, so it exists only for invented areas and is deleted together with the event.
-- Each sentence is read once. With another `METHOD` in `app/needs/saving.py`, all of them are read again. Run only one version at a time.
+- Both belong to a sentence, so they exist only for invented areas and are deleted together with the event.
+- Each sentence is read once. With another `METHOD` or `VECTOR_METHOD` in `app/needs/saving.py`, all of them are read again. Run only one version at a time.
 - It has its own process and database role, and at most half a processor. The worker that counts events does not wait for it, and the totals don't use the readings.
-- The role can read sentences and write readings, and nothing else.
+- The role can read sentences and write readings and vectors, and nothing else. After an update that adds a table, run `needs set-up-role` again before the new container starts.
 
 ## In a database
 

@@ -38,7 +38,10 @@ def engine():
 
     with app.app_context():
         with db.engine.begin() as connection:
-            connection.execute(text("CREATE EXTENSION IF NOT EXISTS postgis"))
+            for name in ("postgis", "vector"):
+                connection.execute(
+                    text(f"CREATE EXTENSION IF NOT EXISTS {name}")
+                )
 
         db.drop_all()
         db.create_all()

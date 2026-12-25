@@ -105,22 +105,27 @@ def owned_database():
     admin.dispose()
 
 
-def test_a_role_that_may_not_add_postgis(owned_database):
+def test_a_role_that_may_not_add_extensions(owned_database):
     as_admin, address = owned_database
     result = run([*FLASK, "db", "upgrade", BEFORE], address)
     assert result.returncode == 0, result.stderr
-
-    result = run([*FLASK, "db", "upgrade"], address)
-    assert result.returncode != 0
-    assert "The catalog needs PostGIS" in result.stderr
-
-    # An administrator adds it once, and then the same command works.
     engine = create_engine(as_admin)
-    with engine.begin() as connection:
-        assert connection.scalar(
-            text("SELECT version_num FROM alembic_version")
-        ) == BEFORE
-        connection.execute(text("CREATE EXTENSION postgis"))
+
+    for name, message in (
+        ("postgis", "The catalog needs PostGIS"),
+        ("vector", "need pgvector"),
+    ):
+        result = run([*FLASK, "db", "upgrade"], address)
+        assert result.returncode != 0
+        assert message in result.stderr
+
+        # An administrator adds it once.
+        with engine.begin() as connection:
+            assert connection.scalar(
+                text("SELECT version_num FROM alembic_version")
+            ) == BEFORE
+            connection.execute(text(f"CREATE EXTENSION {name}"))
+
     engine.dispose()
 
     for command in ("upgrade", "check"):

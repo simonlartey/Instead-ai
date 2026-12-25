@@ -1,21 +1,27 @@
-"""Finds sentences that are not read yet, and saves what was read."""
+"""Finds sentences that are not read yet, and saves what was read.
+
+The meaning as a vector is saved too, so that similar sentences can be
+found without the model.
+"""
 
 from collections.abc import Callable, Collection, Sequence
-from typing import Any
+from typing import Any, NamedTuple
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 
 from app.demand.models import NeedPhrase
 from app.extensions import db
-from app.needs.models import NeedReading
+from app.needs.models import NeedReading, NeedVector
 from app.needs.reading import Found, Reading
 
 
 # Change this whenever the reader can give other answers. Everything is
 # then read again.
 METHOD = "classifier-1"
+# Change this with the file of the model.
+VECTOR_METHOD = "all-MiniLM-L6-v2-quint8"
 
 # A higher number is not a price that anyone means.
 HIGHEST_PRICE_CENTS = 10_000_000
@@ -24,13 +30,17 @@ HIGHEST_PRICE_CENTS = 10_000_000
 def find_unread(
     limit: int, skip: Collection[UUID] = ()
 ) -> Sequence[tuple[UUID, str]]:
-    """Return sentences without a reading of the current method."""
+    """Return sentences without a reading or vector of today's method."""
 
     rows = db.session.execute(
         select(NeedPhrase.event_id, NeedPhrase.text)
         .outerjoin(NeedReading, NeedReading.event_id == NeedPhrase.event_id)
+        .outerjoin(NeedVector, NeedVector.event_id == NeedPhrase.event_id)
         .where(
-            NeedReading.method.is_distinct_from(METHOD),
+            or_(
+                NeedReading.method.is_distinct_from(METHOD),
+                NeedVector.method.is_distinct_from(VECTOR_METHOD),
+            ),
             NeedPhrase.event_id.not_in(skip),
         )
         .order_by(NeedPhrase.event_id)
@@ -40,16 +50,46 @@ def find_unread(
     return [(row.event_id, row.text) for row in rows]
 
 
-def save_readings(readings: Sequence[tuple[UUID, Reading]]) -> None:
+class ReadSentence(NamedTuple):
+    event_id: UUID
+    reading: Reading
+    vector: list[float]
+
+
+def save_readings(sentences: Sequence[ReadSentence]) -> None:
     """
-    Save them, also over older ones.
+    Save the readings and vectors, also over older ones.
 
     If a sentence was deleted in the meantime, the database refuses all
     of them, and the next round reads those that are left.
     """
 
-    rows = [_to_row(event_id, reading) for event_id, reading in readings]
-    statement = insert(NeedReading).values(rows)
+    _save(
+        NeedReading,
+        [_to_row(item.event_id, item.reading) for item in sentences],
+        "read_at",
+    )
+    _save(
+        NeedVector,
+        [
+            {
+                "event_id": item.event_id,
+                "method": VECTOR_METHOD,
+                "vector": item.vector,
+            }
+            for item in sentences
+        ],
+        "made_at",
+    )
+    db.session.commit()
+
+
+def _save(
+    table: type[NeedReading] | type[NeedVector],
+    rows: list[dict[str, Any]],
+    saved_at: str,
+) -> None:
+    statement = insert(table).values(rows)
     values = {
         name: statement.excluded[name]
         for name in rows[0]
@@ -57,32 +97,36 @@ def save_readings(readings: Sequence[tuple[UUID, Reading]]) -> None:
     }
     db.session.execute(
         statement.on_conflict_do_update(
-            index_elements=[NeedReading.event_id],
-            set_={**values, "read_at": func.now()},
+            index_elements=[table.event_id],
+            set_={**values, saved_at: func.now()},
         )
     )
-    db.session.commit()
 
 
 def read_batch(
-    read: Callable[[str], Reading], limit: int, failed: set[UUID]
+    read: Callable[[str], Reading],
+    encode: Callable[[str], list[float]],
+    limit: int,
+    failed: set[UUID],
 ) -> int:
     """Read and save some sentences, and return how many were found."""
 
     found = find_unread(limit, failed)
     # Reading takes a while, and needs no open transaction.
     db.session.rollback()
-    readings = []
+    sentences = []
 
     for event_id, text in found:
         try:
-            readings.append((event_id, read(text)))
+            sentences.append(
+                ReadSentence(event_id, read(text), encode(text))
+            )
         except Exception:
             # One strange sentence must not stop the others.
             failed.add(event_id)
 
-    if readings:
-        save_readings(readings)
+    if sentences:
+        save_readings(sentences)
 
     return len(found)
 

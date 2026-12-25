@@ -852,7 +852,7 @@ python -m simulation remove
 
 Nothing is loaded by itself.
 
-`app/needs/` reads what an invented sentence asks for. `python -m evaluation.reading` scores it, a separate container saves it, and the web app does not use it yet.
+`app/needs/` reads what an invented sentence asks for. `python -m evaluation.reading` scores it, a separate container saves it together with the meaning as a vector, and the web app does not use it yet.
 
 ### Usage counts
 

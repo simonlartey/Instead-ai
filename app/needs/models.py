@@ -18,6 +18,7 @@ from app.demand.choices import Category, TimeWindow
 from app.demand.models import one_of
 from app.extensions import db
 from app.needs.reading import Asks, Days
+from app.needs.vector_type import Vector
 
 
 class NeedReading(db.Model):
@@ -68,5 +69,28 @@ class NeedReading(db.Model):
         ARRAY(String(280)), nullable=False
     )
     read_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class NeedVector(db.Model):
+    """
+    The meaning of a sentence as numbers of length 1 in total.
+
+    The words can partly be guessed from it, so it is deleted together
+    with the sentence too.
+    """
+
+    __tablename__ = "need_vectors"
+
+    event_id: Mapped[UUID] = mapped_column(
+        Uuid,
+        ForeignKey("need_phrases.event_id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    # Made again when this is not the current model.
+    method: Mapped[str] = mapped_column(String(40), nullable=False)
+    vector: Mapped[list[float]] = mapped_column(Vector(), nullable=False)
+    made_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )

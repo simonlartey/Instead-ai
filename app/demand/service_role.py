@@ -33,6 +33,7 @@ WORKER_GRANTS = (
 READER_GRANTS = (
     "SELECT ON need_phrases",
     "SELECT, INSERT, UPDATE ON need_readings",
+    "SELECT, INSERT, UPDATE ON need_vectors",
 )
 
 

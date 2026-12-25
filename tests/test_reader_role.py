@@ -6,6 +6,7 @@ from app.extensions import db
 from app.models import NeedPhrase
 from tests.conftest import TEST_DATABASE_URL
 from tests.demand_helpers import add_demand
+from tests.need_helpers import point
 from tests.test_demand_api import add_community
 
 
@@ -40,6 +41,13 @@ def test_the_reader_gets_only_the_rights_it_needs(app):
                 ),
                 {"id": event},
             )
+            connection.execute(
+                text(
+                    "INSERT INTO need_vectors (event_id, method, vector) "
+                    "VALUES (:id, 'x', :vector)"
+                ),
+                {"id": event, "vector": str(point(0))},
+            )
             connection.rollback()
 
             for statement in (
@@ -47,6 +55,7 @@ def test_the_reader_gets_only_the_rights_it_needs(app):
                 "SELECT id FROM demand_events",
                 "UPDATE need_phrases SET text = 'x'",
                 "DELETE FROM need_readings",
+                "DELETE FROM need_vectors",
             ):
                 with pytest.raises(
                     ProgrammingError, match="permission denied"
