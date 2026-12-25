@@ -1,3 +1,4 @@
+from app.businesses.models import BusinessMember
 from app.catalog.models import (
     Business,
     BusinessLocation,
@@ -46,6 +47,7 @@ from app.opportunities.models import Opportunity
 __all__ = [
     "Business",
     "BusinessLocation",
+    "BusinessMember",
     "CatalogOffering",
     "Community",
     "ConsentRecord",
