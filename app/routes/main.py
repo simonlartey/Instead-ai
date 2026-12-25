@@ -7,7 +7,7 @@ from flask import (
     request,
 )
 
-from app.authentication import login_required
+from app.authentication import is_admin, login_required
 from app.businesses.members import can_open_portal
 from app.demand.choices import CATEGORY_LABELS, FORM_CHOICES
 from app.demand.consent import find_consent
@@ -18,6 +18,9 @@ from app.demand.report import (
     build_jobs_report,
     parse_report_choice,
 )
+from app.offers.schemas import LONGEST_NOTE
+from app.offers.service import list_for_review
+from app.opportunities.reading import describe_need
 from app.services.discovery_service import DISCOVERY_SECTIONS
 from app.services.place_tip_service import can_submit_tips
 from app.services.usage_service import can_view_usage
@@ -73,6 +76,22 @@ def usage():
         report=current_app.extensions[
             "usage_service"
         ].build_report(),
+    )
+
+
+@main_bp.get("/admin/offers")
+@login_required
+def offers():
+    if not is_admin(g.current_user):
+        abort(404)
+
+    return render_template(
+        "offers.html",
+        waiting=[
+            (offer, business, describe_need(offer))
+            for offer, business in list_for_review()
+        ],
+        longest_note=LONGEST_NOTE,
     )
 
 
