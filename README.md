@@ -318,6 +318,7 @@ instead-ai/
 ├── migrations/                  # Alembic migration environment and revisions
 ├── portal/                      # Business portal, in React and TypeScript
 ├── services/events/             # Go service that saves measurements and delivers events
+├── loadtest/                    # Measures the app with 100 invented people at once
 ├── simulation/                  # Makes invented towns. The app never uses it
 ├── tests/                       # Unit and integration tests
 ├── .env.example                 # Environment-variable template
@@ -578,6 +579,8 @@ gunicorn run:app
 - `GET /health/live` answers when the process runs.
 - `GET /health/ready` answers 200 when the database, and Redis if it is configured, can be used, and 503 otherwise.
 - `GET /metrics` shows requests, times, database use and the work that waits for the workers, for Prometheus, to whoever sends `Authorization: Bearer <METRICS_TOKEN>`. Without that setting it answers 404. [ADR 23](docs/adr/0023-metrics.md) lists the numbers.
+
+`python3 -m loadtest` measures the app with 20, 50 and 100 people at once ([docs/load-tests.md](docs/load-tests.md)).
 
 Logs are JSON, one line for each request, with the method, route, status, duration and request id. The id is also in the `X-Request-ID` response header. Logs leave out search text, email addresses, full URLs and the messages of exceptions.
 
