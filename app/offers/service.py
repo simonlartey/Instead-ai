@@ -1,26 +1,31 @@
-"""Lets a business write an offer.
+"""Lets a business write an offer and take it from step to step.
 
 A change locks the business and then the offer, always in this order.
-So the version and the record are saved without another change in
-between. See docs/adr/0014-catalog-changes.md.
+So the version, the step and the record are saved without another change
+in between. See docs/adr/0016-offer-steps.md.
 """
 
-from datetime import datetime, timezone
+from datetime import datetime, time, timedelta, timezone
 from typing import Any
 from uuid import UUID
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
 
 from app.businesses.changes import lock_business, record_change
 from app.businesses.models import BusinessChange, ChangeAction
 from app.catalog.models import Business, BusinessLocation
+from app.demand.models import Community
 from app.extensions import db
 from app.offers.models import LimitedOffer, OfferState
 from app.offers.schemas import OfferValidationError
+from app.offers.steps import Action, find_target, is_allowed
 from app.opportunities.reading import find_opportunity
 
 
 MAX_OPEN_OFFERS = 20
+# As long as a request, so the people who asked can still answer.
+COLLECT_DAYS = 30
 
 _DONE = (OfferState.ENDED, OfferState.CANCELLED)
 _FACTS = (
@@ -155,6 +160,120 @@ def change_draft(
     return offer
 
 
+def take_step(
+    business: Business,
+    user_id: int,
+    offer_id: int,
+    version: int,
+    action: Action,
+    note: str | None = None,
+    now: datetime | None = None,
+) -> LimitedOffer:
+    """
+    Do one step, from the version that the person saw.
+
+    If exactly this step was done from that version already, the answer
+    got lost or two people clicked at once. Then nothing is left to do.
+    """
+
+    now = now or datetime.now(timezone.utc)
+    lock_business(business)
+    offer = _find(business, offer_id)
+    target = find_target(offer, action)
+
+    if offer.version == version + 1 and _last_action(offer) == action:
+        return offer
+
+    _check_version(offer, version)
+    state = offer.state_at(now)
+
+    if not is_allowed(state, action):
+        raise OfferConflictError(
+            f"This is not possible while the offer is {_name(state)}."
+        )
+
+    _enter(business, offer, target, now)
+
+    if action == Action.SEND_BACK:
+        offer.review_note = note
+    elif action == Action.APPROVE:
+        offer.reviewed_at = now
+        offer.review_note = None
+
+    offer.version += 1
+    record_change(
+        business,
+        user_id,
+        ChangeAction.LIMITED_OFFER_STEP,
+        offer.id,
+        before={"state": state},
+        after={"state": target, "action": action, "note": note},
+    )
+    db.session.commit()
+
+    return offer
+
+
+def list_for_review() -> list[tuple[LimitedOffer, Business]]:
+    """Return what waits for an admin, the oldest first."""
+
+    return [
+        (offer, business)
+        for offer, business in db.session.execute(
+            select(LimitedOffer, Business)
+            .join(Business, Business.id == LimitedOffer.business_id)
+            .where(LimitedOffer.state == OfferState.IN_REVIEW)
+            .order_by(LimitedOffer.id)
+        )
+    ]
+
+
+def find_business_of(offer_id: int) -> Business:
+    """Only for an admin, who may see each offer in review."""
+
+    business = db.session.scalar(
+        select(Business)
+        .join(LimitedOffer, LimitedOffer.business_id == Business.id)
+        .where(LimitedOffer.id == offer_id)
+    )
+
+    if business is None:
+        raise OfferNotFoundError
+
+    return business
+
+
+def _enter(
+    business: Business, offer: LimitedOffer, state: OfferState, now: datetime
+) -> None:
+    # Looked up first. The database checks the state and times together,
+    # so nothing may be read while only one of them is set.
+    zone = _find_zone(business)
+    offer.state = state
+
+    if state == OfferState.COLLECTING:
+        offer.collects_until = _end_of_day(zone, now, COLLECT_DAYS)
+    elif state == OfferState.PUBLISHED:
+        offer.published_at = now
+        offer.ends_at = _end_of_day(zone, now, offer.runs_days)
+    elif state == OfferState.ENDED:
+        offer.ends_at = now
+
+
+def _find_zone(business: Business) -> ZoneInfo:
+    community = db.session.get_one(Community, business.community_id)
+
+    return ZoneInfo(community.time_zone)
+
+
+def _end_of_day(zone: ZoneInfo, now: datetime, days: int) -> datetime:
+    """Return midnight in the area, after so many days with today."""
+
+    last = now.astimezone(zone).date() + timedelta(days=days)
+
+    return datetime.combine(last, time(), zone)
+
+
 def _find(business: Business, offer_id: int) -> LimitedOffer:
     """Find it together with the business, and lock it."""
 
@@ -192,9 +311,33 @@ def _check_version(offer: LimitedOffer, seen: int) -> None:
         )
 
 
+def _last_action(offer: LimitedOffer) -> str | None:
+    change = db.session.scalar(
+        select(BusinessChange)
+        .where(
+            BusinessChange.business_id == offer.business_id,
+            BusinessChange.subject_id == offer.id,
+            BusinessChange.action.in_(
+                (
+                    ChangeAction.LIMITED_OFFER_CHANGED,
+                    ChangeAction.LIMITED_OFFER_STEP,
+                )
+            ),
+        )
+        .order_by(BusinessChange.id.desc())
+        .limit(1)
+    )
+
+    return change and (change.after or {}).get("action")
+
+
 def _count_open(business: Business) -> int:
     now = datetime.now(timezone.utc)
 
     return sum(
         offer.state_at(now) not in _DONE for offer in list_offers(business)
     )
+
+
+def _name(state: OfferState) -> str:
+    return state.replace("_", " ")

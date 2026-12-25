@@ -173,6 +173,7 @@ def create_app(config_class=Config):
         deals_api_bp,
         demand_api_bp,
         my_businesses_api_bp,
+        offer_review_api_bp,
         saved_lists_api_bp,
         saved_places_api_bp,
         search_api_bp,
@@ -213,6 +214,7 @@ def create_app(config_class=Config):
     app.register_blueprint(demand_api_bp)
     app.register_blueprint(businesses_api_bp)
     app.register_blueprint(my_businesses_api_bp)
+    app.register_blueprint(offer_review_api_bp)
     app.register_blueprint(
         deal_moderation_api_bp
     )

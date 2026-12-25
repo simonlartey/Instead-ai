@@ -21,7 +21,9 @@ from app.offers.service import (
     change_draft,
     create_offer,
     list_offers,
+    take_step,
 )
+from app.offers.steps import REVIEW, Action, list_actions
 from app.opportunities.reading import describe_need
 from app.routes.api.business_catalog import change_limit
 from app.routes.api.businesses import (
@@ -46,10 +48,13 @@ def handle_offer_conflict(error):
 
 
 def describe_offer(offer: LimitedOffer) -> dict:
+    state = offer.state_at(datetime.now(timezone.utc))
+
     return {
         "id": offer.id,
         "version": offer.version,
-        "state": offer.state_at(datetime.now(timezone.utc)),
+        "state": state,
+        "actions": list_actions(state),
         "opportunity_id": str(offer.need_id),
         "need": describe_need(offer),
         "location_id": offer.location_id,
@@ -121,6 +126,30 @@ def update_limited_offer(business_id, offer_id):
         offer_id,
         read_version(data),
         _read_facts(data),
+    )
+
+    return jsonify({"offer": describe_offer(offer)})
+
+
+@businesses_api_bp.post("/<int:business_id>/offers/<int:offer_id>/actions")
+@requires(Permission.MANAGE_OFFERS)
+@change_limit
+def move_limited_offer(business_id, offer_id):
+    """Take one step, such as {"action": "publish", "version": 3}."""
+
+    data = request.get_json(silent=True)
+    version = read_version(data)
+
+    # An admin has an own route. Here the two don't exist.
+    if data.get("action") not in [*set(Action) - REVIEW]:
+        raise OfferValidationError("Choose an action from the list.")
+
+    offer = take_step(
+        current_membership().business,
+        g.current_user.id,
+        offer_id,
+        version,
+        Action(data["action"]),
     )
 
     return jsonify({"offer": describe_offer(offer)})

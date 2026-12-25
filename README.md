@@ -881,7 +881,7 @@ python -m flask --app run.py business remove-member 1 owner@example.com
 - `GET /api/v1/businesses/<id>/catalog` returns the own locations with hours and offers.
 - `POST .../catalog/offers`, and `PUT` or `DELETE .../catalog/offers/<offer id>`, change the offers. `PUT .../catalog/locations/<location id>/hours` replaces the hours of a week and of special days. [ADR 14](docs/adr/0014-catalog-changes.md) explains versions and repeated requests.
 - `GET` and `POST .../members`, and `PUT` or `DELETE .../members/<user id>`, manage the team, for owners only. [ADR 15](docs/adr/0015-business-team.md) explains why an owner always stays.
-- `GET` and `POST .../offers`, and `PUT .../offers/<offer id>`, write an offer for an opportunity. It is a draft that only the business sees.
+- `GET` and `POST .../offers`, `PUT .../offers/<offer id>` and `POST .../offers/<offer id>/actions` write an offer for an opportunity and take it from a draft to its end. An admin reads the offers of real businesses first, at `/api/v1/admin/offers`. [ADR 16](docs/adr/0016-offer-steps.md) explains the steps.
 
 The page at `/business` shows the gaps, and owners and managers change their offers and opening hours there under "What you offer". Owners add and remove people under "Your team". It has to be built once, see [portal/README.md](portal/README.md).
 

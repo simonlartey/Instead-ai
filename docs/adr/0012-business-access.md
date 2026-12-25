@@ -12,6 +12,7 @@ Owners, managers and staff share one app with students and with each other's com
 |---|---|---|---|
 | `see_opportunities` | Yes | Yes | No |
 | `edit_catalog` | Yes | Yes | No |
+| `manage_offers` | Yes | Yes | No |
 | `manage_team` | Yes | No | No |
 
 Staff will redeem offers, and get that permission when offers exist.
@@ -36,7 +37,7 @@ PostgreSQL can also hide the rows of other businesses by itself. It would be a s
 - **There is no private data yet.** Opportunities are about a whole area and are the same for each of its businesses. The only private table is the list of members, which has to be read before the business is known.
 - **It has a price.** Each transaction must say which business it is for, also after a commit, and a mistake there gives empty pages or, with shared connections, the rows of somebody else.
 
-It should be decided again with the first private tables, which are offers and claims in Phase 3. The first step is then a role for the app that owns no tables. Row-level security would be added to the check above, and never replace it.
+[ADR 16](0016-offer-steps.md) decides it again for offers: after claims exist, as its own change. The first step is then a role for the app that owns no tables. Row-level security would be added to the check above, and never replace it.
 
 ## Opportunities
 `GET /api/v1/businesses/<id>/opportunities` gives pages of at most 50, filtered by category and time. `/<opportunity id>` adds what it rests on. The names of the shops that were compared are shown, because the catalog is what anybody can see in a shop. What members of other shops do is not shown.
