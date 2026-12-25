@@ -344,6 +344,46 @@ And what the chosen way gives, next to HDBSCAN with the same needs:
 - **The final sentences were not unseen.** They helped to choose the reader. For the groups they were scored once, and nothing was changed after that.
 - **The model is small.** The median similarity of two tuning sentences about one subject is 0.45, and for one in 20 pairs about different subjects it is above 0.39.
 
+## Demand from week to week
+
+`flask demand trends` compares the last whole week of each category with the average of the three weeks before it. A week counts signs of demand and not people, and it adds up only numbers that the report of single days shows. So small totals are missing in it. This scores the trends, and tries forecasts for the next week:
+
+```bash
+python -m evaluation.trends --split choosing
+```
+
+It uses the `demo` towns with the seeds 1 to 5, and takes about 2 minutes. A week is scored only if the four weeks before it have at least 20 signs on average. The smaller categories never have that, so few are left: three in tuning, one in choosing and one in final.
+
+### No forecast is shown
+
+The numbers are the average miss, in signs for one week.
+
+| Forecast | Tuning, 120 weeks | Choosing, 7 weeks | Final, 40 weeks, scored once |
+|---|---|---|---|
+| Same as last week | 11.8 | 10.7 | 8.1 |
+| Average of 2 weeks | 10.4 | 7.1 | 8.0 |
+| **Average of 4 weeks** | 9.9 | 7.0 | **7.8** |
+| Average of 6 weeks | 10.1 | 6.8 | 7.5 |
+| Smoothing, 0.2 | 10.1 | 6.6 | 7.8 |
+| Smoothing, 0.4 | 9.8 | 7.4 | 7.5 |
+
+After the tuning stories, the average of 4 weeks was the candidate, as the simplest that was not clearly worse than another. The rule was also set then: a forecast must miss by at least 10% less than "same as last week", on the choosing and on the final stories. On the final ones it was only 4% better. So the app shows no forecast.
+
+### How often a trend is wrong
+
+A trend is "up" or "down" only if the last week is at least 2.5 steps of chance away from the average. In most stories the demand stays the same, so each clear trend there is a mistake.
+
+| Stories | Weeks | Wrongly up or down |
+|---|---|---|
+| Tuning | 90 | 7 |
+| Choosing | 13 | 2 |
+| Final, scored once | 43 | 5 |
+
+- **About one steady week in ten gets a wrong trend.** Pure chance would give about one in 80. Leaving out small totals and rounding the others makes the weeks less even.
+- **Only large changes show.** With 40 signs in a usual week, the last one must have less than 22 or more than 58.
+- **Real changes were hardly tested.** Only the films in the tuning stories change over time, and there 12 of 44 weeks got a trend.
+- **The towns have no holidays or terms.** Real demand changes in ways that these stories don't have.
+
 ## Finding gaps
 
 `app/gaps` compares needs with the catalog, and `docs/adr/0008-gaps.md` explains its rules. This scores its decisions against the answers of the towns:
