@@ -841,6 +841,24 @@ See how much is known in each area. This only reads:
 python -m flask --app run.py catalog check
 ```
 
+### Businesses
+
+Owners, managers and staff of a business sign in like everybody else. What each may do is checked with every request, from the session and the database. [ADR 12](docs/adr/0012-business-access.md) explains it.
+
+Add a person who has signed in before, change the role by adding them again, or remove them:
+
+```bash
+python -m flask --app run.py business list
+python -m flask --app run.py business add-member 1 owner@example.com --role owner
+python -m flask --app run.py business remove-member 1 owner@example.com
+```
+
+- `GET /api/v1/me/businesses` returns the person's businesses with role and permissions.
+- `GET /api/v1/businesses/<id>/opportunities` returns what is missing in the area, for owners and managers. Choose with `category` and `time_window`, and page with `limit` (at most 50) and `cursor`.
+- `GET /api/v1/businesses/<id>/opportunities/<opportunity id>` adds the offers that were compared, the weeks and related groups.
+
+Everyone else gets the same 404 as for a business that doesn't exist. Numbers of people are rounded down, and `null` if they are too small.
+
 ### Invented towns
 
 `simulation/` makes two invented towns with businesses, people and demand, and a separate answer key. They test the parts that find gaps between demand and supply. [docs/evaluation.md](docs/evaluation.md) explains what they can and can't show.
