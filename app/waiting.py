@@ -62,6 +62,11 @@ WAITING = text(
 )
 
 
+DAILY = text(
+    "SELECT part, extract(epoch FROM finished_at) AS finished FROM daily_runs"
+)
+
+
 class WaitingWork(Collector):
     """Counts when somebody asks, and not before."""
 
@@ -73,7 +78,7 @@ class WaitingWork(Collector):
 
     def collect(self) -> Iterator[GaugeMetricFamily]:
         try:
-            rows = self._read()
+            rows, runs = self._read()
         except SQLAlchemyError as error:
             # Left out and not shown as zero, which would look good.
             logger.error(
@@ -82,7 +87,7 @@ class WaitingWork(Collector):
             )
             return
 
-        waiting, oldest, failed = _new_gauges()
+        waiting, oldest, failed, daily = _new_gauges()
 
         for row in rows:
             waiting.add_metric([row.name], row.waiting)
@@ -91,20 +96,24 @@ class WaitingWork(Collector):
             if row.failed is not None:
                 failed.add_metric([row.name], row.failed)
 
-        yield from (waiting, oldest, failed)
+        for run in runs:
+            daily.add_metric([run.part], run.finished)
 
-    def _read(self) -> list:
+        yield from (waiting, oldest, failed, daily)
+
+    def _read(self) -> tuple[list, list]:
         with self._app.app_context(), db.engine.begin() as connection:
             connection.execute(
                 text("SELECT set_config('statement_timeout', :ms, true)"),
                 {"ms": str(LONGEST_COUNT_MS)},
             )
 
-            return list(
+            return (
                 connection.execute(
                     WAITING,
                     {"method": METHOD, "vector_method": VECTOR_METHOD},
-                )
+                ).all(),
+                connection.execute(DAILY).all(),
             )
 
 
@@ -120,6 +129,10 @@ def _new_gauges() -> tuple[GaugeMetricFamily, ...]:
             (
                 "instead_work_failed",
                 "Pieces that were given up, until somebody tries again.",
+            ),
+            (
+                "instead_daily_last_done_timestamp_seconds",
+                "When a part of the daily work was last finished.",
             ),
         )
     )

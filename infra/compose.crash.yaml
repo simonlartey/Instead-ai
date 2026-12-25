@@ -35,6 +35,9 @@ services:
   messenger:
     image: instead-crash-web
 
+  daily:
+    image: instead-crash-web
+
 volumes:
   demo-postgres-data:
     name: instead-crash-postgres

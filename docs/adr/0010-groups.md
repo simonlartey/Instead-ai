@@ -28,4 +28,4 @@ The decisions about gaps don't read them, and a test checks that. The groups are
 ## Consequences
 - Over many weeks a group can move away from what it was at first, because its center follows the newer sentences. Nothing corrects that yet, and the comparison covers only four weeks.
 - Two groups that turn out to be about the same thing are not joined.
-- Nothing runs the command by itself, and nothing shows the groups yet.
+- Nothing shows the groups yet.

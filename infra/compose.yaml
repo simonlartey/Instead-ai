@@ -129,6 +129,30 @@ services:
     stop_grace_period: 30s
     mem_limit: 256m
 
+  # Deletes what is too old and finds what is missing, once a day:
+  #   docker compose -f infra/compose.yaml up --build --detach --wait daily
+  daily:
+    build: ..
+    image: instead-web
+    profiles: [daily]
+    command: [python, -m, app.daily_worker]
+    environment:
+      DATABASE_URL: postgresql://instead:local-only@postgres:5432/instead
+      REDIS_URL: redis://redis:6379/0
+      WORKER_METRICS_PORT: "8080"
+    healthcheck:
+      # Longer than a day's work takes.
+      test: ["CMD-SHELL", "find /tmp/daily-alive -mmin -15 | grep -q ."]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    read_only: true
+    tmpfs: /tmp
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    stop_grace_period: 30s
+    mem_limit: 256m
+
   # Reads what invented sentences ask for. It needs only the database:
   #   docker compose -f infra/compose.yaml up --build --detach --wait needs
   needs:
