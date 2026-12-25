@@ -865,9 +865,10 @@ python -m flask --app run.py catalog check
 
 Owners, managers and staff of a business sign in like everybody else. What each may do is checked with every request, from the session and the database. [ADR 12](docs/adr/0012-business-access.md) explains it.
 
-Add a person who has signed in before, change the role by adding them again, or remove them:
+Add a business with one location to an area. Then add a person who has signed in before, change the role by adding them again, or remove them:
 
 ```bash
+python -m flask --app run.py business add 1 "Real Diner" --latitude 44.55 --longitude -69.63
 python -m flask --app run.py business list
 python -m flask --app run.py business add-member 1 owner@example.com --role owner
 python -m flask --app run.py business remove-member 1 owner@example.com
@@ -876,8 +877,8 @@ python -m flask --app run.py business remove-member 1 owner@example.com
 - `GET /api/v1/me/businesses` returns the person's businesses with role and permissions.
 - `GET /api/v1/businesses/<id>/opportunities` returns what is missing in the area, for owners and managers. Choose with `category` and `time_window`, and page with `limit` (at most 50) and `cursor`.
 - `GET /api/v1/businesses/<id>/opportunities/<opportunity id>` adds the offers that were compared, the weeks and related groups.
-- `GET /api/v1/businesses/<id>/catalog` returns the own locations with their offers.
-- `POST .../catalog/offers`, and `PUT` or `DELETE .../catalog/offers/<offer id>`, change the offers. [ADR 14](docs/adr/0014-catalog-changes.md) explains versions and repeated requests.
+- `GET /api/v1/businesses/<id>/catalog` returns the own locations with hours and offers.
+- `POST .../catalog/offers`, and `PUT` or `DELETE .../catalog/offers/<offer id>`, change the offers. `PUT .../catalog/locations/<location id>/hours` replaces the hours of a week and of special days. [ADR 14](docs/adr/0014-catalog-changes.md) explains versions and repeated requests.
 
 The page at `/business` shows it. It has to be built once, see [portal/README.md](portal/README.md).
 

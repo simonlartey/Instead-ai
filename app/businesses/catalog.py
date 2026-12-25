@@ -17,9 +17,14 @@ from zoneinfo import ZoneInfo
 
 from sqlalchemy import delete, func, select
 
-from app.businesses.catalog_schemas import NewHours, Spans
+from app.businesses.catalog_schemas import (
+    CatalogValidationError,
+    NewHours,
+    Spans,
+)
 from app.businesses.members import BusinessNotFoundError
 from app.businesses.models import BusinessChange, ChangeAction
+from app.catalog.geography import make_point
 from app.catalog.models import (
     Business,
     BusinessLocation,
@@ -56,6 +61,57 @@ class LocationCatalog(NamedTuple):
     location: BusinessLocation
     hours: NewHours
     offers: list[CatalogOffering]
+
+
+def add_business(
+    community_id: int, name: str, latitude: float, longitude: float
+) -> Business:
+    """Add a business with one location, and nothing known about it."""
+
+    community = db.session.get(Community, community_id)
+    name = name.strip()
+
+    if community is None:
+        raise CatalogValidationError("There is no area with this ID.")
+
+    if not 0 < len(name) <= 120:
+        raise CatalogValidationError("The name must have 1 to 120 letters.")
+
+    # Finds numbers in the wrong order too.
+    if not (-90 <= latitude <= 90 and -180 <= longitude <= 180) or (
+        not db.session.scalar(
+            select(
+                func.ST_DWithin(
+                    make_point(latitude, longitude),
+                    make_point(community.latitude, community.longitude),
+                    community.radius_km * 1000,
+                )
+            )
+        )
+    ):
+        raise CatalogValidationError(
+            f"This point is not within {community.radius_km} km of "
+            f"{community.name}."
+        )
+
+    business = Business(
+        community_id=community.id,
+        is_synthetic=community.is_synthetic,
+        name=name,
+    )
+    db.session.add(business)
+    db.session.flush()
+    db.session.add(
+        BusinessLocation(
+            business_id=business.id,
+            is_synthetic=business.is_synthetic,
+            latitude=latitude,
+            longitude=longitude,
+        )
+    )
+    db.session.commit()
+
+    return business
 
 
 def read_catalog(business: Business) -> list[LocationCatalog]:

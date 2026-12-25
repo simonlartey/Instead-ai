@@ -7,6 +7,8 @@ from flask.cli import AppGroup, with_appcontext
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
+from app.businesses.catalog import add_business
+from app.businesses.catalog_schemas import CatalogValidationError
 from app.businesses.members import (
     MemberError,
     add_member,
@@ -209,7 +211,7 @@ def check_catalog() -> None:
 
 
 business_commands = AppGroup(
-    "business", help="Say who works for a business."
+    "business", help="Add businesses, and say who works for them."
 )
 
 
@@ -222,6 +224,28 @@ def show_businesses() -> None:
 
         for email, role in members:
             click.echo(f"  {role}: {email}")
+
+
+@business_commands.command("add")
+@click.argument("community_id", type=int)
+@click.argument("name")
+@click.option("--latitude", type=float, required=True)
+@click.option("--longitude", type=float, required=True)
+def add_new_business(
+    community_id: int, name: str, latitude: float, longitude: float
+) -> None:
+    """Add a business with one location. Its people say what it offers."""
+
+    try:
+        business = add_business(community_id, name, latitude, longitude)
+    except (CatalogValidationError, IntegrityError) as error:
+        raise click.ClickException(
+            "This invented area already has a business with this name."
+            if isinstance(error, IntegrityError)
+            else str(error)
+        ) from error
+
+    click.echo(f"Added: {business.id}.")
 
 
 @business_commands.command("add-member")

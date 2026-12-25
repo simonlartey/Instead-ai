@@ -7,7 +7,7 @@ Owners and managers now say themselves what they offer, for how much and when. S
 
 ## Decision
 - **One permission, `edit_catalog`,** for owners and managers. The check of [ADR 12](0012-business-access.md) runs first. After it, each query looks for an offer or location together with the business, so an ID of another business gives the same 404 as one that does not exist.
-- **A version on what is edited.** Each offer has one. A change names the version that the person saw. If somebody else was faster, the answer is 409 and nothing is saved.
+- **A version on what is edited.** Each offer has one, and the hours of each location have one. A change names the version that the person saw. If somebody else was faster, the answer is 409 and nothing is saved.
 - **An ID on each new offer.** The browser makes it. If the answer gets lost and the same request comes again, it returns the first offer. The same ID with other values gives 409.
 - **One lock for each business.** A change first locks the row of the business until its commit. So the number of offers, the version and the ID of a request are checked and saved without another change in between. A business that closes in that moment is refused too.
 - **A record of each change,** in `business_changes`: who, when, what it was and what it is now. It is saved in the same transaction. The code only ever adds rows. The unique ID of a request is there too, so the database itself refuses a second one.
@@ -33,4 +33,5 @@ The tests send 8 requests at the same moment, each with its own database connect
 - Changes to one business happen one after another. A few people edit one business, so this costs nothing here.
 - There is no way to merge two changes. The second person loads the page again.
 - A change counts for gaps and scores with the next daily run.
+- An owner can't add or move a location yet. `flask business add` does it, because finding a point for an address needs a service that allows its results to be kept.
 - The record is not shown anywhere yet. The database does not stop somebody with full access from changing it.

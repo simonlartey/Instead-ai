@@ -594,3 +594,50 @@ def test_the_demo_does_not_undo_hours_of_an_owner(app):
         add_demo_catalog(area)
         db.session.refresh(location)
         assert location.hours_confirmed_at > days_ago(2)
+
+
+def test_the_command_adds_a_business(app):
+    with app.app_context():
+        area = add_community("Riverton")
+
+    run = app.test_cli_runner().invoke
+    point = ["--latitude", "44.51", "--longitude", "-69.61"]
+    result = run(args=["business", "add", str(area), " Real Diner ", *point])
+    assert result.output == "Added: 1.\n"
+
+    with app.app_context():
+        [location] = db.session.scalars(db.select(BusinessLocation)).all()
+        assert not location.is_synthetic
+        assert location.hours_confirmed_at is None
+        assert db.session.get(Business, 1).name == "Real Diner"
+        assert not db.session.scalar(db.select(OpeningInterval.id))
+
+    for arguments, message in (
+        (["99", "Diner", *point], "no area"),
+        ([str(area), " ", *point], "1 to 120"),
+        (
+            [str(area), "D", "--latitude", "-69.6", "--longitude", "44.5"],
+            "not within 15 km",
+        ),
+        (
+            [str(area), "D", "--latitude", "900", "--longitude", "0"],
+            "not within 15 km",
+        ),
+    ):
+        result = run(args=["business", "add", *arguments])
+        assert result.exit_code == 1
+        assert message in result.output
+
+
+def test_an_invented_area_has_each_name_once(app):
+    with app.app_context():
+        area = add_community(is_synthetic=True)
+
+    arguments = [
+        "business", "add", str(area), "Diner",
+        "--latitude", "44.5", "--longitude", "-69.6",
+    ]
+    run = app.test_cli_runner().invoke
+    assert run(args=arguments).exit_code == 0
+    result = run(args=arguments)
+    assert "already has a business" in result.output
