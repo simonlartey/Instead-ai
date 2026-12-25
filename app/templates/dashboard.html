@@ -1965,39 +1965,9 @@
   ></script>
 
   <script
-    defer
+    type="module"
     {% if script_word %}nonce="{{ script_word }}"{% endif %}
-    src="{{ url_for('static', filename='js/account.js') }}"
-  ></script>
-
-  <script
-    defer
-    {% if script_word %}nonce="{{ script_word }}"{% endif %}
-    src="{{ url_for('static', filename='js/saved-lists.js') }}"
-  ></script>
-
-  <script
-    defer
-    {% if script_word %}nonce="{{ script_word }}"{% endif %}
-    src="{{ url_for('static', filename='js/saved-places.js') }}"
-  ></script>
-
-  <script
-    defer
-    {% if script_word %}nonce="{{ script_word }}"{% endif %}
-    src="{{ url_for('static', filename='js/requests.js') }}"
-  ></script>
-
-  <script
-    defer
-    {% if script_word %}nonce="{{ script_word }}"{% endif %}
-    src="{{ url_for('static', filename='js/my-offers.js') }}"
-  ></script>
-
-  <script
-    defer
-    {% if script_word %}nonce="{{ script_word }}"{% endif %}
-    src="{{ url_for('static', filename='js/dashboard.js') }}"
+    src="{{ url_for('static', filename='js/dashboard/main.js') }}"
   ></script>
 </body>
 </html>

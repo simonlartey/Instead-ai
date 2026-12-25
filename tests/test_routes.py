@@ -12,6 +12,7 @@ from app.demand.choices import (
 )
 from app.extensions import db
 from app.models import User
+from tests.dashboard_helpers import read_dashboard_script
 
 
 def authenticate_client(client, app):
@@ -75,7 +76,7 @@ def test_signup_redirects_to_login(client):
         "/static/css/legal.css",
         "/static/js/app.js",
         "/static/js/auth.js",
-        "/static/js/dashboard.js",
+        "/static/js/dashboard/main.js",
         "/static/images/hero_img.jpg",
         "/static/images/instead-logo.svg",
         "/static/images/instead-transparent.png",
@@ -151,11 +152,7 @@ def test_dashboard_contains_result_filter_controls(
 def test_dashboard_javascript_implements_result_filters(
     client,
 ):
-    response = client.get("/static/js/dashboard.js")
-
-    assert response.status_code == 200
-
-    javascript = response.get_data(as_text=True)
+    javascript = read_dashboard_script(client)
 
     assert "const activeResultFilters = new Set()" in javascript
     assert "const FILTER_SETTINGS = Object.freeze" in javascript
@@ -180,13 +177,7 @@ def test_dashboard_javascript_implements_result_filters(
 def test_dashboard_javascript_sends_filters_to_search_api(
     client,
 ):
-    response = client.get(
-        "/static/js/dashboard.js"
-    )
-
-    assert response.status_code == 200
-
-    javascript = response.get_data(as_text=True)
+    javascript = read_dashboard_script(client)
 
     assert "const buildActiveSearchFilters" in javascript
     assert "price_levels" in javascript
@@ -201,13 +192,7 @@ def test_dashboard_javascript_sends_filters_to_search_api(
 def test_dashboard_javascript_synchronizes_filter_responses_with_chat(
     client,
 ):
-    response = client.get(
-        "/static/js/dashboard.js"
-    )
-
-    assert response.status_code == 200
-
-    javascript = response.get_data(as_text=True)
+    javascript = read_dashboard_script(client)
 
     assert "searchState.filterSignature" in javascript
     assert "buildFilterSignature" in javascript
@@ -216,15 +201,7 @@ def test_dashboard_javascript_synchronizes_filter_responses_with_chat(
 
 
 def test_dashboard_javascript_uses_assistant_response(client):
-    response = client.get(
-        "/static/js/dashboard.js"
-    )
-
-    assert response.status_code == 200
-
-    javascript = response.get_data(
-        as_text=True
-    )
+    javascript = read_dashboard_script(client)
 
     assert (
         "searchResponse.assistant_response"
@@ -240,13 +217,7 @@ def test_dashboard_javascript_uses_assistant_response(client):
 def test_dashboard_javascript_initializes_profile_menu(
     client,
 ):
-    response = client.get(
-        "/static/js/dashboard.js"
-    )
-
-    assert response.status_code == 200
-
-    javascript = response.get_data(as_text=True)
+    javascript = read_dashboard_script(client)
 
     assert "initializeProfileMenu" in javascript
     assert "profileMenuTrigger" in javascript
@@ -257,20 +228,13 @@ def test_dashboard_javascript_initializes_profile_menu(
 def test_dashboard_centralizes_selected_location(client, app):
     authenticate_client(client, app)
 
-    javascript_response = client.get(
-        "/static/js/dashboard.js"
-    )
-
     template_response = client.get(
         "/dashboard"
     )
 
-    assert javascript_response.status_code == 200
     assert template_response.status_code == 200
 
-    javascript = javascript_response.get_data(
-        as_text=True
-    )
+    javascript = read_dashboard_script(client)
 
     html = template_response.get_data(
         as_text=True
@@ -302,10 +266,6 @@ def test_dashboard_centralizes_selected_location(client, app):
 def test_dashboard_supports_manual_location_selection(client, app):
     authenticate_client(client, app)
 
-    javascript_response = client.get(
-        "/static/js/dashboard.js"
-    )
-
     dashboard_response = client.get(
         "/dashboard"
     )
@@ -314,13 +274,10 @@ def test_dashboard_supports_manual_location_selection(client, app):
         "/static/css/dashboard.css"
     )
 
-    assert javascript_response.status_code == 200
     assert dashboard_response.status_code == 200
     assert stylesheet_response.status_code == 200
 
-    javascript = javascript_response.get_data(
-        as_text=True
-    )
+    javascript = read_dashboard_script(client)
 
     html = dashboard_response.get_data(
         as_text=True
@@ -359,10 +316,6 @@ def test_dashboard_supports_manual_location_selection(client, app):
 def test_dashboard_supports_current_location_detection(client, app):
     authenticate_client(client, app)
 
-    javascript_response = client.get(
-        "/static/js/dashboard.js"
-    )
-
     dashboard_response = client.get(
         "/dashboard"
     )
@@ -371,13 +324,10 @@ def test_dashboard_supports_current_location_detection(client, app):
         "/static/css/dashboard.css"
     )
 
-    assert javascript_response.status_code == 200
     assert dashboard_response.status_code == 200
     assert stylesheet_response.status_code == 200
 
-    javascript = javascript_response.get_data(
-        as_text=True
-    )
+    javascript = read_dashboard_script(client)
 
     html = dashboard_response.get_data(
         as_text=True
@@ -454,20 +404,13 @@ def test_dashboard_supports_current_location_detection(client, app):
 def test_dashboard_routes_followups_through_active_session(client, app):
     authenticate_client(client, app)
 
-    javascript_response = client.get(
-        "/static/js/dashboard.js"
-    )
-
     dashboard_response = client.get(
         "/dashboard"
     )
 
-    assert javascript_response.status_code == 200
     assert dashboard_response.status_code == 200
 
-    javascript = javascript_response.get_data(
-        as_text=True
-    )
+    javascript = read_dashboard_script(client)
 
     html = dashboard_response.get_data(
         as_text=True
@@ -524,15 +467,7 @@ def test_dashboard_routes_followups_through_active_session(client, app):
 
 
 def test_dashboard_persists_selected_location(client):
-    response = client.get(
-        "/static/js/dashboard.js"
-    )
-
-    assert response.status_code == 200
-
-    javascript = response.get_data(
-        as_text=True
-    )
+    javascript = read_dashboard_script(client)
 
     assert (
         'LOCATION_STORAGE_KEY =\n'
@@ -560,20 +495,13 @@ def test_dashboard_persists_selected_location(client):
 
 
 def test_dashboard_uses_compact_place_action_labels(client):
-    javascript_response = client.get(
-        "/static/js/dashboard.js"
-    )
-
     stylesheet_response = client.get(
         "/static/css/dashboard.css"
     )
 
-    assert javascript_response.status_code == 200
     assert stylesheet_response.status_code == 200
 
-    javascript = javascript_response.get_data(
-        as_text=True
-    )
+    javascript = read_dashboard_script(client)
 
     stylesheet = stylesheet_response.get_data(
         as_text=True
@@ -612,25 +540,18 @@ def test_dashboard_places_photo_thumbnails_below_hero(client, app):
         "/dashboard"
     )
 
-    javascript_response = client.get(
-        "/static/js/dashboard.js"
-    )
-
     stylesheet_response = client.get(
         "/static/css/dashboard.css"
     )
 
     assert dashboard_response.status_code == 200
-    assert javascript_response.status_code == 200
     assert stylesheet_response.status_code == 200
 
     html = dashboard_response.get_data(
         as_text=True
     )
 
-    javascript = javascript_response.get_data(
-        as_text=True
-    )
+    javascript = read_dashboard_script(client)
 
     stylesheet = stylesheet_response.get_data(
         as_text=True
@@ -709,21 +630,15 @@ def test_dashboard_supports_saved_places(client, app):
     authenticate_client(client, app)
 
     dashboard_response = client.get("/dashboard")
-    javascript_response = client.get(
-        "/static/js/dashboard.js"
-    )
     stylesheet_response = client.get(
         "/static/css/dashboard.css"
     )
 
     assert dashboard_response.status_code == 200
-    assert javascript_response.status_code == 200
     assert stylesheet_response.status_code == 200
 
     html = dashboard_response.get_data(as_text=True)
-    javascript = javascript_response.get_data(
-        as_text=True
-    )
+    javascript = read_dashboard_script(client)
     stylesheet = stylesheet_response.get_data(
         as_text=True
     )
@@ -751,21 +666,15 @@ def test_dashboard_contains_saved_places_view(client, app):
     authenticate_client(client, app)
 
     dashboard_response = client.get("/dashboard")
-    javascript_response = client.get(
-        "/static/js/dashboard.js"
-    )
     stylesheet_response = client.get(
         "/static/css/dashboard.css"
     )
 
     assert dashboard_response.status_code == 200
-    assert javascript_response.status_code == 200
     assert stylesheet_response.status_code == 200
 
     html = dashboard_response.get_data(as_text=True)
-    javascript = javascript_response.get_data(
-        as_text=True
-    )
+    javascript = read_dashboard_script(client)
     stylesheet = stylesheet_response.get_data(
         as_text=True
     )
@@ -785,7 +694,7 @@ def test_dashboard_contains_saved_places_view(client, app):
 
     assert "data-saved-places-status" in html
     assert "data-saved-places-retry" in html
-    assert "js/saved-places.js" in html
+    assert "js/dashboard/main.js" in html
     assert "renderSavedPlacesView" in javascript
     assert "setDashboardView" in javascript
     assert (
@@ -805,21 +714,15 @@ def test_dashboard_contains_discovery_hub(client, app):
     authenticate_client(client, app)
 
     dashboard_response = client.get("/dashboard")
-    javascript_response = client.get(
-        "/static/js/dashboard.js"
-    )
     stylesheet_response = client.get(
         "/static/css/dashboard.css"
     )
 
     assert dashboard_response.status_code == 200
-    assert javascript_response.status_code == 200
     assert stylesheet_response.status_code == 200
 
     html = dashboard_response.get_data(as_text=True)
-    javascript = javascript_response.get_data(
-        as_text=True
-    )
+    javascript = read_dashboard_script(client)
     stylesheet = stylesheet_response.get_data(
         as_text=True
     )
@@ -890,7 +793,7 @@ def test_dashboard_defaults_to_waterville(client, app):
 
 
 def test_dashboard_starts_at_waterville_coordinates(client):
-    script = client.get("/static/js/dashboard.js").text
+    script = read_dashboard_script(client)
     start = script.index("const DEFAULT_LOCATION")
     default_location = script[start:script.index("});", start)]
 
@@ -906,7 +809,6 @@ def test_dashboard_has_a_page_for_requests(client, app):
 
     assert 'data-dashboard-navigation="requests"' in page
     assert 'data-dashboard-view="requests"' in page
-    assert "js/requests.js" in page
     assert '<option value="meals">Food and meals</option>' in page
     assert '<option value="2000">Up to $20</option>' in page
     # The form has only fixed choices.
@@ -920,7 +822,6 @@ def test_dashboard_has_a_place_for_offers(client, app):
 
     def read_switch():
         page = client.get("/dashboard").get_data(as_text=True)
-        assert "js/my-offers.js" in page
         assert "data-offer-count hidden" in page
 
         return page.split("data-offer-messages")[1].split("/>")[0].strip()

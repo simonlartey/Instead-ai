@@ -15,7 +15,7 @@ Not checked: live Google Places and OpenAI answers. The 10 held-out questions ha
 
 ## How a search works
 
-1. `dashboard.js` calls `POST /api/v1/search`.
+1. The dashboard calls `POST /api/v1/search`.
 2. The route checks sign-in, rate limit and input.
 3. `SearchService` asks the assistant to read the needs, and `build_search_intent` validates each field.
 4. The places provider returns candidates.
@@ -47,6 +47,6 @@ Not checked: live Google Places and OpenAI answers. The 10 held-out questions ha
 | SQLite for local work | Replace with PostgreSQL |
 | In-memory chats and rate limits | Replace with Redis in Phase 4 |
 | Unused password sign-up code | Defer, then remove |
-| `dashboard.js` | Leave alone. New screens get their own files |
+| `dashboard.js` | Split into modules in Phase 4, without a change to see |
 
 The reasons are in [`adr/`](adr/).

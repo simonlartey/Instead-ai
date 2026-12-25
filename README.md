@@ -302,7 +302,7 @@ instead-ai/
 │   ├── static/
 │   │   ├── css/
 │   │   ├── images/
-│   │   └── js/
+│   │   └── js/dashboard/        # One module for each part of the dashboard
 │   ├── templates/               # Jinja templates
 │   ├── authentication.py
 │   ├── extensions.py
@@ -690,7 +690,7 @@ python -m compileall app
 Check dashboard JavaScript syntax:
 
 ```bash
-node --check app/static/js/dashboard.js
+for file in app/static/js/dashboard/*.js; do node --check "$file"; done
 ```
 
 Check for whitespace errors:
@@ -703,7 +703,7 @@ Recommended pre-commit verification:
 
 ```bash
 python -m compileall app
-node --check app/static/js/dashboard.js
+for file in app/static/js/dashboard/*.js; do node --check "$file"; done
 pytest
 git diff --check
 git status

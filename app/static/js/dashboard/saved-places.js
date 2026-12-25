@@ -1,30 +1,51 @@
 // The Saved Places page. It shares helpers with dashboard.js, which
 // keeps the list of saved places itself.
 
+import { createPlaceAction } from "./cards.js";
+import { SELECTORS } from "./constants.js";
+import {
+  createSavedElement,
+  createSavedIcon,
+  hydrateDashboardIcons,
+} from "./dom.js";
+import { selectedLocation } from "./location.js";
+import {
+  buildDirectionsUrl,
+  buildPhoneUrl,
+  buildPlacePhotoUrl,
+  buildWebsiteUrl,
+  formatOpenStatus,
+  formatPriceLevel,
+  getMilesBetween,
+  getPhotoAttributionNames,
+} from "./places.js";
+import {
+  countPlacesInList,
+  createListPickerButton,
+  drawSavedLists,
+  getChosenList,
+  initializeSavedLists,
+  isInChosenList,
+  loadSavedLists,
+} from "./saved-lists.js";
+import {
+  describeSavedPlacesError,
+  loadSavedPlaces,
+  requestSavedPlaces,
+  savedPlaceDetails,
+  savedPlaceIds,
+  savedPlacesView,
+  updateSavedPlaceButtons,
+} from "./saved-state.js";
+
 const SAVED_DETAILS_PER_REQUEST = 25;
 const SAVED_PLACES_PER_CITY = 6;
+
 // Compact rows are short, so more of them fit.
 const COMPACT_PLACES_PER_CITY = 15;
 const SAVED_LAYOUT_STORAGE_KEY = "instead:saved-places-layout";
 const NEARBY_CITY_MILES = 30;
-const EARTH_RADIUS_MILES = 3958.8;
 const NO_CITY = "Other places";
-
-// What the user chose on the page. Kept until the page is closed.
-const savedPlacesView = {
-  // The ID of the chosen list, or null for all places.
-  list: null,
-  search: "",
-  city: "",
-  category: "",
-  sort: "recent",
-  openNow: false,
-  compact: false,
-  // Cities that the user opened or closed, by name.
-  opened: new Map(),
-  // Cities that show all their places.
-  complete: new Set(),
-};
 
 let savedPlaceDetailsRequest = null;
 let savedCardObserver = null;
@@ -35,29 +56,6 @@ const liveDetailsRequests = new Map();
 
 // Cards are reused, because Google charges for every photo request.
 const savedCards = new Map();
-
-const getMilesBetween = (from, to) => {
-  if (
-    ![from, to].every(
-      (point) =>
-        Number.isFinite(point?.latitude) &&
-        Number.isFinite(point?.longitude)
-    )
-  ) {
-    return null;
-  }
-
-  const toRadians = (degrees) => (degrees * Math.PI) / 180;
-  const latitude = toRadians(to.latitude - from.latitude) / 2;
-  const longitude = toRadians(to.longitude - from.longitude) / 2;
-  const haversine =
-    Math.sin(latitude) ** 2 +
-    Math.cos(toRadians(from.latitude)) *
-      Math.cos(toRadians(to.latitude)) *
-      Math.sin(longitude) ** 2;
-
-  return 2 * EARTH_RADIUS_MILES * Math.asin(Math.sqrt(haversine));
-};
 
 const compareMiles = (first, second) =>
   (first ?? Infinity) - (second ?? Infinity) || 0;
@@ -163,24 +161,6 @@ const isSavedCityOpen = ({ city, miles }, index) => {
     savedPlacesView.opened.get(city) ??
     (index === 0 || (miles ?? Infinity) <= NEARBY_CITY_MILES)
   );
-};
-
-const createSavedIcon = (iconName) => {
-  const icon = document.createElement("span");
-
-  icon.setAttribute("aria-hidden", "true");
-  icon.setAttribute("data-lucide", iconName);
-
-  return icon;
-};
-
-const createSavedElement = (tagName, className, text = "") => {
-  const element = document.createElement(tagName);
-
-  element.className = className;
-  element.textContent = text;
-
-  return element;
 };
 
 const createSavedCardPhoto = (placeId) => {
@@ -605,7 +585,7 @@ const updateSavedPlaceChoices = (name, values) => {
   select.hidden = values.length < 2;
 };
 
-const drawSavedPlaces = () => {
+export const drawSavedPlaces = () => {
   const list = document.querySelector(
     SELECTORS.savedPlacesList
   );
@@ -728,7 +708,7 @@ const loadSavedPlaceDetails = () => {
   return savedPlaceDetailsRequest;
 };
 
-const renderSavedPlacesView = async () => {
+export const renderSavedPlacesView = async () => {
   const emptyState = document.querySelector(
     SELECTORS.savedPlacesEmpty
   );
@@ -820,7 +800,7 @@ const initializeSavedLayout = () => {
   });
 };
 
-const initializeSavedPlacesView = () => {
+export const initializeSavedPlacesView = () => {
   initializeSavedLayout();
   initializeSavedLists(drawSavedPlaces);
 

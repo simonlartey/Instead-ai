@@ -1,6 +1,6 @@
 // Deletes the account, after a second question.
 
-const initializeAccountDeletion = () => {
+export const initializeAccountDeletion = () => {
   const dialog = document.querySelector("[data-delete-account-dialog]");
 
   if (!dialog) {
@@ -47,5 +47,3 @@ const initializeAccountDeletion = () => {
     confirm.focus();
   });
 };
-
-initializeAccountDeletion();

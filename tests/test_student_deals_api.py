@@ -7,6 +7,7 @@ from app.models.student_deal import (
     DealStatus,
     StudentDeal,
 )
+from tests.dashboard_helpers import read_dashboard_script
 
 
 REFERENCE_TIME = datetime.now(timezone.utc)
@@ -346,7 +347,7 @@ def test_dashboard_has_a_hidden_section_for_place_deals(
 
 def test_deals_page_does_not_name_a_town(signed_in_client):
     html = signed_in_client.get("/dashboard").text
-    script = signed_in_client.get("/static/js/dashboard.js").text
+    script = read_dashboard_script(signed_in_client)
 
     assert "student-deals-location" not in html + script
     assert "approved offers near you" not in html + script
