@@ -1,11 +1,13 @@
 // What Flask answers. tests/test_portal.py compares the examples in
 // testing/ with real answers, so that both sides stay the same.
 
+export type Role = "owner" | "manager" | "staff";
+
 export interface Business {
   id: number;
   name: string;
   is_synthetic: boolean;
-  role: "owner" | "manager" | "staff";
+  role: Role;
 }
 
 export interface MyBusiness extends Business {
@@ -128,26 +130,129 @@ export interface OpportunityPage extends State {
   next_cursor: string | null;
 }
 
+export type Availability = "available" | "unavailable" | "unknown";
+
+/** What an owner says about an offer. Empty means not known. */
+export interface OfferFacts {
+  category: string;
+  price_cents: number | null;
+  needs_met: string[];
+  needs_not_met: string[];
+  availability: Availability;
+}
+
+export interface CatalogOffer extends OfferFacts {
+  id: number;
+  location_id: number;
+  // Sent back with a change, so that it can't replace a newer one.
+  version: number;
+  confirmed_at: string | null;
+  // Not if it is too old. It then counts as not known.
+  is_known: boolean;
+}
+
+/** Times such as 09:30. An end that is not after the start is the next day. */
+export interface Span {
+  opens: string;
+  closes: string;
+}
+
+export interface HoursFacts {
+  // From Monday. An empty list means closed, and null means not known.
+  week: (Span[] | null)[];
+  // Days that differ from the week, from today on.
+  days: { day: string; hours: Span[] }[];
+}
+
+export interface CatalogHours extends HoursFacts {
+  version: number;
+  confirmed_at: string | null;
+  is_known: boolean;
+}
+
+export interface CatalogLocation {
+  id: number;
+  hours: CatalogHours;
+  offers: CatalogOffer[];
+}
+
+export interface CatalogPage {
+  business: Business;
+  choices: {
+    categories: Choice[];
+    needs: Choice[];
+  };
+  fresh_days: number;
+  // The date in the area of the business.
+  today: string;
+  locations: CatalogLocation[];
+}
+
+export interface Member {
+  user_id: number;
+  email: string;
+  role: Role;
+  is_you: boolean;
+}
+
+export interface TeamPage {
+  business: Business;
+  choices: { roles: Choice[] };
+  members: Member[];
+}
+
 export class ApiError extends Error {
   readonly status: number;
+  // What the server says about a change that it refused.
+  readonly reason: string | undefined;
 
-  constructor(status: number) {
+  constructor(status: number, reason?: string) {
     super(`The server answered ${status}.`);
     this.status = status;
+    this.reason = reason;
   }
 }
 
 async function load<T>(path: string, signal?: AbortSignal): Promise<T> {
+  const response = await ask(path, { signal: signal ?? null });
+
+  return (await response.json()) as T;
+}
+
+async function send(method: string, path: string, body?: object) {
+  await ask(path, {
+    method,
+    ...(body && { body: JSON.stringify(body) }),
+  });
+}
+
+async function ask(path: string, options: RequestInit): Promise<Response> {
   const response = await fetch(`/api/v1${path}`, {
-    signal: signal ?? null,
-    headers: { Accept: "application/json" },
+    ...options,
+    headers: {
+      Accept: "application/json",
+      ...(options.body && { "Content-Type": "application/json" }),
+    },
   });
 
   if (!response.ok) {
-    throw new ApiError(response.status);
+    throw new ApiError(response.status, await readReason(response));
   }
 
-  return (await response.json()) as T;
+  return response;
+}
+
+async function readReason(response: Response): Promise<string | undefined> {
+  try {
+    const answer = (await response.json()) as {
+      error?: { message?: string };
+    };
+
+    return answer.error?.message;
+  } catch {
+    // Not from Flask, for example from a proxy.
+    return undefined;
+  }
 }
 
 export async function loadBusinesses(
@@ -180,5 +285,106 @@ export function loadEvidence(
     `/businesses/${encodeURIComponent(businessId)}/opportunities/` +
       encodeURIComponent(opportunityId),
     signal,
+  );
+}
+
+function catalogPath(businessId: string): string {
+  return `/businesses/${encodeURIComponent(businessId)}/catalog`;
+}
+
+export function loadCatalog(
+  businessId: string,
+  signal: AbortSignal,
+): Promise<CatalogPage> {
+  return load(catalogPath(businessId), signal);
+}
+
+/** Sending the same request ID again never adds a second offer. */
+export function addOffer(
+  businessId: string,
+  locationId: number,
+  requestId: string,
+  facts: OfferFacts,
+): Promise<void> {
+  return send("POST", `${catalogPath(businessId)}/offers`, {
+    ...facts,
+    location_id: locationId,
+    request_id: requestId,
+  });
+}
+
+/** Replace an offer. The same facts again only confirm it. */
+export function changeOffer(
+  businessId: string,
+  offer: CatalogOffer,
+  facts: OfferFacts,
+): Promise<void> {
+  return send("PUT", `${catalogPath(businessId)}/offers/${offer.id}`, {
+    ...facts,
+    version: offer.version,
+  });
+}
+
+export function removeOffer(
+  businessId: string,
+  offer: CatalogOffer,
+): Promise<void> {
+  return send(
+    "DELETE",
+    `${catalogPath(businessId)}/offers/${offer.id}?version=${offer.version}`,
+  );
+}
+
+/** Replace all hours of a location. The same hours again only confirm them. */
+export function changeHours(
+  businessId: string,
+  location: CatalogLocation,
+  { week, days }: HoursFacts,
+): Promise<void> {
+  return send(
+    "PUT",
+    `${catalogPath(businessId)}/locations/${location.id}/hours`,
+    { week, days, version: location.hours.version },
+  );
+}
+
+function teamPath(businessId: string): string {
+  return `/businesses/${encodeURIComponent(businessId)}/members`;
+}
+
+export function loadTeam(
+  businessId: string,
+  signal: AbortSignal,
+): Promise<TeamPage> {
+  return load(teamPath(businessId), signal);
+}
+
+export function addMember(
+  businessId: string,
+  email: string,
+  role: string,
+): Promise<void> {
+  return send("POST", teamPath(businessId), { email, role });
+}
+
+/** The role that was seen goes along, so that no newer one is replaced. */
+export function changeRole(
+  businessId: string,
+  member: Member,
+  role: string,
+): Promise<void> {
+  return send("PUT", `${teamPath(businessId)}/${member.user_id}`, {
+    role,
+    seen_role: member.role,
+  });
+}
+
+export function removeMember(
+  businessId: string,
+  member: Member,
+): Promise<void> {
+  return send(
+    "DELETE",
+    `${teamPath(businessId)}/${member.user_id}?seen_role=${member.role}`,
   );
 }

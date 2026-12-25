@@ -1,4 +1,4 @@
-from app.businesses.models import BusinessMember
+from app.businesses.models import BusinessChange, BusinessMember
 from app.catalog.models import (
     Business,
     BusinessLocation,
@@ -42,10 +42,12 @@ from app.needs.models import (
     NeedReading,
     NeedVector,
 )
+from app.offers.models import LimitedOffer
 from app.opportunities.models import Opportunity
 
 __all__ = [
     "Business",
+    "BusinessChange",
     "BusinessLocation",
     "BusinessMember",
     "CatalogOffering",
@@ -61,6 +63,7 @@ __all__ = [
     "DeploymentMark",
     "FailedEvent",
     "GapDecision",
+    "LimitedOffer",
     "NeedGroup",
     "NeedGroupMember",
     "NeedPhrase",

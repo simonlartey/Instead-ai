@@ -7,7 +7,7 @@ is empty, and looks the same as nobody.
 
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
-from typing import Any
+from typing import TYPE_CHECKING, Any
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
@@ -32,6 +32,9 @@ from app.needs.groups import describe_group
 from app.opportunities.finding import list_opportunities, list_related_groups
 from app.opportunities.models import Opportunity
 from app.opportunities.scoring import WEIGHTS
+
+if TYPE_CHECKING:
+    from app.offers.models import LimitedOffer
 
 
 PAGE_SIZE = 20
@@ -95,24 +98,25 @@ def read_page(
     }
 
 
+def find_opportunity(business: Business, need_id: UUID) -> Opportunity:
+    """Return it if the area of this business has it now."""
+
+    community = db.session.get_one(Community, business.community_id)
+
+    for item in list_opportunities(community):
+        if item.need_id == need_id:
+            return item
+
+    raise OpportunityNotFoundError
+
+
 def read_opportunity(
     business: Business, need_id: UUID, now: datetime | None = None
 ) -> dict[str, Any]:
     """Return one opportunity with everything that it rests on."""
 
     community = db.session.get_one(Community, business.community_id)
-    item = next(
-        (
-            item
-            for item in list_opportunities(community)
-            if item.need_id == need_id
-        ),
-        None,
-    )
-
-    if item is None:
-        raise OpportunityNotFoundError
-
+    item = find_opportunity(business, need_id)
     decision = item.decision
     return {
         **describe_state(community, now),
@@ -172,7 +176,7 @@ def describe_opportunity(item: Opportunity) -> dict[str, Any]:
         "id": str(item.need_id),
         "kind": item.kind,
         "cover": decision.cover,
-        "need": _describe_need(decision),
+        "need": describe_need(decision),
         "score": item.score,
         "parts": {
             "demand": item.demand,
@@ -192,7 +196,7 @@ def describe_opportunity(item: Opportunity) -> dict[str, Any]:
     }
 
 
-def _describe_need(decision: GapDecision) -> dict[str, Any]:
+def describe_need(decision: "GapDecision | LimitedOffer") -> dict[str, Any]:
     window, price = decision.time_window, decision.max_price_cents
 
     return {

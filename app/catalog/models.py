@@ -135,6 +135,10 @@ class BusinessLocation(db.Model):
         UniqueConstraint(
             "id", "is_synthetic", name="uq_business_locations_kind"
         ),
+        # Lets an offer name the location and its business together.
+        UniqueConstraint(
+            "id", "business_id", name="uq_business_locations_business"
+        ),
         CheckConstraint(
             "latitude BETWEEN -90 AND 90 AND longitude BETWEEN -180 AND 180",
             name="ck_business_locations_point",
@@ -170,6 +174,10 @@ class BusinessLocation(db.Model):
     # Empty if nobody has given the hours.
     hours_confirmed_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True)
+    )
+    # One more with each change by an owner, also of special days.
+    hours_version: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=1, server_default=text("1")
     )
 
 
@@ -238,6 +246,10 @@ class CatalogOffering(db.Model):
     source: Mapped[str] = mapped_column(String(20), nullable=False)
     confirmed_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False
+    )
+    # One more with each change by an owner.
+    version: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=1, server_default=text("1")
     )
 
 

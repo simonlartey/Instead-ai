@@ -285,6 +285,7 @@ Generated files such as `__pycache__`, `.pyc` files, local databases, virtual en
 instead-ai/
 ├── app/
 │   ├── catalog/                 # What businesses offer, where and when
+│   ├── offers/                  # Offers for a limited time, from draft to end
 │   ├── demand/                  # Requests, consent, events, the worker and totals
 │   ├── models/                  # Domain and database models
 │   ├── oauth/                   # Google OAuth configuration
@@ -849,9 +850,9 @@ Accounts in `USAGE_VIEWER_EMAILS` can see the totals. Everyone else gets 404:
 
 ### Catalog
 
-The catalog holds what local businesses offer: a category, a price, needs, opening hours and where. The app does not show it yet. Later parts compare it with demand. [ADR 7](docs/adr/0007-catalog.md) explains the choices.
+The catalog holds what local businesses offer: a category, a price, needs, opening hours and where. Owners change it in the business API below, and the app compares it with demand. [ADR 7](docs/adr/0007-catalog.md) explains the choices.
 
-- It holds only invented data and, later, what owners enter themselves. **Nothing from Google may be saved in it.**
+- It holds only invented data and what owners enter themselves. **Nothing from Google may be saved in it.**
 - What is missing or older than `CATALOG_FRESH_DAYS` is "not known", and never "no". A real area starts with an empty catalog, which says nothing about what exists there.
 - `demo seed` adds a few invented businesses, with gaps on purpose.
 
@@ -865,9 +866,10 @@ python -m flask --app run.py catalog check
 
 Owners, managers and staff of a business sign in like everybody else. What each may do is checked with every request, from the session and the database. [ADR 12](docs/adr/0012-business-access.md) explains it.
 
-Add a person who has signed in before, change the role by adding them again, or remove them:
+Add a business with one location to an area. Then add a person who has signed in before, change the role by adding them again, or remove them:
 
 ```bash
+python -m flask --app run.py business add 1 "Real Diner" --latitude 44.55 --longitude -69.63
 python -m flask --app run.py business list
 python -m flask --app run.py business add-member 1 owner@example.com --role owner
 python -m flask --app run.py business remove-member 1 owner@example.com
@@ -876,8 +878,12 @@ python -m flask --app run.py business remove-member 1 owner@example.com
 - `GET /api/v1/me/businesses` returns the person's businesses with role and permissions.
 - `GET /api/v1/businesses/<id>/opportunities` returns what is missing in the area, for owners and managers. Choose with `category` and `time_window`, and page with `limit` (at most 50) and `cursor`.
 - `GET /api/v1/businesses/<id>/opportunities/<opportunity id>` adds the offers that were compared, the weeks and related groups.
+- `GET /api/v1/businesses/<id>/catalog` returns the own locations with hours and offers.
+- `POST .../catalog/offers`, and `PUT` or `DELETE .../catalog/offers/<offer id>`, change the offers. `PUT .../catalog/locations/<location id>/hours` replaces the hours of a week and of special days. [ADR 14](docs/adr/0014-catalog-changes.md) explains versions and repeated requests.
+- `GET` and `POST .../members`, and `PUT` or `DELETE .../members/<user id>`, manage the team, for owners only. [ADR 15](docs/adr/0015-business-team.md) explains why an owner always stays.
+- `GET` and `POST .../offers`, `PUT .../offers/<offer id>` and `POST .../offers/<offer id>/actions` write an offer for an opportunity and take it from a draft to its end. An admin reads the offers of real businesses first, at `/api/v1/admin/offers`. [ADR 16](docs/adr/0016-offer-steps.md) explains the steps.
 
-The page at `/business` shows it. It has to be built once, see [portal/README.md](portal/README.md).
+The page at `/business` shows the gaps, and owners and managers change their offers and opening hours there under "What you offer". Owners add and remove people under "Your team". It has to be built once, see [portal/README.md](portal/README.md).
 
 Everyone else gets the same 404 as for a business that doesn't exist. Numbers of people are rounded down, and `null` if they are too small.
 

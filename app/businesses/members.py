@@ -113,7 +113,7 @@ def add_member(business_id: int, email: str, role: Role) -> bool:
     """Add a person, or change the role. Return if the person is new."""
 
     business = db.session.get(Business, business_id)
-    user = _find_user(email)
+    user = find_user(email)
 
     if business is None:
         raise MemberError("There is no business with this ID.")
@@ -149,7 +149,7 @@ def remove_member(business_id: int, email: str) -> None:
         delete(BusinessMember)
         .where(
             BusinessMember.business_id == business_id,
-            BusinessMember.user_id == _find_user(email).id,
+            BusinessMember.user_id == find_user(email).id,
         )
         .returning(BusinessMember.user_id)
     ).all()
@@ -159,7 +159,7 @@ def remove_member(business_id: int, email: str) -> None:
         raise MemberError("This person is not in this business.")
 
 
-def _find_user(email: str) -> User:
+def find_user(email: str) -> User:
     user = db.session.scalar(
         select(User).where(func.lower(User.email) == email.strip().lower())
     )

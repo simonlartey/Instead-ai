@@ -1,0 +1,70 @@
+{
+  "business": {
+    "id": 1,
+    "is_synthetic": true,
+    "name": "Invented Noodle Bar",
+    "role": "owner"
+  },
+  "choices": {
+    "categories": [
+      { "value": "meals", "label": "Food and meals" },
+      { "value": "coffee", "label": "Coffee and tea" }
+    ],
+    "needs": [
+      { "value": "delivery", "label": "Delivery" },
+      { "value": "vegetarian", "label": "Vegetarian options" },
+      { "value": "wifi", "label": "Wi-Fi" }
+    ]
+  },
+  "fresh_days": 90,
+  "today": "2026-12-24",
+  "locations": [
+    {
+      "id": 5,
+      "hours": {
+        "version": 1,
+        "week": [
+          [{ "opens": "11:00", "closes": "22:00" }],
+          [
+            { "opens": "11:00", "closes": "14:00" },
+            { "opens": "18:00", "closes": "02:00" }
+          ],
+          [],
+          null,
+          null,
+          null,
+          null
+        ],
+        "days": [{ "day": "2027-01-01", "hours": [] }],
+        "confirmed_at": "2026-12-14T17:00:00+00:00",
+        "is_known": true
+      },
+      "offers": [
+        {
+          "id": 7,
+          "location_id": 5,
+          "version": 3,
+          "category": "meals",
+          "price_cents": 1450,
+          "needs_met": ["vegetarian"],
+          "needs_not_met": ["delivery"],
+          "availability": "available",
+          "confirmed_at": "2026-12-14T17:00:00+00:00",
+          "is_known": true
+        },
+        {
+          "id": 8,
+          "location_id": 5,
+          "version": 1,
+          "category": "coffee",
+          "price_cents": null,
+          "needs_met": [],
+          "needs_not_met": [],
+          "availability": "unknown",
+          "confirmed_at": "2026-06-01T17:00:00+00:00",
+          "is_known": false
+        }
+      ]
+    }
+  ]
+}

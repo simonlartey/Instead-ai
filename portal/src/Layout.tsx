@@ -1,7 +1,24 @@
 import { useEffect, useRef } from "react";
-import { Outlet, useLocation, useNavigate, useParams } from "react-router";
+import {
+  NavLink,
+  Outlet,
+  useLocation,
+  useNavigate,
+  useParams,
+} from "react-router";
 
 import type { MyBusiness } from "./api";
+
+// Each part of the portal, and the permission that it needs.
+const PARTS = [
+  {
+    path: "opportunities",
+    name: "What people can’t find",
+    permission: "see_opportunities",
+  },
+  { path: "catalog", name: "What you offer", permission: "edit_catalog" },
+  { path: "team", name: "Your team", permission: "manage_team" },
+];
 
 export function Layout({ businesses }: { businesses: MyBusiness[] }) {
   const { businessId } = useParams();
@@ -20,6 +37,9 @@ export function Layout({ businesses }: { businesses: MyBusiness[] }) {
   }, [pathname]);
 
   const current = businesses.find((item) => String(item.id) === businessId);
+  const parts = PARTS.filter(({ permission }) =>
+    current?.permissions.includes(permission),
+  );
   const isInvented = current
     ? current.is_synthetic
     : businesses.some((item) => item.is_synthetic);
@@ -40,7 +60,16 @@ export function Layout({ businesses }: { businesses: MyBusiness[] }) {
             <select
               value={current?.id ?? ""}
               onChange={(event) => {
-                void navigate(`/${event.target.value}/opportunities`);
+                // Stay in the same part of the portal, if the role allows it.
+                const { value } = event.target;
+                const next = businesses.find(({ id }) => String(id) === value);
+                const allowed = PARTS.filter(({ permission }) =>
+                  next?.permissions.includes(permission),
+                );
+                const part =
+                  allowed.find(({ path }) => pathname.endsWith(`/${path}`)) ??
+                  allowed[0];
+                void navigate(`/${value}/${part?.path ?? ""}`);
               }}
             >
               {current === undefined && <option value="">Choose one</option>}
@@ -56,6 +85,15 @@ export function Layout({ businesses }: { businesses: MyBusiness[] }) {
         )}
         <a href="/dashboard">Back to Instead</a>
       </header>
+      {current !== undefined && parts.length > 1 && (
+        <nav className="parts" aria-label="Business portal">
+          {parts.map(({ path, name }) => (
+            <NavLink key={path} to={`/${current.id}/${path}`}>
+              {name}
+            </NavLink>
+          ))}
+        </nav>
+      )}
       {isInvented && (
         <aside className="invented" aria-label="About this data">
           <strong>Invented data.</strong> No real person or shop is shown here.

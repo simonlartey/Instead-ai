@@ -43,13 +43,13 @@ limiter.limit("120 per minute")(businesses_api_bp)
 businesses_api_bp.before_request(check_access)
 
 
-def _error(code: str, message: str, status: int):
+def error_response(code: str, message: str, status: int):
     return jsonify({"error": {"code": code, "message": message}}), status
 
 
 @businesses_api_bp.errorhandler(NotSignedInError)
 def handle_not_signed_in(error):
-    return _error("authentication_required", "You must sign in.", 401)
+    return error_response("authentication_required", "You must sign in.", 401)
 
 
 @businesses_api_bp.errorhandler(BusinessNotFoundError)
@@ -57,17 +57,19 @@ def handle_not_signed_in(error):
 def handle_not_found(error):
     """Say the same for "not yours" and "does not exist"."""
 
-    return _error("not_found", "This does not exist.", 404)
+    return error_response("not_found", "This does not exist.", 404)
 
 
 @businesses_api_bp.errorhandler(CursorError)
 def handle_changed_list(error):
-    return _error("list_changed", str(error), 409)
+    return error_response("list_changed", str(error), 409)
 
 
 @businesses_api_bp.errorhandler(ValueError)
 def handle_invalid_choice(error):
-    return _error("invalid_choice", "Choose one of the known values.", 400)
+    return error_response(
+        "invalid_choice", "Choose one of the known values.", 400
+    )
 
 
 @businesses_api_bp.after_request
@@ -80,7 +82,7 @@ def never_store(response):
     return response
 
 
-def _describe_business(membership: Membership) -> dict:
+def describe_business(membership: Membership) -> dict:
     return {
         "id": membership.business.id,
         "name": membership.business.name,
@@ -89,7 +91,7 @@ def _describe_business(membership: Membership) -> dict:
     }
 
 
-def _list_choices(labels: Mapping[str, str]) -> list[dict]:
+def list_choices(labels: Mapping[str, str]) -> list[dict]:
     """Return a list, because JSON objects lose their order."""
 
     return [
@@ -104,7 +106,7 @@ def show_my_businesses():
         {
             "businesses": [
                 {
-                    **_describe_business(membership),
+                    **describe_business(membership),
                     "permissions": sorted(list_permissions(membership.role)),
                 }
                 for membership in list_memberships(g.current_user.id)
@@ -130,10 +132,10 @@ def show_opportunities(business_id):
 
     return jsonify(
         {
-            "business": _describe_business(membership),
+            "business": describe_business(membership),
             "choices": {
-                "categories": _list_choices(CATEGORY_LABELS),
-                "time_windows": _list_choices(TIME_LABELS),
+                "categories": list_choices(CATEGORY_LABELS),
+                "time_windows": list_choices(TIME_LABELS),
             },
             **read_page(
                 db.session.get_one(
@@ -162,7 +164,7 @@ def show_opportunity(business_id, need_id):
 
     return jsonify(
         {
-            "business": _describe_business(membership),
+            "business": describe_business(membership),
             **read_opportunity(membership.business, need_id),
         }
     )
