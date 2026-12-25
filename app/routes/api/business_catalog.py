@@ -1,6 +1,6 @@
 """The routes for the own catalog of a business."""
 
-from flask import g, jsonify, request
+from flask import current_app, g, jsonify, request
 
 from app.businesses.access import current_membership, requires
 from app.businesses.catalog import (
@@ -104,6 +104,7 @@ def show_catalog(business_id):
                 "categories": list_choices(CATEGORY_LABELS),
                 "needs": list_choices(NEED_LABELS),
             },
+            "fresh_days": current_app.config.get("CATALOG_FRESH_DAYS", 90),
             "today": find_today(membership.business).isoformat(),
             "locations": [
                 _describe_location(item)

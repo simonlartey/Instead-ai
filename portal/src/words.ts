@@ -1,6 +1,16 @@
-import type { AtLeast, Cover, Direction, Kind, Level, Need } from "./api";
+import type {
+  AtLeast,
+  Availability,
+  Cover,
+  Direction,
+  Kind,
+  Level,
+  Need,
+} from "./api";
 
 const NOT_ENOUGH = "Not enough data";
+// In cents, as on the server.
+const LARGEST_PRICE = 10_000_000;
 
 export function describePeople(count: AtLeast): string {
   return count === null ? NOT_ENOUGH : `${count} or more`;
@@ -56,4 +66,58 @@ export function describeDay(day: string): string {
     day: "numeric",
     year: "numeric",
   });
+}
+
+export const AVAILABILITY: Record<Availability, string> = {
+  available: "Yes",
+  unavailable: "Not now",
+  unknown: "Not known",
+};
+
+export function describePrice(cents: number | null): string {
+  if (cents === null) {
+    return "Not known";
+  }
+
+  return cents === 0 ? "Free" : `From $${writePrice(cents)}`;
+}
+
+/** Cents as somebody types them: 12 or 12.50. */
+export function writePrice(cents: number | null): string {
+  if (cents === null) {
+    return "";
+  }
+
+  return cents % 100 === 0 ? String(cents / 100) : (cents / 100).toFixed(2);
+}
+
+/** Return cents, null if it is empty, and undefined if it is no price. */
+export function readPrice(text: string): number | null | undefined {
+  const typed = text.trim().replace(/^\$\s*/, "");
+
+  if (typed === "") {
+    return null;
+  }
+
+  const [, dollars, cents = ""] =
+    /^(\d{1,6})(?:\.(\d{1,2}))?$/.exec(typed) ?? [];
+
+  if (dollars === undefined) {
+    return undefined;
+  }
+
+  const price = Number(dollars) * 100 + Number(cents.padEnd(2, "0"));
+
+  return price <= LARGEST_PRICE ? price : undefined;
+}
+
+/** The day of a moment, where the reader is. */
+export function describeMoment(moment: string | null): string {
+  return moment === null
+    ? "Never"
+    : new Date(moment).toLocaleDateString("en-US", {
+        month: "long",
+        day: "numeric",
+        year: "numeric",
+      });
 }

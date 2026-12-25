@@ -5,10 +5,14 @@ from pathlib import Path
 
 import pytest
 
+from app.businesses.members import add_member
+from app.businesses.permissions import Role
+from app.catalog.demo import add_demo_catalog
 from app.extensions import db
-from app.models import Business
+from app.models import Business, Community
 from tests.test_business_access import sign_in
-from tests.test_business_members import places  # noqa: F401
+from tests.test_business_members import add_user, places  # noqa: F401
+from tests.test_demand_api import add_community
 from tests.test_gap_decisions import area, request  # noqa: F401
 from tests.test_opportunity_api import load, rank, shop  # noqa: F401
 
@@ -99,6 +103,23 @@ def differ(example, real, path=""):
         return differ(example[0], real[0], path)
 
     return [] if example == real else [f"{path} {example} {real}"]
+
+
+def test_the_catalog_example_is_like_a_real_answer(app):
+    with app.app_context():
+        area = db.session.get(Community, add_community(is_synthetic=True))
+        add_demo_catalog(area)
+        add_user("owner")
+        business = db.session.scalar(
+            db.select(Business).filter_by(name="Invented Noodle Bar")
+        )
+        add_member(business.id, "owner@demo.invalid", Role.OWNER)
+        real = sign_in(app, "owner").get(
+            f"/api/v1/businesses/{business.id}/catalog"
+        ).json
+
+    example = json.loads((EXAMPLES / "catalog.json").read_text())
+    assert differ(describe(example), describe(real)) == []
 
 
 def test_the_portal_is_tested_with_real_answers(area, load):  # noqa: F811

@@ -2,20 +2,28 @@ import { render } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { vi } from "vitest";
 
-import type { EvidencePage, MyBusiness, OpportunityPage } from "../api";
+import type {
+  CatalogPage,
+  EvidencePage,
+  MyBusiness,
+  OpportunityPage,
+} from "../api";
 import { App } from "../App";
+import catalog from "./catalog.json";
 import evidence from "./evidence.json";
 import example from "./page.json";
 
 export const PAGE = example as OpportunityPage;
 export const EVIDENCE = evidence as EvidencePage;
 
+export const CATALOG = catalog as CatalogPage;
+
 export const NOODLE_BAR: MyBusiness = {
   id: 1,
   name: "Invented Noodle Bar",
   is_synthetic: true,
   role: "owner",
-  permissions: ["see_opportunities"],
+  permissions: ["edit_catalog", "see_opportunities"],
 };
 export const COFFEE: MyBusiness = {
   ...NOODLE_BAR,
@@ -24,30 +32,72 @@ export const COFFEE: MyBusiness = {
   role: "manager",
 };
 
+/** An error with the reason that the server gives. */
+interface Refusal {
+  status: number;
+  reason: string;
+}
+
 /** An answer, or the status of an error. */
 type Answer =
   | { businesses: MyBusiness[] }
+  | CatalogPage
   | EvidencePage
   | OpportunityPage
   | number;
 
-/** Answer each path from `answers`, and return the list of requests. */
-export function serve(answers: Record<string, Answer | (() => Answer)>) {
+/** A change that was sent. */
+interface Change {
+  method: string;
+  path: string;
+  body: unknown;
+}
+
+/**
+ * Answer each path from `answers`, and return the list of requests.
+ *
+ * A path is read, unless it starts with a method, as in "PUT /x". What is
+ * sent with those is added to `changes`.
+ */
+export function serve(
+  answers: Record<string, Answer | Refusal | (() => Answer | Refusal)>,
+  changes: Change[] = [],
+) {
   const asked: string[] = [];
   const all: typeof answers = {
     "/me/businesses": { businesses: [NOODLE_BAR] },
     ...answers,
   };
 
-  vi.stubGlobal("fetch", (url: string) => {
-    const path = url.replace("/api/v1", "");
+  vi.stubGlobal("fetch", (url: string, options: RequestInit = {}) => {
+    const address = url.replace("/api/v1", "");
+    const { method, body } = options;
+    const path = method === undefined ? address : `${method} ${address}`;
     asked.push(path);
+
+    if (method !== undefined) {
+      changes.push({
+        method,
+        path: address,
+        body: typeof body === "string" ? JSON.parse(body) : undefined,
+      });
+    }
+
     const found = all[path] ?? 404;
     const answer = typeof found === "function" ? found() : found;
 
+    if (typeof answer === "object" && "reason" in answer) {
+      return Promise.resolve(
+        Response.json(
+          { error: { message: answer.reason } },
+          { status: answer.status },
+        ),
+      );
+    }
+
     return Promise.resolve(
       typeof answer === "number"
-        ? new Response("{}", { status: answer })
+        ? new Response(answer === 204 ? null : "{}", { status: answer })
         : Response.json(answer),
     );
   });
