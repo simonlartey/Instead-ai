@@ -85,6 +85,13 @@ export function describeInterest(
     : describePeople(offer.interested_at_least);
 }
 
+/** Before it is published, nobody can take one. */
+export function describePlaces(offer: LimitedOffer): string {
+  return offer.published_at === null
+    ? String(offer.capacity)
+    : `${offer.places_taken} of ${offer.capacity} taken`;
+}
+
 /** A title to start with. The owner can change it. */
 export function suggestTitle(need: Need): string {
   return need.price_label === null

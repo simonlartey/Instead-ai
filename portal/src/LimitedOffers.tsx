@@ -9,7 +9,13 @@ import {
   type OffersPage,
 } from "./api";
 import { LimitedOfferForm } from "./LimitedOfferForm";
-import { ACTIONS, countDays, describeInterest, describeState } from "./offers";
+import {
+  ACTIONS,
+  countDays,
+  describeInterest,
+  describePlaces,
+  describeState,
+} from "./offers";
 import { Problem } from "./Problem";
 import { SaveProblem } from "./SaveProblem";
 import { useLoad } from "./useLoad";
@@ -127,7 +133,7 @@ function Offer({ businessId, page, offer, done, reload }: OfferProps) {
     ["State", `${state}. ${explanation}`],
     ["For", `${offer.need.category_label}. ${describeDetails(offer.need)}`],
     ["Price", describeExactPrice(offer.price_cents)],
-    ["Places", String(offer.capacity)],
+    ["Places", describePlaces(offer)],
     ["Runs for", countDays(offer.runs_days)],
     ...(offer.interest_goal === null
       ? []

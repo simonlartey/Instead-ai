@@ -187,6 +187,24 @@ test("the number of people who want it is never a small one", async () => {
   expect(screen.getByText("5 or more")).toBeDefined();
 });
 
+test("places are counted from the moment that it is published", async () => {
+  serve({
+    [PATH]: withOffers(DRAFT, {
+      ...DRAFT,
+      id: 9,
+      state: "published",
+      capacity: 40,
+      places_taken: 7,
+      published_at: "2026-12-20T17:00:00+00:00",
+      ends_at: "2027-01-24T05:00:00+00:00",
+    }),
+  });
+  await openOffers();
+
+  expect(screen.getByText(String(DRAFT.capacity))).toBeDefined();
+  expect(screen.getByText("7 of 40 taken")).toBeDefined();
+});
+
 test("the page and its form are accessible", async () => {
   serve({ [PATH]: OFFERS });
   await openOffers();

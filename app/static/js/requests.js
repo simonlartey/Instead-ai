@@ -27,6 +27,7 @@ const requestDemand = async (path, method = "GET", body = undefined) => {
   if (!response.ok || !result) {
     const error = new Error("The request failed.");
 
+    error.status = response.status;
     error.userMessage = result?.error?.message;
     throw error;
   }
