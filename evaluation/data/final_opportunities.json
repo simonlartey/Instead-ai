@@ -1,0 +1,9 @@
+{
+  "note": "The final stories are scored only when everything is chosen, with python -m evaluation.opportunities --final and the reason. Nothing is tuned after that.",
+  "uses": [
+    {
+      "day": "2026-12-25",
+      "reason": "One time, after the scope, the formula and the order of version 2 were set."
+    }
+  ]
+}

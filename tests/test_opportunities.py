@@ -10,7 +10,13 @@ from app.demand.trends import Direction, Trend
 from app.extensions import db
 from app.gaps.decisions import make_decisions
 from app.gaps.models import Decision
-from app.models import DemandTotal, OpeningInterval, Opportunity
+from app.gaps.supply import Cover
+from app.models import (
+    BusinessLocation,
+    DemandTotal,
+    OpeningInterval,
+    Opportunity,
+)
 from app.opportunities.finding import (
     describe_need,
     list_opportunities,
@@ -18,7 +24,9 @@ from app.opportunities.finding import (
 )
 from app.opportunities.scoring import (
     Doubt,
+    Kind,
     Parts,
+    find_kind,
     judge_sureness,
     score_parts,
 )
@@ -42,6 +50,18 @@ def find(area, now=NOW):  # noqa: F811
     make_opportunities(now)
 
     return list_opportunities(area)
+
+
+def close_on(offer, weekdays):
+    db.session.execute(
+        update(OpeningInterval)
+        .where(
+            OpeningInterval.location_id == offer.location_id,
+            OpeningInterval.weekday.in_(weekdays),
+        )
+        .values(opens=None, closes=None)
+    )
+    db.session.commit()
 
 
 def count_rows():
@@ -98,16 +118,44 @@ def test_no_part_leaves_its_range():
 
 
 @pytest.mark.parametrize(
-    ("decision", "doubts", "expected"),
+    ("kind", "doubts", "expected"),
     [
         ("likely_gap", [], "high"),
+        ("partly_covered", [], "high"),
         ("likely_gap", [Doubt.FEW_OFFERS], "medium"),
         ("likely_gap", [Doubt.FEW_OFFERS, Doubt.DAYS_MATTER], "low"),
         ("said_no", [Doubt.SUPPLY_NOT_KNOWN], "low"),
     ],
 )
-def test_how_sure(decision, doubts, expected):
-    assert judge_sureness(Decision(decision), doubts) == expected
+def test_how_sure(kind, doubts, expected):
+    assert judge_sureness(Kind(kind), doubts) == expected
+
+
+@pytest.mark.parametrize(
+    ("decision", "cover", "found", "not_found", "expected"),
+    [
+        ("likely_gap", "none", 0, 0, "likely_gap"),
+        ("said_no", "unknown", 0, 5, "said_no"),
+        ("matched", "far_away", 5, 10, "partly_covered"),
+        ("matched", "some_days", 0, 5, "partly_covered"),
+        # People are fine with it, or too few said anything.
+        ("matched", "far_away", 5, 5, None),
+        ("matched", "far_away", 0, 0, None),
+        ("matched", "full", 0, 50, None),
+        ("supply_unknown", "unknown", 0, 0, None),
+        ("unclear", "none", 0, 50, None),
+    ],
+)
+def test_what_is_an_opportunity(decision, cover, found, not_found, expected):
+    assert (
+        find_kind(
+            Decision(decision),
+            Cover(cover),
+            found=found,
+            not_found=not_found,
+        )
+        == expected
+    )
 
 
 # From decisions to the table
@@ -125,7 +173,7 @@ def test_a_gap_becomes_an_opportunity(area):  # noqa: F811
 
     # 10 people asked and 20 searched, after rounding down.
     assert (item.demand, item.unmet, item.trend) == (69, 100, None)
-    assert (item.score, item.score_version) == (83, 1)
+    assert (item.score, item.score_version) == (83, 2)
     assert (item.sureness, item.doubts) == ("high", [])
     assert item.direction == "not_enough_data"
     assert describe_need(item.decision) == (
@@ -135,16 +183,7 @@ def test_a_gap_becomes_an_opportunity(area):  # noqa: F811
 
 def test_each_doubt_has_a_name(area):  # noqa: F811
     # It opens only on the weekend, and its data is getting old.
-    offer = add_diner(area, price=1500, age=50)
-    db.session.execute(
-        update(OpeningInterval)
-        .where(
-            OpeningInterval.location_id == offer.location_id,
-            OpeningInterval.weekday < 5,
-        )
-        .values(opens=None, closes=None)
-    )
-    db.session.commit()
+    close_on(add_diner(area, price=1500, age=50), range(5))
     request(area, range(6))
     [item] = find(area)
 
@@ -167,6 +206,34 @@ def test_what_people_say_no_to_comes_last(area):  # noqa: F811
     assert said_no.decision.decision == "said_no"
     assert said_no.sureness == "low"
     assert said_no.doubts[0] == "supply_not_known"
+
+
+def test_what_is_far_away_is_partly_covered(area):  # noqa: F811
+    offer = add_diner(area, price=1500)
+    place = db.session.get(BusinessLocation, offer.location_id)
+    place.latitude += 0.07
+    db.session.commit()
+    request(area, range(6))
+    assert find(area) == []
+
+    answer(area, range(6), "not_found")
+    [item] = find(area)
+    assert item.kind == "partly_covered"
+    assert item.decision.cover == "far_away"
+    # The decision about gaps stays as it is.
+    assert item.decision.decision == "matched"
+    assert item.doubts == ["few_offers"]
+
+
+def test_what_fits_on_some_days_is_partly_covered(area):  # noqa: F811
+    close_on(add_diner(area, price=1500), [0, 1])
+    request(area, range(6))
+    answer(area, range(6), "not_found")
+    [item] = find(area)
+
+    assert item.kind == "partly_covered"
+    assert item.decision.covered_weekdays == [2, 3, 4]
+    assert item.doubts == ["few_offers", "days_matter"]
 
 
 def test_only_what_is_missing_counts(area):  # noqa: F811

@@ -12,10 +12,11 @@ from math import log1p
 
 from app.demand.trends import Direction, Trend
 from app.gaps.models import Decision
+from app.gaps.supply import Cover
 
 
 # Raise this when the same data would give another score.
-SCORE_VERSION = 1
+SCORE_VERSION = 2
 
 # Set by hand. There are no results yet to learn them from.
 WEIGHTS = {"demand": 35, "unmet": 30, "trend": 10}
@@ -28,6 +29,20 @@ SEARCHED_POINTS = 1
 FULL_DEMAND = 300
 
 ENOUGH_OFFERS = 3
+
+
+class Kind(StrEnum):
+    # The catalog shows that nothing fits.
+    LIKELY_GAP = "likely_gap"
+    # Something fits, but only farther away or on some of the days, and
+    # most people found nothing. This is not a gap.
+    PARTLY_COVERED = "partly_covered"
+    # The catalog doesn't know enough, and most people found nothing.
+    SAID_NO = "said_no"
+
+
+# The kinds in the order in which they are shown.
+KINDS = (Kind.LIKELY_GAP, Kind.PARTLY_COVERED, Kind.SAID_NO)
 
 
 class Sureness(StrEnum):
@@ -43,7 +58,8 @@ class Doubt(StrEnum):
     FEW_OFFERS = "few_offers"
     # The data of an offer will soon be too old to count.
     AGING_DATA = "aging_data"
-    # Something fits on the other days, and the days are a guess.
+    # Something fits, or fits closer, on other days, and the days are a
+    # guess.
     DAYS_MATTER = "days_matter"
     # Too few people said if they found something.
     FEW_ANSWERS = "few_answers"
@@ -99,10 +115,29 @@ def _score_trend(trend: Trend) -> int | None:
     return max(0, min(100, 50 + trend.change_percent // 2))
 
 
-def judge_sureness(
-    decision: Decision, doubts: Collection[Doubt]
-) -> Sureness:
-    if decision != Decision.LIKELY_GAP or len(doubts) > 1:
+def find_kind(
+    decision: Decision, cover: Cover, *, found: int, not_found: int
+) -> Kind | None:
+    """Return None if nothing is missing, or nobody knows."""
+
+    if decision == Decision.LIKELY_GAP:
+        return Kind.LIKELY_GAP
+
+    if decision == Decision.SAID_NO:
+        return Kind.SAID_NO
+
+    if (
+        decision == Decision.MATCHED
+        and cover in (Cover.FAR_AWAY, Cover.SOME_DAYS)
+        and not_found > found
+    ):
+        return Kind.PARTLY_COVERED
+
+    return None
+
+
+def judge_sureness(kind: Kind, doubts: Collection[Doubt]) -> Sureness:
+    if kind == Kind.SAID_NO or len(doubts) > 1:
         return Sureness.LOW
 
     return Sureness.MEDIUM if doubts else Sureness.HIGH
