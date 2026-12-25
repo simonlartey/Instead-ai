@@ -1,4 +1,4 @@
-from datetime import timedelta
+from datetime import datetime, timedelta, timezone
 
 import pytest
 from sqlalchemy import create_engine, make_url, text
@@ -8,9 +8,11 @@ from app import create_app
 from app.demand.handling import give_up, handle_event, send_again
 from app.demand.totals import close_old_days
 from app.extensions import db
+from app.models import Community, DemandEvent
 from tests.conftest import TEST_DATABASE_URL, TestConfig
 from tests.demand_helpers import add_demand
 from tests.test_demand_api import add_community
+from tests.test_deployment_mark import new_database  # noqa: F401
 
 
 # Not the usual name, because roles belong to the whole server.
@@ -100,6 +102,49 @@ def test_the_worker_can_do_its_work_and_nothing_else(app, remove_role):
                 db.session.execute(text(statement))
             db.session.rollback()
 
+        db.session.remove()
+        db.engine.dispose()
+
+
+@pytest.mark.parametrize("is_synthetic", [False, True])
+def test_the_worker_can_close_days_in_a_migrated_database(
+    app, remove_role, new_database, is_synthetic  # noqa: F811
+):
+    """Only migrations add the triggers, which use the worker's rights."""
+
+    class OwnerConfig(TestConfig):
+        SQLALCHEMY_DATABASE_URI = new_database
+
+    class WorkerConfig(TestConfig):
+        SQLALCHEMY_DATABASE_URI = make_url(new_database).set(
+            username=NAME, password="secret"
+        ).render_as_string(hide_password=False)
+
+    owner = create_app(OwnerConfig)
+    result = owner.test_cli_runner().invoke(
+        args=["demand", "set-up-role", "--name", NAME],
+        env={"WORKER_DATABASE_PASSWORD": "secret"},
+    )
+    assert result.exit_code == 0, result.output
+
+    with owner.app_context():
+        area = add_community(is_synthetic=is_synthetic)
+        old = datetime.now(timezone.utc) - timedelta(days=40)
+        add_demand(area, 1, is_synthetic=is_synthetic, occurred_at=old)
+        [new] = add_demand(area, 2, is_synthetic=is_synthetic)
+        db.session.remove()
+
+    worker = create_app(WorkerConfig)
+
+    with worker.app_context():
+        assert handle_event(new, "test") == "handled"
+        close_old_days()
+        db.session.remove()
+        db.engine.dispose()
+
+    with owner.app_context():
+        assert db.session.scalars(db.select(DemandEvent.id)).all() == [new]
+        assert db.session.scalar(db.select(Community.counted_from))
         db.session.remove()
         db.engine.dispose()
 

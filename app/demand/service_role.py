@@ -21,6 +21,8 @@ EVENTS_SERVICE_GRANTS = (
 WORKER_GRANTS = (
     "SELECT (id, is_synthetic, time_zone, minimum_group_size, "
     "counted_from), UPDATE (counted_from) ON communities",
+    # A trigger on communities reads this for areas that are not invented.
+    "SELECT (id) ON deployment_mark",
     # It deletes events that are 30 days old.
     "SELECT, DELETE ON demand_events",
     "SELECT, UPDATE (attempts, next_attempt_at, leased_until, sent_at) "
