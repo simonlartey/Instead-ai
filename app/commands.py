@@ -21,6 +21,7 @@ from app.demand.choices import CATEGORY_LABELS
 from app.demand.handling import replay_failed
 from app.demand.service_role import (
     EVENTS_SERVICE_GRANTS,
+    MESSENGER_GRANTS,
     READER_GRANTS,
     WORKER_GRANTS,
     set_up_service_role,
@@ -31,6 +32,7 @@ from app.extensions import db
 from app.gaps.decisions import count_decisions, make_decisions
 from app.models import Community, Opportunity
 from app.needs.groups import describe_group, group_sentences, list_groups
+from app.offers.messages import retry_failed
 from app.opportunities.daily import run_daily_steps
 from app.opportunities.finding import (
     describe_need,
@@ -412,6 +414,32 @@ def daily_command() -> None:
     click.echo(f"New sentences in groups: {result.grouped_sentences}.")
     click.echo(f"Decisions saved: {result.decisions}.")
     click.echo(f"Opportunities saved: {result.opportunities}.")
+
+
+message_commands = AppGroup("messages", help="Look after the messages.")
+
+
+@message_commands.command("set-up-role")
+@click.option("--name", default="instead_messenger", show_default=True)
+@click.option(
+    "--password",
+    envvar="MESSENGER_DATABASE_PASSWORD",
+    prompt=True,
+    hide_input=True,
+    help="Read from MESSENGER_DATABASE_PASSWORD if it is set.",
+)
+def set_up_messenger_role(name: str, password: str) -> None:
+    """Give the messenger its own database role. Safe to repeat."""
+
+    _set_up_role(name, password, MESSENGER_GRANTS)
+
+
+@message_commands.command("retry")
+@with_appcontext
+def retry_messages() -> None:
+    """Try the jobs again that were given up."""
+
+    click.echo(f"Jobs that will be tried again: {retry_failed()}.")
 
 
 demand_commands = AppGroup("demand", help="Look after the totals.")

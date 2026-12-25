@@ -7,6 +7,12 @@ from app.demand.schemas import DemandValidationError, parse_flag
 from app.extensions import limiter
 from app.offers.agreement import set_messages, wants_messages
 from app.offers.interest import list_asked, say_yes, take_back_yes
+from app.offers.messages import list_messages, mark_read
+from app.offers.schemas import (
+    LARGEST_ID,
+    OfferValidationError,
+    read_number,
+)
 from app.offers.service import OfferNotFoundError
 from app.opportunities.reading import describe_need
 from app.routes.api.businesses import error_response
@@ -27,6 +33,7 @@ def keep_private(response):
 
 
 @my_offers_api_bp.errorhandler(DemandValidationError)
+@my_offers_api_bp.errorhandler(OfferValidationError)
 def handle_invalid(error):
     return error_response("invalid_request", str(error), 400)
 
@@ -96,3 +103,38 @@ def change_agreement():
     set_messages(g.current_user.id, allowed)
 
     return jsonify({"allowed": allowed})
+
+
+@my_offers_api_bp.get("/messages")
+@api_login_required
+def show_messages():
+    return jsonify(
+        {
+            "messages": [
+                {
+                    "id": message.id,
+                    "kind": message.kind,
+                    "offer_id": offer.id,
+                    "title": offer.title,
+                    "business": business.name,
+                    "business_id": business.id,
+                    "is_read": message.read_at is not None,
+                    "created_at": message.created_at.isoformat(),
+                }
+                for message, offer, business in list_messages(
+                    g.current_user.id
+                )
+            ]
+        }
+    )
+
+
+@my_offers_api_bp.post("/messages/read")
+@api_login_required
+@change_limit
+def read_messages():
+    data = request.get_json(silent=True)
+    up_to = read_number(data, "up_to", 1, LARGEST_ID)
+    mark_read(g.current_user.id, up_to)
+
+    return "", 204

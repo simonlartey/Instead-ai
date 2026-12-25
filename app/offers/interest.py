@@ -9,6 +9,7 @@ from typing import NamedTuple
 
 from sqlalchemy import ColumnElement, Select, and_, delete, func, or_, select
 from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.orm import InstrumentedAttribute
 
 from app.businesses.changes import record_change
 from app.businesses.models import BusinessMember, ChangeAction
@@ -16,7 +17,13 @@ from app.catalog.models import Business, BusinessStatus
 from app.demand.models import Community, ConsumerRequest, RequestStatus
 from app.demand.requests import REQUEST_LIFETIME
 from app.extensions import db
-from app.offers.models import LimitedOffer, OfferInterest, OfferState
+from app.offers.jobs import add_job
+from app.offers.models import (
+    LimitedOffer,
+    MessageKind,
+    OfferInterest,
+    OfferState,
+)
 from app.offers.service import OfferNotFoundError
 
 
@@ -25,6 +32,9 @@ INTEREST_RETENTION = timedelta(days=180)
 
 # A yes still helps the business after the goal, until it publishes.
 _ASKING = (OfferState.COLLECTING, OfferState.READY)
+
+# One person, or a column with many of them.
+_UserId = int | InstrumentedAttribute[int]
 
 
 class AskedOffer(NamedTuple):
@@ -42,14 +52,14 @@ def list_asked(user_id: int, now: datetime | None = None) -> list[AskedOffer]:
     """
 
     now = now or datetime.now(timezone.utc)
-    said_yes = _said_yes(user_id)
+    has_said_yes = said_yes(user_id)
 
     return [
         AskedOffer(*row)
         for row in db.session.execute(
             _find_asking(now)
-            .add_columns(Business, said_yes)
-            .where(or_(said_yes, _asked_for_it(user_id, now)))
+            .add_columns(Business, has_said_yes)
+            .where(or_(has_said_yes, asked_for_it(user_id, now)))
             .order_by(LimitedOffer.id.desc())
         )
     ]
@@ -71,7 +81,7 @@ def say_yes(
         _find_asking(now)
         .where(
             LimitedOffer.id == offer_id,
-            or_(_said_yes(user_id), _asked_for_it(user_id, now)),
+            or_(said_yes(user_id), asked_for_it(user_id, now)),
         )
         # Never the one from before the wait.
         .execution_options(populate_existing=True)
@@ -105,6 +115,7 @@ def say_yes(
             before={"state": OfferState.COLLECTING},
             after={"state": OfferState.READY, "action": "goal_reached"},
         )
+        add_job(offer, MessageKind.READY)
 
     db.session.commit()
 
@@ -207,7 +218,7 @@ def _find_asking(now: datetime) -> Select[tuple[LimitedOffer]]:
     )
 
 
-def _said_yes(user_id: int) -> ColumnElement[bool]:
+def said_yes(user_id: _UserId) -> ColumnElement[bool]:
     return (
         select(OfferInterest.offer_id)
         .where(
@@ -218,9 +229,9 @@ def _said_yes(user_id: int) -> ColumnElement[bool]:
     )
 
 
-def _asked_for_it(user_id: int, now: datetime) -> ColumnElement[bool]:
+def asked_for_it(user_id: _UserId, now: datetime) -> ColumnElement[bool]:
     """
-    Whether an open request of this person fits the offer.
+    Whether an open request of this person fits the offer of the query.
 
     What the person needs must be part of the need that the offer is
     for. The people of a business can't help it to reach its goal.

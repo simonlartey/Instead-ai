@@ -161,6 +161,7 @@ def create_app(config_class=Config):
         demo_commands,
         events_commands,
         gaps_commands,
+        message_commands,
         needs_commands,
         opportunities_commands,
         import_sqlite_command,
@@ -194,6 +195,7 @@ def create_app(config_class=Config):
     app.cli.add_command(demo_commands)
     app.cli.add_command(events_commands)
     app.cli.add_command(demand_commands)
+    app.cli.add_command(message_commands)
     app.cli.add_command(gaps_commands)
     app.cli.add_command(daily_command)
     app.cli.add_command(opportunities_commands)

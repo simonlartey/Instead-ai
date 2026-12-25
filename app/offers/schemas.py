@@ -10,7 +10,7 @@ LARGEST_PRICE = 10_000_000
 LONGEST_TITLE = 80
 LONGEST_DETAILS = 600
 LONGEST_NOTE = 300
-_LARGEST_ID = 2**31 - 1
+LARGEST_ID = 2**31 - 1
 
 
 class OfferValidationError(ValueError):
@@ -21,7 +21,7 @@ def parse_facts(data: Any, smallest_goal: int) -> dict[str, Any]:
     """Each field has to be there, so that nothing is lost by mistake."""
 
     return {
-        "location_id": read_number(data, "location_id", 1, _LARGEST_ID),
+        "location_id": read_number(data, "location_id", 1, LARGEST_ID),
         "title": read_text(data, "title", LONGEST_TITLE),
         "details": read_text(data, "details", LONGEST_DETAILS),
         "price_cents": _read_optional(data, "price_cents", 0, LARGEST_PRICE),
@@ -34,7 +34,7 @@ def parse_facts(data: Any, smallest_goal: int) -> dict[str, Any]:
 
 
 def read_version(data: Any) -> int:
-    return read_number(data, "version", 1, _LARGEST_ID)
+    return read_number(data, "version", 1, LARGEST_ID)
 
 
 def read_id(data: Any, name: str) -> UUID:

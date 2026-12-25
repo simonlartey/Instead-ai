@@ -32,6 +32,9 @@ services:
       WORKER_RETRY_SECONDS: "2"
       WORKER_REPAIR_SECONDS: "5"
 
+  messenger:
+    image: instead-crash-web
+
 volumes:
   demo-postgres-data:
     name: instead-crash-postgres

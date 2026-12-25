@@ -17,6 +17,7 @@ from app.businesses.models import BusinessChange, ChangeAction
 from app.catalog.models import Business, BusinessLocation
 from app.demand.models import Community
 from app.extensions import db
+from app.offers.jobs import add_job_for
 from app.offers.models import LimitedOffer, OfferState
 from app.offers.schemas import OfferValidationError
 from app.offers.steps import Action, find_target, is_allowed
@@ -270,6 +271,8 @@ def _enter(
         offer.ends_at = _end_of_day(zone, now, offer.runs_days)
     elif state == OfferState.ENDED:
         offer.ends_at = now
+
+    add_job_for(offer, state)
 
 
 def _find_zone(business: Business) -> ZoneInfo:
