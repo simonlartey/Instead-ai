@@ -1,12 +1,21 @@
 """What a person can do with the offers for something they asked for."""
 
+from datetime import timedelta
+from zoneinfo import ZoneInfo
+
 from flask import Blueprint, g, jsonify, request
 
 from app.authentication import api_login_required
 from app.demand.schemas import DemandValidationError, parse_flag
 from app.extensions import limiter
 from app.offers.agreement import set_messages, wants_messages
-from app.offers.interest import list_asked, say_yes, take_back_yes
+from app.offers.interest import (
+    PersonalOffer,
+    list_for,
+    say_yes,
+    take_back_yes,
+)
+from app.offers.models import OfferState
 from app.offers.messages import list_messages, mark_read
 from app.offers.schemas import (
     LARGEST_ID,
@@ -45,25 +54,42 @@ def handle_missing(error):
     return error_response("not_found", "This does not exist.", 404)
 
 
+def _describe(item: PersonalOffer) -> dict:
+    offer, location = item.offer, item.location
+    # It ends at midnight in its town, so the last day is the one before.
+    last_day = offer.ends_at and (
+        (offer.ends_at - timedelta(microseconds=1))
+        .astimezone(ZoneInfo(item.time_zone))
+        .date()
+        .isoformat()
+    )
+
+    return {
+        "id": offer.id,
+        "business": item.business.name,
+        "is_synthetic": offer.is_synthetic,
+        "title": offer.title,
+        "details": offer.details,
+        "price_cents": offer.price_cents,
+        "need": describe_need(offer),
+        # The business may still be asking, or not have decided yet.
+        "is_published": offer.state == OfferState.PUBLISHED,
+        "last_day": last_day,
+        "latitude": location.latitude,
+        "longitude": location.longitude,
+        "said_yes": item.said_yes,
+    }
+
+
 @my_offers_api_bp.get("/offers")
 @api_login_required
 def show_offers():
-    """Return offers that are not published yet. A yes binds nobody."""
+    """Return the offers for what this person asked for."""
 
     return jsonify(
         {
             "offers": [
-                {
-                    "id": offer.id,
-                    "business": business.name,
-                    "is_synthetic": offer.is_synthetic,
-                    "title": offer.title,
-                    "details": offer.details,
-                    "price_cents": offer.price_cents,
-                    "need": describe_need(offer),
-                    "said_yes": said_yes,
-                }
-                for offer, business, said_yes in list_asked(g.current_user.id)
+                _describe(item) for item in list_for(g.current_user.id)
             ]
         }
     )
@@ -137,4 +163,4 @@ def read_messages():
     up_to = read_number(data, "up_to", 1, LARGEST_ID)
     mark_read(g.current_user.id, up_to)
 
-    return "", 204
+    return jsonify({"read_up_to": up_to})

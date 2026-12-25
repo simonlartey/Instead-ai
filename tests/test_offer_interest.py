@@ -1,6 +1,7 @@
 """Asking people if they would want an offer, and what stays private."""
 
 from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 import pytest
 from sqlalchemy.exc import IntegrityError
@@ -22,7 +23,7 @@ from app.offers.agreement import wants_messages
 from app.offers.interest import (
     INTEREST_RETENTION,
     delete_old_interest,
-    list_asked,
+    list_for,
     say_yes,
 )
 from app.offers.service import OfferNotFoundError
@@ -122,7 +123,8 @@ def test_a_person_says_yes_and_takes_it_back(app, offer, people):
     # What only the business knows is not in the answer.
     assert set(asked) == {
         "id", "business", "is_synthetic", "title", "details", "price_cents",
-        "need", "said_yes",
+        "need", "is_published", "last_day", "latitude", "longitude",
+        "said_yes",
     }
 
     for _ in range(2):
@@ -182,6 +184,27 @@ def test_nobody_is_asked_before_and_after(app, owner, path, add, people):  # noq
     assert count() == 0
 
 
+def test_a_published_offer_is_listed_until_its_last_day(app, owner, path, add, people):  # noqa: F811, E501
+    client = sign_in(app, people[0])
+    offer = step(owner, path, add().json["offer"], "submit").json["offer"]
+    assert not client.get(MINE).json["offers"][0]["is_published"]
+
+    offer = step(owner, path, offer, "publish").json["offer"]
+    [shown] = client.get(MINE).json["offers"]
+    end = datetime.fromisoformat(offer["ends_at"])
+    local = end.astimezone(ZoneInfo("America/New_York")).date()
+    assert shown["is_published"]
+    assert shown["last_day"] == (local - timedelta(days=1)).isoformat()
+    # It is too late to ask for it. Claiming is something else.
+    assert client.put(interest(offer)).status_code == 404
+
+    user = db.session.scalar(
+        db.select(User.id).filter_by(email="person0@demo.invalid")
+    )
+    assert list_for(user, end - timedelta(seconds=1))
+    assert not list_for(user, end)
+
+
 def test_the_time_to_ask_runs_out(area, offer, people):  # noqa: F811
     user = db.session.scalar(
         db.select(User.id).filter_by(email="person0@demo.invalid")
@@ -192,8 +215,8 @@ def test_the_time_to_ask_runs_out(area, offer, people):  # noqa: F811
     )
     db.session.commit()
 
-    assert list_asked(user, end - timedelta(seconds=1))
-    assert not list_asked(user, end)
+    assert list_for(user, end - timedelta(seconds=1))
+    assert not list_for(user, end)
 
     with pytest.raises(OfferNotFoundError):
         say_yes(user, offer["id"], end)

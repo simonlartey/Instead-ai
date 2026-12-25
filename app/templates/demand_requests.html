@@ -17,6 +17,33 @@
       </div>
     </header>
 
+    <section class="my-offers" aria-labelledby="my-offers-title" data-my-offers>
+      <h2 id="my-offers-title" class="requests-list-title">
+        Offers for you
+      </h2>
+      <p class="requests-notice" data-my-offers-empty hidden>
+        There are no offers for what you asked for yet.
+      </p>
+      <ul class="requests-list" data-my-offers-list></ul>
+      <label class="requests-sharing">
+        <input
+          type="checkbox"
+          data-offer-messages
+          {% if wants_messages %}checked{% endif %}
+        />
+        <span>
+          Tell me about offers for what I asked for
+          <small>
+            Shows a number next to “My Requests” when there is something
+            new. We send no emails or texts. Turn this off at any time to
+            delete your messages.
+            <a href="{{ url_for('main.privacy') }}#offers">Learn more</a>
+          </small>
+        </span>
+      </label>
+      <p class="requests-message" data-my-offers-message role="status"></p>
+    </section>
+
     <p class="requests-notice" data-requests-area role="status"></p>
 
     <form class="requests-form" data-request-form hidden>

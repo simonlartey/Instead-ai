@@ -915,6 +915,28 @@ def test_dashboard_has_a_page_for_requests(client, app):
     assert 'type="text"' not in form
 
 
+def test_dashboard_has_a_place_for_offers(client, app):
+    authenticate_client(client, app)
+
+    def read_switch():
+        page = client.get("/dashboard").get_data(as_text=True)
+        assert "js/my-offers.js" in page
+        assert "data-offer-count hidden" in page
+
+        return page.split("data-offer-messages")[1].split("/>")[0].strip()
+
+    assert read_switch() == ""
+    client.put("/api/v1/me/messages/agreement", json={"allowed": True})
+    assert read_switch() == "checked"
+
+
+def test_privacy_page_explains_offers(client):
+    page = client.get("/privacy").get_data(as_text=True)
+
+    assert 'id="offers"' in page
+    assert "Turning it off deletes" in page
+
+
 def test_demand_sharing_switches_show_the_saved_choice(client, app):
     authenticate_client(client, app)
 

@@ -157,6 +157,8 @@ const loadRequests = async () => {
 };
 
 const renderRequestsView = async () => {
+  void renderMyOffers();
+
   try {
     await Promise.all([loadDemandAreas().then(drawDemandArea), loadRequests()]);
   } catch (error) {
@@ -173,6 +175,7 @@ const cancelRequest = async (requestId, button) => {
   try {
     await requestDemand(`/me/needs/${requestId}/cancel`, "POST");
     await loadRequests();
+    void renderMyOffers();
     showRequestsMessage("Request cancelled.");
     document.querySelector("[data-request-form] select")?.focus();
   } catch (error) {
@@ -215,6 +218,7 @@ const saveRequest = async (event) => {
         : "Request saved. Only you can see it, and it is not counted."
     );
     await loadRequests();
+    void renderMyOffers();
   } catch (error) {
     console.warn(error);
     showRequestsMessage(
