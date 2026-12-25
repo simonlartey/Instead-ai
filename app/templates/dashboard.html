@@ -327,6 +327,16 @@
                 <span>Sign out</span>
               </button>
             </form>
+
+            {% if not current_user.is_synthetic %}
+            <button
+              type="button"
+              class="profile-menu-link profile-menu-delete"
+              data-delete-account
+            >
+              Delete my account
+            </button>
+            {% endif %}
           </div>
         </div>
       </footer>
@@ -1922,6 +1932,25 @@
     </div>
   </dialog>
 
+  {% if not current_user.is_synthetic %}
+  <dialog
+    class="saved-list-dialog"
+    data-delete-account-dialog
+    aria-labelledby="delete-account-title"
+  >
+    <h2 id="delete-account-title">Delete your account?</h2>
+    <p>
+      This deletes your saved places and lists, tips, requests, offers and
+      messages, and signs you out. It can’t be undone.
+    </p>
+    <p role="alert" data-dialog-message></p>
+    <div class="saved-list-dialog-actions">
+      <button type="button" autofocus>Keep my account</button>
+      <button type="button" class="saved-list-delete">Delete account</button>
+    </div>
+  </dialog>
+  {% endif %}
+
   <p
     class="saved-places-message"
     data-saved-places-message
@@ -1932,6 +1961,11 @@
   <script
     defer
     src="{{ url_for('static', filename='vendor/lucide/lucide.js') }}"
+  ></script>
+
+  <script
+    defer
+    src="{{ url_for('static', filename='js/account.js') }}"
   ></script>
 
   <script

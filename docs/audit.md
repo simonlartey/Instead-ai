@@ -35,7 +35,7 @@ Not checked: live Google Places and OpenAI answers. The 10 held-out questions ha
 | Some needs are free text from AI | Phase 1: events accept fixed values only |
 | No request ids, structured logs or health checks | Phase 1 |
 | Rate limits and chats are in memory, so only one web process can run | Phase 4: both in Redis |
-| Accounts can't be deleted in the app | Planned with the data lifecycle work |
+| Accounts can't be deleted in the app | Phase 4: in the profile menu, also after a restore |
 
 ## What changes
 

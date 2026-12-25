@@ -79,6 +79,10 @@ class SharedSearchSessionRepository(SearchSessionRepository):
     def keep_places(self, session: SearchSession) -> None:
         self._memory.save(session)
 
+    def delete_all(self, owner_id: int) -> None:
+        self._memory.delete_all(owner_id)
+        delete_chats(self._redis, owner_id)
+
     @staticmethod
     def _warn(error: RedisError) -> None:
         logger.warning(

@@ -22,6 +22,7 @@ from app.models.usage import (
     WeeklyPlaceUsage,
 )
 from app.models.user import User
+from app.services.account_service import repeat_deletions
 
 
 SEARCH_TEXT_RETENTION = timedelta(days=30)
@@ -185,6 +186,8 @@ class UsageService:
             self._last_cleanup = today
 
         try:
+            # Soon after a restore, as the app has to start again for it.
+            repeat_deletions()
             self.delete_everything_expired()
         except SQLAlchemyError:
             db.session.rollback()

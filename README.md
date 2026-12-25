@@ -949,6 +949,16 @@ Instead counts activity per account per day, without search text or place IDs. P
 - `PUT /api/v1/usage/search-text-sharing` turns sharing on or off.
 - `/admin/usage` shows the totals to accounts in `USAGE_VIEWER_EMAILS`.
 
+### Deleting an account
+
+`DELETE /api/v1/account` deletes the signed-in account with everything about the person, in one transaction, and signs out. The profile menu has it under “Delete my account”. The only owner of a business has to make somebody else an owner first. [ADR 27](docs/adr/0027-delete-account.md) says what is kept.
+
+After restoring a backup, delete the accounts again that came back with it. The first request to the app does it too:
+
+```bash
+python -m flask --app run.py accounts delete-again
+```
+
 ### Student-deal endpoints
 
 The project includes API modules for student-deal submission and moderation. Refer to:

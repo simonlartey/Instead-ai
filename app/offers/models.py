@@ -290,13 +290,19 @@ class OfferClaim(db.Model):
         CheckConstraint(
             "expires_at > created_at", name="ck_offer_claims_time"
         ),
+        CheckConstraint(
+            "user_id IS NOT NULL OR "
+            "(state = 'redeemed' AND code_hash IS NULL)",
+            name="ck_offer_claims_user",
+        ),
         Index("ix_offer_claims_user", "user_id"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     offer_id: Mapped[int] = mapped_column(nullable=False)
     business_id: Mapped[int] = mapped_column(nullable=False)
-    user_id: Mapped[int] = mapped_column(nullable=False)
+    # Empty if the place was used and the account is gone.
+    user_id: Mapped[int | None]
     is_synthetic: Mapped[bool] = mapped_column(nullable=False)
     request_id: Mapped[UUID] = mapped_column(Uuid, nullable=False)
     # The code itself is never saved. Empty until somebody opens it.

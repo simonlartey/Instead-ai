@@ -28,3 +28,8 @@ class SearchSessionRepository(ABC):
     def keep_places(self, session: SearchSession) -> None:
         """Remember places that were looked up again for this session."""
         raise NotImplementedError
+
+    @abstractmethod
+    def delete_all(self, owner_id: int) -> None:
+        """Delete every session of this user."""
+        raise NotImplementedError

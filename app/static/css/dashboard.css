@@ -484,6 +484,15 @@ svg {
   text-decoration: underline;
 }
 
+.profile-menu-delete {
+  width: 100%;
+  min-height: 40px;
+  color: var(--dashboard-muted);
+  background: transparent;
+  border: 0;
+  text-align: left;
+}
+
 .profile-menu-signout {
   display: flex;
   width: 100%;

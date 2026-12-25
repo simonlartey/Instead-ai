@@ -41,6 +41,7 @@ from app.opportunities.finding import (
     make_opportunities,
 )
 from app.opportunities.scoring import Kind
+from app.services.account_service import repeat_deletions
 from app.services.demo_demand import add_demo_demand
 from app.services.demo_service import (
     DemoError,
@@ -51,6 +52,16 @@ from app.services.demo_service import (
 )
 from app.services.sqlite_import import ImportRefused, import_sqlite
 from app.startup import DEMO_ENVIRONMENTS, StartupError, check_database
+
+
+account_commands = AppGroup("accounts", help="Look after accounts.")
+
+
+@account_commands.command("delete-again")
+def delete_again() -> None:
+    """Delete accounts again that came back with a backup."""
+
+    click.echo(f"{repeat_deletions()} accounts were deleted again.")
 
 
 demo_commands = AppGroup("demo", help="Set up a demo.")
