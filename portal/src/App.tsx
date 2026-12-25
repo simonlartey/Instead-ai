@@ -7,6 +7,7 @@ import { EvidencePage } from "./EvidencePage";
 import { Layout } from "./Layout";
 import { OpportunityList } from "./OpportunityList";
 import { Problem } from "./Problem";
+import { Team } from "./Team";
 import { useLoad } from "./useLoad";
 
 const NOT_FOUND = <Problem error={new ApiError(404)} retry={() => undefined} />;
@@ -60,6 +61,10 @@ export function App() {
           element={<EvidencePage />}
         />
         <Route path=":businessId/catalog" element={<Catalog />} />
+        <Route
+          path=":businessId/team"
+          element={<Team reloadBusinesses={retry} />}
+        />
         <Route path="*" element={NOT_FOUND} />
       </Route>
     </Routes>

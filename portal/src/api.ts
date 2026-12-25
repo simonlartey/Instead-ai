@@ -1,11 +1,13 @@
 // What Flask answers. tests/test_portal_contract.py compares the example
 // in testing/ with a real answer, so that both sides stay the same.
 
+export type Role = "owner" | "manager" | "staff";
+
 export interface Business {
   id: number;
   name: string;
   is_synthetic: boolean;
-  role: "owner" | "manager" | "staff";
+  role: Role;
 }
 
 export interface MyBusiness extends Business {
@@ -186,6 +188,19 @@ export interface CatalogPage {
   locations: CatalogLocation[];
 }
 
+export interface Member {
+  user_id: number;
+  email: string;
+  role: Role;
+  is_you: boolean;
+}
+
+export interface TeamPage {
+  business: Business;
+  choices: { roles: Choice[] };
+  members: Member[];
+}
+
 export class ApiError extends Error {
   readonly status: number;
   // What the server says about a change that it refused.
@@ -330,5 +345,46 @@ export function changeHours(
     "PUT",
     `${catalogPath(businessId)}/locations/${location.id}/hours`,
     { week, days, version: location.hours.version },
+  );
+}
+
+function teamPath(businessId: string): string {
+  return `/businesses/${encodeURIComponent(businessId)}/members`;
+}
+
+export function loadTeam(
+  businessId: string,
+  signal: AbortSignal,
+): Promise<TeamPage> {
+  return load(teamPath(businessId), signal);
+}
+
+export function addMember(
+  businessId: string,
+  email: string,
+  role: string,
+): Promise<void> {
+  return send("POST", teamPath(businessId), { email, role });
+}
+
+/** The role that was seen goes along, so that no newer one is replaced. */
+export function changeRole(
+  businessId: string,
+  member: Member,
+  role: string,
+): Promise<void> {
+  return send("PUT", `${teamPath(businessId)}/${member.user_id}`, {
+    role,
+    seen_role: member.role,
+  });
+}
+
+export function removeMember(
+  businessId: string,
+  member: Member,
+): Promise<void> {
+  return send(
+    "DELETE",
+    `${teamPath(businessId)}/${member.user_id}?seen_role=${member.role}`,
   );
 }

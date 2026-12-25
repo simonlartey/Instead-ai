@@ -7,29 +7,33 @@ import type {
   EvidencePage,
   MyBusiness,
   OpportunityPage,
+  TeamPage,
 } from "../api";
 import { App } from "../App";
 import catalog from "./catalog.json";
 import evidence from "./evidence.json";
 import example from "./page.json";
+import team from "./team.json";
 
 export const PAGE = example as OpportunityPage;
 export const EVIDENCE = evidence as EvidencePage;
 
 export const CATALOG = catalog as CatalogPage;
+export const TEAM = team as TeamPage;
 
 export const NOODLE_BAR: MyBusiness = {
   id: 1,
   name: "Invented Noodle Bar",
   is_synthetic: true,
   role: "owner",
-  permissions: ["edit_catalog", "see_opportunities"],
+  permissions: ["edit_catalog", "manage_team", "see_opportunities"],
 };
 export const COFFEE: MyBusiness = {
   ...NOODLE_BAR,
   id: 3,
   name: "Invented Corner Coffee",
   role: "manager",
+  permissions: ["edit_catalog", "see_opportunities"],
 };
 
 /** An error with the reason that the server gives. */
@@ -44,6 +48,7 @@ type Answer =
   | CatalogPage
   | EvidencePage
   | OpportunityPage
+  | TeamPage
   | number;
 
 /** A change that was sent. */

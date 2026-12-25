@@ -122,6 +122,15 @@ def test_the_catalog_example_is_like_a_real_answer(app):
     assert differ(describe(example), describe(real)) == []
 
 
+def test_the_team_example_is_like_a_real_answer(app, places):  # noqa: F811
+    real = sign_in(app, "owner").get(
+        f"/api/v1/businesses/{places['one']}/members"
+    ).json
+
+    example = json.loads((EXAMPLES / "team.json").read_text())
+    assert differ(describe(example), describe(real)) == []
+
+
 def test_the_portal_is_tested_with_real_answers(area, load):  # noqa: F811
     """If this fails, change the example and portal/src/api.ts too."""
 

@@ -419,6 +419,14 @@ dd {
   background: var(--navy);
 }
 
+.edit > label + .actions {
+  margin-top: 16px;
+}
+
+.members select {
+  min-width: 8em;
+}
+
 .edit label {
   display: grid;
   justify-items: start;

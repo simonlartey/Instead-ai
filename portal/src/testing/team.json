@@ -1,0 +1,29 @@
+{
+  "business": {
+    "id": 1,
+    "is_synthetic": true,
+    "name": "Invented Noodle Bar",
+    "role": "owner"
+  },
+  "choices": {
+    "roles": [
+      { "value": "owner", "label": "Owner" },
+      { "value": "manager", "label": "Manager" },
+      { "value": "staff", "label": "Staff" }
+    ]
+  },
+  "members": [
+    {
+      "user_id": 1,
+      "email": "ada.example@demo.invalid",
+      "role": "owner",
+      "is_you": true
+    },
+    {
+      "user_id": 2,
+      "email": "ben.sample@demo.invalid",
+      "role": "staff",
+      "is_you": false
+    }
+  ]
+}

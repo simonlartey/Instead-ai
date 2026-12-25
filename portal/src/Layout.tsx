@@ -17,6 +17,7 @@ const PARTS = [
     permission: "see_opportunities",
   },
   { path: "catalog", name: "What you offer", permission: "edit_catalog" },
+  { path: "team", name: "Your team", permission: "manage_team" },
 ];
 
 export function Layout({ businesses }: { businesses: MyBusiness[] }) {
@@ -59,11 +60,16 @@ export function Layout({ businesses }: { businesses: MyBusiness[] }) {
             <select
               value={current?.id ?? ""}
               onChange={(event) => {
-                // Stay in the same part of the portal.
+                // Stay in the same part of the portal, if the role allows it.
+                const { value } = event.target;
+                const next = businesses.find(({ id }) => String(id) === value);
+                const allowed = PARTS.filter(({ permission }) =>
+                  next?.permissions.includes(permission),
+                );
                 const part =
-                  PARTS.find(({ path }) => pathname.endsWith(`/${path}`)) ??
-                  PARTS[0];
-                void navigate(`/${event.target.value}/${part?.path ?? ""}`);
+                  allowed.find(({ path }) => pathname.endsWith(`/${path}`)) ??
+                  allowed[0];
+                void navigate(`/${value}/${part?.path ?? ""}`);
               }}
             >
               {current === undefined && <option value="">Choose one</option>}
