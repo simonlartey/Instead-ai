@@ -9,6 +9,17 @@ from tests.test_deployment_mark import FLASK, new_database, run  # noqa: F401
 
 BEFORE = "e3a9c7d25f14"
 ROLE = "instead_test_owner"
+# The role belongs to the server, so other tests may have made it.
+LET_IN = f"""
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'instead_business')
+    THEN
+        CREATE ROLE instead_business NOLOGIN;
+    END IF;
+    GRANT instead_business TO {ROLE};
+END $$
+"""
 
 PHASE_1_DATA = """
 INSERT INTO communities (name, latitude, longitude, radius_km, time_zone,
@@ -105,15 +116,16 @@ def owned_database():
     admin.dispose()
 
 
-def test_a_role_that_may_not_add_extensions(owned_database):
+def test_an_owner_with_few_rights(owned_database):
     as_admin, address = owned_database
     result = run([*FLASK, "db", "upgrade", BEFORE], address)
     assert result.returncode == 0, result.stderr
     engine = create_engine(as_admin)
 
-    for name, message in (
-        ("postgis", "The catalog needs PostGIS"),
-        ("vector", "need pgvector"),
+    for message, statement in (
+        ("The catalog needs PostGIS", "CREATE EXTENSION postgis"),
+        ("need pgvector", "CREATE EXTENSION vector"),
+        ("need the role instead_business", LET_IN),
     ):
         result = run([*FLASK, "db", "upgrade"], address)
         assert result.returncode != 0
@@ -124,10 +136,10 @@ def test_a_role_that_may_not_add_extensions(owned_database):
             assert connection.scalar(
                 text("SELECT version_num FROM alembic_version")
             ) == BEFORE
-            connection.execute(text(f"CREATE EXTENSION {name}"))
+            connection.execute(text(statement))
 
     engine.dispose()
 
-    for command in ("upgrade", "check"):
-        result = run([*FLASK, "db", command], address)
+    for command in (["upgrade"], ["check"], ["downgrade", BEFORE]):
+        result = run([*FLASK, "db", *command], address)
         assert result.returncode == 0, result.stderr

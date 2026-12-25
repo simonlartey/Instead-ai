@@ -1,4 +1,6 @@
 import os
+import runpy
+from pathlib import Path
 
 import pytest
 from sqlalchemy import make_url, text
@@ -21,6 +23,9 @@ if "test" not in (make_url(TEST_DATABASE_URL).database or ""):
     )
 
 
+MIGRATIONS = Path(__file__).parents[1] / "migrations/versions"
+
+
 class TestConfig:
     TESTING = True
     ENVIRONMENT = "test"
@@ -28,6 +33,14 @@ class TestConfig:
     DEMAND_CODE_KEY = "test-demand-code-key"
     SQLALCHEMY_DATABASE_URI = TEST_DATABASE_URL
     SQLALCHEMY_TRACK_MODIFICATIONS = False
+
+
+def read_row_rules():
+    """The models don't know who sees which row. The migration does."""
+
+    [path] = MIGRATIONS.glob("5e9d3c71ab84_*.py")
+
+    return runpy.run_path(str(path))["UPGRADE"]
 
 
 @pytest.fixture(scope="session")
@@ -45,6 +58,11 @@ def engine():
 
         db.drop_all()
         db.create_all()
+
+        with db.engine.begin() as connection:
+            for statement in read_row_rules():
+                connection.execute(text(statement))
+
         engine = db.engine
 
     # No app stays active here, or commands would use its settings.

@@ -10,6 +10,7 @@ from typing import Any, TypeVar
 
 from flask import current_app, g, request
 
+from app.businesses.isolation import stay_in_business
 from app.businesses.members import (
     BusinessNotFoundError,
     Membership,
@@ -59,6 +60,7 @@ def check_access() -> None:
     g.membership = find_membership(
         g.current_user.id, business_id, permission
     )
+    stay_in_business(business_id)
 
 
 def current_membership() -> Membership:
