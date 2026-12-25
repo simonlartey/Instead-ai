@@ -2,10 +2,12 @@
 
 from collections.abc import Iterable
 from datetime import date, datetime, timedelta, timezone
+from typing import Any
 from uuid import UUID, uuid5
 
 from flask import current_app
 from sqlalchemy import ScalarSelect, delete, func, select
+from sqlalchemy.orm import contains_eager
 
 from app.catalog.models import BusinessLocation, CatalogOffering
 from app.demand.choices import (
@@ -21,14 +23,16 @@ from app.demand.models import Community
 from app.demand.trends import Trend, judge_trend, read_weeks
 from app.extensions import db
 from app.gaps.evidence import GroupedNeed, WeekPart
-from app.gaps.models import Decision, GapDecision
+from app.gaps.models import GapDecision
 from app.gaps.supply import Cover, check_supply
 from app.needs.models import NeedGroup
-from app.opportunities.models import Opportunity
+from app.opportunities.models import Opportunity, kind_of
 from app.opportunities.scoring import (
     ENOUGH_OFFERS,
+    KINDS,
     SCORE_VERSION,
     Doubt,
+    Kind,
     judge_sureness,
     score_parts,
 )
@@ -63,7 +67,7 @@ def make_opportunities(now: datetime | None = None) -> int:
     for community in db.session.scalars(
         select(Community).order_by(Community.id)
     ).all():
-        decisions = _load_missing(community)
+        decisions = _load_decisions(community)
         db.session.execute(
             delete(Opportunity).where(
                 Opportunity.decision_id.in_(
@@ -74,8 +78,13 @@ def make_opportunities(now: datetime | None = None) -> int:
         weeks = read_weeks(community, now) if decisions else {}
 
         for decision in decisions:
+            kind = kind_of(decision)
+
+            if kind is None:
+                continue
+
             trend = judge_trend(weeks[Category(decision.category)])
-            db.session.add(_make(community, decision, trend, now))
+            db.session.add(_make(community, decision, kind, trend, now))
             count += 1
 
     db.session.commit()
@@ -87,30 +96,30 @@ def list_opportunities(community: Community) -> list[Opportunity]:
     """
     Return the newest ones, the most important first.
 
-    What the catalog shows to be missing comes before what it doesn't
-    know, whatever the scores are.
+    Likely gaps come first, and what the catalog doesn't know comes
+    last, whatever the scores are.
     """
 
-    return list(
-        db.session.scalars(
-            select(Opportunity)
-            .join(Opportunity.decision)
-            .where(
-                GapDecision.community_id == community.id,
-                GapDecision.day == _newest_day(community),
-            )
-            .order_by(
-                (GapDecision.decision != Decision.LIKELY_GAP),
-                Opportunity.score.desc(),
-                GapDecision.asked_at_least.desc(),
-                # The rest only keeps the order the same each time.
-                GapDecision.category,
-                GapDecision.time_window,
-                GapDecision.week_part,
-                GapDecision.max_price_cents,
-                GapDecision.needs,
-            )
+    found = db.session.scalars(
+        select(Opportunity)
+        .join(Opportunity.decision)
+        .where(
+            GapDecision.community_id == community.id,
+            GapDecision.day == _newest_day(community),
         )
+        .options(contains_eager(Opportunity.decision))
+    )
+
+    return sorted(found, key=_place)
+
+
+def _place(item: Opportunity) -> tuple[Any, ...]:
+    return (
+        KINDS.index(item.kind) if item.kind else len(KINDS),
+        -item.score,
+        -item.decision.asked_at_least,
+        # This only keeps the order the same each time.
+        item.need_id,
     )
 
 
@@ -178,22 +187,23 @@ def _newest_day(community: Community) -> ScalarSelect[date]:
     )
 
 
-def _load_missing(community: Community) -> list[GapDecision]:
+def _load_decisions(community: Community) -> list[GapDecision]:
     return list(
         db.session.scalars(
             select(GapDecision).where(
                 GapDecision.community_id == community.id,
                 GapDecision.day == _newest_day(community),
-                GapDecision.decision.in_(
-                    [Decision.LIKELY_GAP, Decision.SAID_NO]
-                ),
             )
         )
     )
 
 
 def _make(
-    community: Community, decision: GapDecision, trend: Trend, now: datetime
+    community: Community,
+    decision: GapDecision,
+    kind: Kind,
+    trend: Trend,
+    now: datetime,
 ) -> Opportunity:
     parts = score_parts(
         asked=decision.asked_at_least,
@@ -212,7 +222,7 @@ def _make(
         **vars(parts),
         direction=trend.direction,
         change_percent=trend.change_percent,
-        sureness=judge_sureness(Decision(decision.decision), doubts),
+        sureness=judge_sureness(kind, doubts),
         doubts=doubts,
     )
 
@@ -220,7 +230,7 @@ def _make(
 def _find_doubts(
     community: Community, decision: GapDecision, now: datetime
 ) -> Iterable[Doubt]:
-    if decision.cover == Cover.UNKNOWN:
+    if decision.cover == Cover.UNKNOWN or decision.unknown_weekdays:
         yield Doubt.SUPPLY_NOT_KNOWN
 
     if decision.known_offers < ENOUGH_OFFERS:
@@ -229,7 +239,7 @@ def _find_doubts(
     if _is_aging(decision, now):
         yield Doubt.AGING_DATA
 
-    if _fits_on_other_days(community, decision, now):
+    if _do_days_matter(community, decision, now):
         yield Doubt.DAYS_MATTER
 
     if not decision.found_at_least + decision.not_found_at_least:
@@ -263,9 +273,12 @@ def _is_aging(decision: GapDecision, now: datetime) -> bool:
     return any(moment and moment < limit for moment in dates)
 
 
-def _fits_on_other_days(
+def _do_days_matter(
     community: Community, decision: GapDecision, now: datetime
 ) -> bool:
+    if decision.cover == Cover.SOME_DAYS:
+        return True
+
     need = GroupedNeed(
         Category(decision.category),
         TimeWindow(decision.time_window) if decision.time_window else None,
@@ -275,4 +288,9 @@ def _fits_on_other_days(
     )
     cover = check_supply(community, need.to_wish(), now).cover
 
-    return cover not in (Cover.NONE, Cover.UNKNOWN)
+    better = {Cover.FULL, Cover.SOME_DAYS}
+
+    if decision.cover != Cover.FAR_AWAY:
+        better.add(Cover.FAR_AWAY)
+
+    return cover in better

@@ -20,7 +20,7 @@ from app.demand.totals import find_wrong_totals, recount
 from app.demand.trends import describe_trend, read_weeks
 from app.extensions import db
 from app.gaps.decisions import count_decisions, make_decisions
-from app.models import Community
+from app.models import Community, Opportunity
 from app.needs.groups import describe_group, group_sentences, list_groups
 from app.opportunities.daily import run_daily_steps
 from app.opportunities.finding import (
@@ -29,6 +29,7 @@ from app.opportunities.finding import (
     list_related_groups,
     make_opportunities,
 )
+from app.opportunities.scoring import Kind
 from app.services.demo_demand import add_demo_demand
 from app.services.demo_service import (
     DemoError,
@@ -297,7 +298,7 @@ def find_opportunities() -> None:
             doubts = f" ({', '.join(item.doubts)})" if item.doubts else ""
             click.echo(
                 f"  {item.score:3} {describe_need(decision)}\n"
-                f"      {decision.decision}, sureness {item.sureness}"
+                f"      {_describe_kind(item)}, sureness {item.sureness}"
                 f"{doubts}\n"
                 f"      demand {item.demand}, unmet {_show(item.unmet)}, "
                 f"trend {_show(item.trend)}; "
@@ -306,6 +307,13 @@ def find_opportunities() -> None:
 
             for group in list_related_groups(decision):
                 click.echo(f"      they write about {describe_group(group)}")
+
+
+def _describe_kind(item: Opportunity) -> str:
+    if item.kind != Kind.PARTLY_COVERED:
+        return str(item.kind)
+
+    return f"{item.kind} ({item.decision.cover})"
 
 
 def _show(part: int | None) -> str:

@@ -3,6 +3,7 @@
 import pytest
 
 from app.models import GapDecision
+from app.opportunities.scoring import Kind
 from evaluation.opportunities import (
     ORDERS,
     Item,
@@ -13,7 +14,7 @@ from evaluation.opportunities import (
 )
 
 
-def item(grade, score, *, asked=10, searched=10, is_gap=True):
+def item(grade, score, *, asked=10, searched=10, kind="likely_gap"):
     return Item(
         case="x",
         grade=grade,
@@ -23,7 +24,7 @@ def item(grade, score, *, asked=10, searched=10, is_gap=True):
         not_found=10,
         known=1.0,
         score=score,
-        is_gap=is_gap,
+        kind=score and Kind(kind),
     )
 
 
@@ -40,22 +41,30 @@ def test_a_grade_is_people_times_what_is_missing(people, unmet, expected):
 def test_the_best_order_scores_one():
     items = [item(1, 50), item(3, 90), item(0, 20)]
 
-    assert score_order(items, ORDERS["score, version 1"]) == 1
+    assert score_order(items, ORDERS["version 2"]) == 1
     assert score_order(items, sort_found(lambda one: -one.score)) < 1
 
 
 def test_what_is_not_found_costs_points():
     items = [item(3, 90), item(3, None)]
 
-    assert score_order(items, ORDERS["score, version 1"]) < 1
+    assert score_order(items, ORDERS["version 2"]) < 1
     assert score_order(items, ORDERS["all needs, by people"]) == 1
 
 
-def test_gaps_come_before_what_people_say_no_to():
-    items = [item(0, 95, is_gap=False), item(3, 60)]
+def test_the_kinds_have_an_order():
+    items = [
+        item(1, 99, kind="said_no"),
+        item(2, 80, kind="partly_covered"),
+        item(3, 60),
+    ]
 
-    assert score_order(items, ORDERS["score, version 1"]) == 1
-    assert score_order(items, ORDERS["score, gaps not first"]) < 1
+    assert score_order(items, ORDERS["version 2"]) == 1
+    assert score_order(items, ORDERS["version 2, mixed"]) < 1
+    assert [one.grade for one in ORDERS["version 1"](items)] == [3, 1]
+    assert [one.grade for one in ORDERS["version 2, mixed"](items)] == [
+        2, 3, 1
+    ]
 
 
 def test_a_need_finds_its_story():

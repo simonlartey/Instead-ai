@@ -17,8 +17,9 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.demand.models import one_of
 from app.demand.trends import Direction
 from app.extensions import db
-from app.gaps.models import GapDecision
-from app.opportunities.scoring import Sureness
+from app.gaps.models import Decision, GapDecision
+from app.gaps.supply import Cover
+from app.opportunities.scoring import Kind, Sureness, find_kind
 
 
 class Opportunity(db.Model):
@@ -74,4 +75,17 @@ class Opportunity(db.Model):
     )
     made_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+    @property
+    def kind(self) -> Kind | None:
+        return kind_of(self.decision)
+
+
+def kind_of(decision: GapDecision) -> Kind | None:
+    return find_kind(
+        Decision(decision.decision),
+        Cover(decision.cover),
+        found=decision.found_at_least,
+        not_found=decision.not_found_at_least,
     )

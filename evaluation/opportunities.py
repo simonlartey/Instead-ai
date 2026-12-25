@@ -21,9 +21,10 @@ from app.demand.totals import find_wrong_totals, recount
 from app.extensions import db
 from app.gaps.decisions import make_decisions
 from app.gaps.evidence import WEEKDAYS_OF, WeekPart
-from app.gaps.models import Decision, GapDecision
+from app.gaps.models import GapDecision
 from app.opportunities.finding import list_opportunities, make_opportunities
 from app.opportunities.models import Opportunity
+from app.opportunities.scoring import KINDS, Kind
 from evaluation.metrics import ndcg_at_k
 from evaluation.reading import note_final_use
 from simulation.generate import generate
@@ -53,7 +54,17 @@ class Item(NamedTuple):
     known: float
     # Empty if the system doesn't call it an opportunity.
     score: int | None
-    is_gap: bool
+    kind: Kind | None
+
+    @property
+    def place(self) -> int:
+        """Likely gaps first, for sorting from high to low."""
+
+        return -KINDS.index(self.kind) if self.kind else -len(KINDS)
+
+    @property
+    def is_known(self) -> bool:
+        return self.kind != Kind.SAID_NO
 
     @property
     def said_no(self) -> float:
@@ -98,10 +109,13 @@ ORDERS: dict[str, Order] = {
     "expected customers": sort_found(
         lambda item: item.asked * item.said_no
     ),
-    "score, version 1": sort_found(lambda item: (item.is_gap, item.score)),
-    "score, gaps not first": sort_found(lambda item: item.score),
-    "score with catalog quality": sort_found(
-        lambda item: (item.is_gap, with_quality(item))
+    "version 1": lambda items: sort_found(
+        lambda item: (item.place, item.score)
+    )([item for item in items if item.kind != Kind.PARTLY_COVERED]),
+    "version 2": sort_found(lambda item: (item.place, item.score)),
+    "version 2, mixed": sort_found(lambda item: (item.is_known, item.score)),
+    "version 2, with quality": sort_found(
+        lambda item: (item.place, with_quality(item))
     ),
 }
 
@@ -143,7 +157,7 @@ def make_items(
     opportunities: Iterable[Opportunity],
     cases: Sequence[dict[str, Any]],
 ) -> list[Item]:
-    scores = {item.decision_id: item.score for item in opportunities}
+    found = {item.decision_id: item for item in opportunities}
 
     return [
         Item(
@@ -154,8 +168,8 @@ def make_items(
             found=decision.found_at_least,
             not_found=decision.not_found_at_least,
             known=decision.known_offers / max(1, decision.offers),
-            score=scores.get(decision.id),
-            is_gap=decision.decision == Decision.LIKELY_GAP,
+            score=found[decision.id].score if decision.id in found else None,
+            kind=found[decision.id].kind if decision.id in found else None,
         )
         for decision in decisions
         if (case := find_case(decision, cases)) is not None
