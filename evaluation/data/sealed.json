@@ -1,6 +1,6 @@
 {
   "note": "Sealed questions about Larkmere, which is invented. Score them only to confirm a finished change, with python -m evaluation --sealed and the reason. Each use is added to opened. Do not tune search to them.",
-  "opened": [],
+  "opened": [{"day": "2026-12-25", "reason": "end of Phase 2 check (d7f44f0)"}, {"day": "2026-12-25", "reason": "end of Phase 2 check (2ed2d4d)"}],
   "questions": [
     {"id": "s01", "held_out": true, "text": "dim sum or noodles after a late rehearsal, 11 pm", "asked_at": "wed 23:00", "intent": {"search_query": "chinese noodles open late", "category": "restaurant", "cuisine": "chinese", "preferences": ["open late"], "open_now": true}, "firm_needs": [{"type": ["chinese_restaurant", "ramen_restaurant"]}, {"open_at": "asked"}], "soft_needs": [{"max_price": 1}], "grades": {"larkmere-16": 2}},
     {"id": "s02", "held_out": true, "text": "eggs and toast at six in the morning", "asked_at": "tue 06:00", "intent": {"search_query": "early breakfast", "category": "diner", "preferences": ["breakfast"], "open_now": true}, "firm_needs": [{"type": ["diner", "bakery", "cafe"]}, {"open_at": "asked"}], "soft_needs": [{"max_price": 1}], "grades": {"larkmere-08": 2, "larkmere-29": 2, "larkmere-31": 2}},

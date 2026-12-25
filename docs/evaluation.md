@@ -467,3 +467,16 @@ It uses the `demo` towns with the seeds 1 to 5, and takes about 3 minutes. The n
 - **Partly covered needs are often missed.** On the final stories, the weekend repairs in Fennimoor were listed in 1 of 5 versions of the towns. In the others, not more people said "not found" than "found".
 - **There are very few cases.** Only 1, 2 and 3 stories in tuning, choosing and final have something missing, and in most of them the grade is 3. Other seeds change the people, but not the stories.
 - **The weights are not tested.** They are set by hand. Only offers that work or don't work in real life could show if they are right.
+
+## Search after Phase 2
+
+Phase 2 was not meant to change search. To check that, the 13 sealed questions about the invented town Larkmere were scored with the code before it (commit `d7f44f0`) and after it (`2ed2d4d`). They had not been used before.
+
+| | Before Phase 2 | After Phase 2 | Best possible |
+|---|---|---|---|
+| NDCG@5 | 0.832 | 0.832 | 1.000 |
+| Firm needs in the top 3 | 67% | 67% | 85% |
+
+Each of the 13 questions also scored the same in both runs. The runs were made in a separate copy of the code, so their two entries in `evaluation/data/sealed.json` were added by hand afterwards.
+
+So search did not get worse on an invented town, without the AI step. This says nothing about live results, with real places and the assistant.
