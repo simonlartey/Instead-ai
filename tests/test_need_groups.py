@@ -181,6 +181,16 @@ def test_groups_do_not_change_a_decision_about_gaps(town):
     assert decide() == before == [("unclear", 5)]
 
 
+def test_the_command_shows_only_large_groups(town, app):
+    write(town, RAMEN, range(1, 6))
+    write(town, BURGER, [6])
+    output = app.test_cli_runner().invoke(args=["needs", "group"]).output
+
+    assert "New sentences in groups: 6." in output
+    assert "Food and meals: dinner, ramen, at least 5 people" in output
+    assert "burger" not in output
+
+
 def test_words_of_a_name():
     people = [{"ramen", "dinner"}] * 5 + [{"dinner"}, {"Oak Street"}]
 
