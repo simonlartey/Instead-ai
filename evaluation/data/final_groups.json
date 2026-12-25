@@ -1,0 +1,4 @@
+{
+  "note": "The final stories are scored only when everything is chosen, with python -m evaluation.groups compare --final and the reason. Nothing is tuned after that.",
+  "uses": []
+}

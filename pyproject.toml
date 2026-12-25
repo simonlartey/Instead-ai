@@ -66,8 +66,8 @@ warn_redundant_casts = true
 warn_unused_ignores = true
 
 [[tool.mypy.overrides]]
-# Only in the image of infra/needs.
-module = ["numpy", "onnxruntime", "tokenizers"]
+# Only in the image of infra/needs, or in requirements-evaluation.txt.
+module = ["numpy", "onnxruntime", "sklearn.*", "tokenizers"]
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
