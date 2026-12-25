@@ -41,6 +41,7 @@ from app.services.demo_demand import add_demo_demand
 from app.services.demo_service import (
     DemoError,
     add_demo_community,
+    add_demo_members,
     add_demo_people,
     mark_database_as_demo,
 )
@@ -83,11 +84,13 @@ def seed() -> None:
         check_database(current_app._get_current_object())
         added = add_demo_people()
         businesses = add_demo_community()
+        members = add_demo_members()
     except (DemoError, StartupError) as error:
         raise click.ClickException(str(error)) from error
 
     click.echo(f"Demo people added: {added}.")
     click.echo(f"Demo businesses added: {businesses}.")
+    click.echo(f"Demo members added: {members}.")
 
 
 @demo_commands.command("demand")

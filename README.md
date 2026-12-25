@@ -258,6 +258,7 @@ Dashboard refresh
 - HTML
 - CSS
 - JavaScript
+- React and TypeScript, only for the business portal
 - Jinja templates
 - Google Maps JavaScript integration when configured
 
@@ -313,6 +314,7 @@ instead-ai/
 │   └── walkthrough-phase-1.md   # The path of one request, from the button to the total
 ├── infra/                       # Databases for development, the demo stack and the crash demo
 ├── migrations/                  # Alembic migration environment and revisions
+├── portal/                      # Business portal, in React and TypeScript
 ├── services/events/             # Go service that saves measurements and delivers events
 ├── simulation/                  # Makes invented towns. The app never uses it
 ├── tests/                       # Unit and integration tests
@@ -608,6 +610,8 @@ mypy
 
 To use another PostgreSQL, set `TEST_DATABASE_URL` to an empty throwaway database, because the tests drop their tables. `TEST_REDIS_URL` sets another Redis.
 
+The business portal has its own checks, in [portal/README.md](portal/README.md).
+
 Check a running demo the way a visitor uses it:
 
 ```bash
@@ -856,6 +860,8 @@ python -m flask --app run.py business remove-member 1 owner@example.com
 - `GET /api/v1/me/businesses` returns the person's businesses with role and permissions.
 - `GET /api/v1/businesses/<id>/opportunities` returns what is missing in the area, for owners and managers. Choose with `category` and `time_window`, and page with `limit` (at most 50) and `cursor`.
 - `GET /api/v1/businesses/<id>/opportunities/<opportunity id>` adds the offers that were compared, the weeks and related groups.
+
+The page at `/business` lists the businesses of a person. It has to be built once, see [portal/README.md](portal/README.md).
 
 Everyone else gets the same 404 as for a business that doesn't exist. Numbers of people are rounded down, and `null` if they are too small.
 

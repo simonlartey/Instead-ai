@@ -2,9 +2,12 @@
 *
 !app
 !migrations
+!portal
 !config.py
 !requirements.txt
 !requirements-needs.txt
 !run.py
+portal/node_modules
+app/static/portal
 **/__pycache__
 **/.DS_Store

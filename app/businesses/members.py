@@ -51,6 +51,15 @@ def list_memberships(user_id: int) -> list[Membership]:
     ]
 
 
+def can_open_portal(user_id: int) -> bool:
+    """Return if this person may do anything in some business."""
+
+    return any(
+        list_permissions(membership.role)
+        for membership in list_memberships(user_id)
+    )
+
+
 def find_membership(
     user_id: int, business_id: int, permission: Permission
 ) -> Membership:
