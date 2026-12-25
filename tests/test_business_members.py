@@ -94,7 +94,7 @@ def test_the_service_checks_the_permission(places):
 
 def test_an_unknown_role_may_do_nothing():
     assert list_permissions("admin") == frozenset()
-    assert list_permissions("staff") == frozenset()
+    assert list_permissions("staff") == {Permission.REDEEM_OFFERS}
 
 
 def test_only_known_people_of_the_same_kind_are_added(places):

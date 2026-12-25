@@ -15,6 +15,7 @@ from sqlalchemy import (
     ForeignKeyConstraint,
     Index,
     Integer,
+    LargeBinary,
     SmallInteger,
     String,
     UniqueConstraint,
@@ -265,6 +266,12 @@ class OfferClaim(db.Model):
             "request_id",
             name="uq_offer_claims_request",
         ),
+        # Lets a redemption name the claim and its business together.
+        UniqueConstraint("id", "business_id", name="uq_offer_claims_business"),
+        # A code belongs to one place of one business.
+        UniqueConstraint(
+            "business_id", "code_hash", name="uq_offer_claims_code"
+        ),
         # Never two places for one person, whatever the code does.
         Index(
             "uq_offer_claims_person",
@@ -292,6 +299,8 @@ class OfferClaim(db.Model):
     user_id: Mapped[int] = mapped_column(nullable=False)
     is_synthetic: Mapped[bool] = mapped_column(nullable=False)
     request_id: Mapped[UUID] = mapped_column(Uuid, nullable=False)
+    # The code itself is never saved. Empty until somebody opens it.
+    code_hash: Mapped[bytes | None] = mapped_column(LargeBinary(32))
     state: Mapped[str] = mapped_column(
         String(20), nullable=False, default=ClaimState.HELD
     )
@@ -313,6 +322,41 @@ class OfferClaim(db.Model):
             return ClaimState.EXPIRED
 
         return ClaimState(self.state)
+
+
+class OfferRedemption(db.Model):
+    """
+    A place that was used. The key allows one for each claim.
+
+    It says who of the business took the code, and when. What somebody
+    paid is not our business.
+    """
+
+    __tablename__ = "offer_redemptions"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["claim_id", "business_id"],
+            ["offer_claims.id", "offer_claims.business_id"],
+            name="fk_offer_redemptions_claim",
+            ondelete="CASCADE",
+        ),
+        UniqueConstraint(
+            "business_id", "request_id", name="uq_offer_redemptions_request"
+        ),
+    )
+
+    claim_id: Mapped[int] = mapped_column(
+        primary_key=True, autoincrement=False
+    )
+    business_id: Mapped[int] = mapped_column(nullable=False)
+    # Empty if the account is gone.
+    user_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL")
+    )
+    request_id: Mapped[UUID] = mapped_column(Uuid, nullable=False)
+    redeemed_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False
+    )
 
 
 class MessageAgreement(db.Model):

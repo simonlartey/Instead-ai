@@ -49,6 +49,7 @@ from app.offers.models import (
     OfferClaim,
     OfferInterest,
     OfferMessage,
+    OfferRedemption,
 )
 from app.opportunities.models import Opportunity
 
@@ -81,6 +82,7 @@ __all__ = [
     "OfferClaim",
     "OfferInterest",
     "OfferMessage",
+    "OfferRedemption",
     "OpeningException",
     "OpeningInterval",
     "Opportunity",

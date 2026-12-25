@@ -4,6 +4,7 @@ from app.routes.api import (  # noqa: F401
     business_catalog,
     business_offers,
     business_team,
+    redemptions,
 )
 from app.routes.api.businesses import (
     businesses_api_bp,

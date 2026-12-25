@@ -14,8 +14,9 @@ Owners, managers and staff share one app with students and with each other's com
 | `edit_catalog` | Yes | Yes | No |
 | `manage_offers` | Yes | Yes | No |
 | `manage_team` | Yes | No | No |
+| `redeem_offers` | Yes | Yes | Yes |
 
-Staff will redeem offers, and get that permission when offers exist.
+Staff can only take codes at the counter ([ADR 20](0020-redemption.md)).
 
 ## How is it checked?
 - **Before the route runs.** One check runs for each route of `/api/v1/businesses/`. A route names its permission with `@requires(...)`. If it names none, it is denied, and a test fails too.

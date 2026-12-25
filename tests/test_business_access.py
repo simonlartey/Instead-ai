@@ -61,7 +61,7 @@ def test_every_business_route_names_a_permission(app):
         assert "business_id" in rule.arguments, rule
 
 
-@pytest.mark.parametrize("name", ["staff", "rival", "nobody"])
+@pytest.mark.parametrize("name", ["rival", "nobody"])
 def test_others_get_the_same_answer_as_for_no_business(app, places, name):  # noqa: F811
     client = sign_in(app, name)
 
@@ -123,8 +123,14 @@ def test_a_member_of_two_businesses_has_a_role_in_each(app, places):  # noqa: F8
         ("Far", "staff"), ("One", "owner")
     ]
     assert [item["permissions"] for item in shown] == [
-        [],
-        ["edit_catalog", "manage_offers", "manage_team", "see_opportunities"],
+        ["redeem_offers"],
+        [
+            "edit_catalog",
+            "manage_offers",
+            "manage_team",
+            "redeem_offers",
+            "see_opportunities",
+        ],
     ]
     paths = {
         name: f"{ROUTES}{places[name]}/opportunities" for name in places

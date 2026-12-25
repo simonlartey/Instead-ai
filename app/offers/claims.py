@@ -125,6 +125,25 @@ def cancel_claim(
 ) -> OfferClaim:
     """Give the place back, so that somebody else can have it."""
 
+    claim = lock_claim(user_id, claim_id)
+    now = now or datetime.now(timezone.utc)
+    state = claim.state_at(now)
+
+    if state == ClaimState.REDEEMED:
+        db.session.rollback()
+        raise ClaimRefusedError("This was already used.")
+
+    if state == ClaimState.HELD:
+        claim.state = ClaimState.CANCELLED
+        claim.closed_at = now
+        db.session.commit()
+
+    return claim
+
+
+def lock_claim(user_id: int, claim_id: int) -> OfferClaim:
+    """Lock the offer, and then read what this person has of it."""
+
     offer_id = db.session.scalar(
         select(OfferClaim.offer_id).where(
             OfferClaim.id == claim_id, OfferClaim.user_id == user_id
@@ -136,7 +155,6 @@ def cancel_claim(
         raise OfferNotFoundError
 
     lock_offer(offer_id)
-    now = now or datetime.now(timezone.utc)
     claim = db.session.scalar(
         select(OfferClaim)
         .where(OfferClaim.id == claim_id, OfferClaim.user_id == user_id)
@@ -146,17 +164,6 @@ def cancel_claim(
     if claim is None:
         db.session.rollback()
         raise OfferNotFoundError
-
-    state = claim.state_at(now)
-
-    if state == ClaimState.REDEEMED:
-        db.session.rollback()
-        raise ClaimRefusedError("This was already used.")
-
-    if state == ClaimState.HELD:
-        claim.state = ClaimState.CANCELLED
-        claim.closed_at = now
-        db.session.commit()
 
     return claim
 
