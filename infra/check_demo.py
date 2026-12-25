@@ -56,6 +56,11 @@ try:
         address.endswith("/dashboard") and "@demo.invalid" in page,
     )
 
+    _, portal = load("/business")
+    script = re.search(r'src="(/static/portal/[^"]+)"', portal)
+    check("the portal is built", script is not None)
+    check("the portal can start", bool(load(script[1])[1]))
+
     _, body = load(
         "/api/v1/search",
         json.dumps({"query": "barber"}).encode(),

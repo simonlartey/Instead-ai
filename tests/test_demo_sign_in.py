@@ -131,6 +131,7 @@ def test_seeding_again_adds_nobody(demo_app):
 
     assert result.output == (
         "Demo people added: 0.\nDemo businesses added: 0.\n"
+        "Demo members added: 0.\n"
     )
 
 

@@ -184,6 +184,7 @@ def create_app(config_class=Config):
     from app.routes.demo import demo_bp
     from app.routes.health import health_bp
     from app.routes.main import main_bp
+    from app.routes.portal import portal_bp
 
     app.cli.add_command(business_commands)
     app.cli.add_command(catalog_commands)
@@ -199,6 +200,7 @@ def create_app(config_class=Config):
 
     app.register_blueprint(health_bp)
     app.register_blueprint(main_bp)
+    app.register_blueprint(portal_bp)
     app.register_blueprint(auth_bp)
     app.register_blueprint(search_api_bp)
     app.register_blueprint(usage_api_bp)

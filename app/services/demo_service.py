@@ -1,8 +1,16 @@
 from sqlalchemy import exists, select
 
+from app.businesses.members import add_member
+from app.businesses.permissions import Role
 from app.catalog.demo import add_demo_catalog
 from app.extensions import db
-from app.models import Community, DeploymentMark, User
+from app.models import (
+    Business,
+    BusinessMember,
+    Community,
+    DeploymentMark,
+    User,
+)
 
 
 # The .invalid ending can never belong to a real mailbox.
@@ -10,6 +18,13 @@ DEMO_PEOPLE = (
     ("ada.example@demo.invalid", "Ada Example"),
     ("ben.sample@demo.invalid", "Ben Sample"),
     ("cleo.demo@demo.invalid", "Cleo Demo"),
+)
+
+# Who works where. Ada is in two businesses.
+DEMO_MEMBERS = (
+    ("Invented Noodle Bar", "ada.example@demo.invalid", Role.OWNER),
+    ("Invented Corner Coffee", "ada.example@demo.invalid", Role.MANAGER),
+    ("Invented Noodle Bar", "ben.sample@demo.invalid", Role.STAFF),
 )
 
 # Around the location that the dashboard starts with.
@@ -91,6 +106,34 @@ def add_demo_community() -> int:
         return add_demo_catalog(community)
     except ValueError as error:
         raise DemoError(str(error)) from error
+
+
+def add_demo_members() -> int:
+    """Add the invented members that are missing. Return how many."""
+
+    added = 0
+
+    for name, email, role in DEMO_MEMBERS:
+        business_id = db.session.scalar(
+            select(Business.id)
+            .join(Community, Community.id == Business.community_id)
+            .where(
+                Community.name == DEMO_COMMUNITY["name"],
+                Business.name == name,
+            )
+        )
+        user_id = db.session.scalar(
+            select(User.id).where(User.email == email)
+        )
+
+        if (
+            business_id is not None
+            and db.session.get(BusinessMember, (business_id, user_id)) is None
+        ):
+            add_member(business_id, email, role)
+            added += 1
+
+    return added
 
 
 def list_demo_people() -> list[User]:
