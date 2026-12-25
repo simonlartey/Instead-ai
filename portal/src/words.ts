@@ -83,6 +83,15 @@ export function describePrice(cents: number | null): string {
   return cents === 0 ? "Free" : `From $${writePrice(cents)}`;
 }
 
+/** The price of a limited offer, which is exact. */
+export function describeExactPrice(cents: number | null): string {
+  if (cents === null) {
+    return "The price differs";
+  }
+
+  return cents === 0 ? "Free" : `$${writePrice(cents)}`;
+}
+
 /** Cents as somebody types them: 12 or 12.50. */
 export function writePrice(cents: number | null): string {
   if (cents === null) {
@@ -112,14 +121,18 @@ export function readPrice(text: string): number | null | undefined {
   return price <= LARGEST_PRICE ? price : undefined;
 }
 
-/** The day of a moment, where the reader is. */
-export function describeMoment(moment: string | null): string {
+/** The day of a moment, where the reader is if no time zone is given. */
+export function describeMoment(
+  moment: string | null,
+  timeZone?: string,
+): string {
   return moment === null
     ? "Never"
     : new Date(moment).toLocaleDateString("en-US", {
         month: "long",
         day: "numeric",
         year: "numeric",
+        timeZone,
       });
 }
 

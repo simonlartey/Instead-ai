@@ -5,6 +5,7 @@ import { Businesses } from "./Businesses";
 import { Catalog } from "./Catalog";
 import { EvidencePage } from "./EvidencePage";
 import { Layout } from "./Layout";
+import { LimitedOffers } from "./LimitedOffers";
 import { OpportunityList } from "./OpportunityList";
 import { Problem } from "./Problem";
 import { Team } from "./Team";
@@ -60,6 +61,7 @@ export function App() {
           path=":businessId/opportunities/:opportunityId"
           element={<EvidencePage />}
         />
+        <Route path=":businessId/offers" element={<LimitedOffers />} />
         <Route path=":businessId/catalog" element={<Catalog />} />
         <Route
           path=":businessId/team"

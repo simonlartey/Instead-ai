@@ -1,0 +1,74 @@
+{
+  "business": {
+    "id": 1,
+    "is_synthetic": true,
+    "name": "Invented Noodle Bar",
+    "role": "owner"
+  },
+  "time_zone": "America/New_York",
+  "offers": [
+    {
+      "id": 1,
+      "version": 1,
+      "state": "draft",
+      "actions": [
+        "submit",
+        "cancel"
+      ],
+      "opportunity_id": "1f0c1a52-7c0c-5d39-a4a1-000000000001",
+      "need": {
+        "category": "meals",
+        "category_label": "Food and meals",
+        "max_price_cents": 1000,
+        "need_labels": [],
+        "needs": [],
+        "price_label": "Up to $10",
+        "time_window": "late_night",
+        "time_window_label": "Late night (10 PM to 6 AM)",
+        "week_part": "weekdays"
+      },
+      "location_id": 5,
+      "title": "Late $10 menu",
+      "details": "A bowl and a drink, after 10 PM.",
+      "price_cents": 1000,
+      "capacity": 40,
+      "interest_goal": null,
+      "runs_days": 14,
+      "review_note": null,
+      "collects_until": null,
+      "published_at": null,
+      "ends_at": null
+    },
+    {
+      "id": 2,
+      "version": 3,
+      "state": "published",
+      "actions": [
+        "end"
+      ],
+      "opportunity_id": "1f0c1a52-7c0c-5d39-a4a1-000000000001",
+      "need": {
+        "category": "meals",
+        "category_label": "Food and meals",
+        "max_price_cents": 1000,
+        "need_labels": [],
+        "needs": [],
+        "price_label": "Up to $10",
+        "time_window": "late_night",
+        "time_window_label": "Late night (10 PM to 6 AM)",
+        "week_part": "weekdays"
+      },
+      "location_id": 5,
+      "title": "Noodle night",
+      "details": "A bowl and a drink, after 10 PM.",
+      "price_cents": 1000,
+      "capacity": 40,
+      "interest_goal": null,
+      "runs_days": 14,
+      "review_note": null,
+      "collects_until": null,
+      "published_at": "2026-12-20T17:00:00+00:00",
+      "ends_at": "2027-01-03T05:00:00+00:00"
+    }
+  ]
+}

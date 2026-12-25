@@ -9,11 +9,12 @@ from app.businesses.members import add_member
 from app.businesses.permissions import Role
 from app.catalog.demo import add_demo_catalog
 from app.extensions import db
-from app.models import Business, Community
-from tests.test_business_access import sign_in
+from app.models import Business, BusinessLocation, Community
+from tests.test_business_access import GUESS, sign_in
 from tests.test_business_members import add_user, places  # noqa: F401
 from tests.test_demand_api import add_community
 from tests.test_gap_decisions import area, request  # noqa: F401
+from tests.test_limited_offers import FACTS
 from tests.test_opportunity_api import load, rank, shop  # noqa: F401
 
 
@@ -129,6 +130,25 @@ def test_the_team_example_is_like_a_real_answer(app, places):  # noqa: F811
 
     example = json.loads((EXAMPLES / "team.json").read_text())
     assert differ(describe(example), describe(real)) == []
+
+
+def test_the_offers_example_is_like_a_real_answer(area, app, load):  # noqa: F811
+    request(area, range(12))
+    rank()
+    client = sign_in(app, "owner")
+    path = f"/api/v1/businesses/{load()['business']['id']}/offers"
+    client.post(
+        path,
+        json={
+            **FACTS,
+            "location_id": db.session.scalar(db.select(BusinessLocation.id)),
+            "opportunity_id": load()["opportunities"][0]["id"],
+            "request_id": GUESS,
+        },
+    )
+
+    example = json.loads((EXAMPLES / "offers.json").read_text())
+    assert differ(describe(example), describe(client.get(path).json)) == []
 
 
 def test_the_portal_is_tested_with_real_answers(area, load):  # noqa: F811
