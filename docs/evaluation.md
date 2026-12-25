@@ -224,6 +224,7 @@ docker compose -f infra/compose.yaml up --build --detach --wait needs
 - Each sentence is read once. With another `METHOD` or `VECTOR_METHOD` in `app/needs/saving.py`, all of them are read again. Run only one version at a time.
 - It has its own process and database role, and at most half a processor. The worker that counts events does not wait for it, and the totals don't use the readings.
 - The role can read sentences and write readings and vectors, and nothing else. After an update that adds a table, run `needs set-up-role` again before the new container starts.
+- [ADR 9](adr/0009-sentence-vectors.md) explains the vectors and how similar sentences are found.
 
 ## In a database
 
