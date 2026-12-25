@@ -2,7 +2,7 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test } from "vitest";
 
-import { COFFEE, NOODLE_BAR, open, PAGE, serve } from "./testing/server";
+import { CATALOG, COFFEE, NOODLE_BAR, open, PAGE, serve } from "./testing/server";
 
 const LIST = "/businesses/1/opportunities";
 
@@ -64,6 +64,48 @@ test("somebody who is signed out can sign in", async () => {
 
   const link = await screen.findByRole("link", { name: "Sign in" });
   expect(link.getAttribute("href")).toBe("/login");
+});
+
+test("the parts of the portal are one click away", async () => {
+  const asked = serve({
+    "/me/businesses": { businesses: [COFFEE, NOODLE_BAR] },
+    [LIST]: PAGE,
+    "/businesses/1/catalog": CATALOG,
+    "/businesses/3/catalog": CATALOG,
+  });
+  open("/1/opportunities");
+
+  await userEvent.click(
+    await screen.findByRole("link", { name: "What you offer" }),
+  );
+  await screen.findByRole("heading", { name: /What .* offers/ });
+  expect(
+    screen
+      .getByRole("link", { name: "What you offer" })
+      .getAttribute("aria-current"),
+  ).toBe("page");
+
+  // Changing the business stays in the same part.
+  await userEvent.selectOptions(
+    screen.getByRole("combobox", { name: "Business" }),
+    "Invented Corner Coffee",
+  );
+  await waitFor(() => {
+    expect(asked.at(-1)).toBe("/businesses/3/catalog");
+  });
+});
+
+test("a part without the permission has no link", async () => {
+  serve({
+    "/me/businesses": {
+      businesses: [{ ...NOODLE_BAR, permissions: ["see_opportunities"] }],
+    },
+    [LIST]: PAGE,
+  });
+  open("/1/opportunities");
+
+  await screen.findByText("2 needs");
+  expect(screen.queryByRole("link", { name: "What you offer" })).toBeNull();
 });
 
 test("an error can be tried again", async () => {

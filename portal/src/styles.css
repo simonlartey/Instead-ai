@@ -319,6 +319,149 @@ section ul {
   list-style: none;
 }
 
+.parts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+  padding: 0 max(16px, calc((100% - 1148px) / 2));
+  background: #fff;
+  border-bottom: 1px solid var(--line);
+}
+
+.parts a {
+  padding: 12px 0 9px;
+  color: var(--quiet);
+  font-weight: 600;
+  text-decoration: none;
+  border-bottom: 3px solid transparent;
+}
+
+.parts a:hover {
+  color: var(--ink);
+}
+
+.parts a[aria-current] {
+  color: var(--ink);
+  border-color: var(--gold);
+}
+
+h3 {
+  margin: 0 0 8px;
+  font-size: 1.0625rem;
+}
+
+input {
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 8px 14px;
+  color: inherit;
+  font: inherit;
+  background: #fff;
+  border: 1px solid #7d8b93;
+  border-radius: 6px;
+}
+
+.offers {
+  max-width: 760px;
+  padding: 0;
+  list-style: none;
+}
+
+.offers:empty {
+  display: none;
+}
+
+.offers > li {
+  padding: 20px;
+  background: #fff;
+  border: 1px solid var(--line);
+}
+
+.offers > li + li {
+  border-top: 0;
+}
+
+dl {
+  margin: 0 0 16px;
+}
+
+dl div {
+  display: grid;
+  grid-template-columns: 8.5em 1fr;
+  gap: 8px;
+  padding: 3px 0;
+}
+
+dt {
+  color: var(--quiet);
+}
+
+dd {
+  margin: 0;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.actions p {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.main {
+  color: #fff;
+  background: var(--navy);
+}
+
+.edit label {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  margin-top: 16px;
+  font-weight: 600;
+}
+
+.edit label > * {
+  font-weight: 400;
+}
+
+.edit fieldset {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 0 16px;
+  margin: 24px 0;
+  padding: 0;
+  border: 0;
+}
+
+.edit legend {
+  padding: 0;
+  font-weight: 600;
+}
+
+.edit fieldset label {
+  margin-top: 12px;
+  font-weight: 400;
+}
+
+.edit .details,
+.wrong {
+  margin: 4px 0 0;
+}
+
+.wrong {
+  color: #a3271b;
+}
+
+.saved:empty {
+  margin: 0;
+}
+
 @media (max-width: 860px) {
   thead {
     position: absolute;
