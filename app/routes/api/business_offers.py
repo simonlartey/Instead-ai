@@ -20,6 +20,7 @@ from app.offers.service import (
     OfferNotFoundError,
     change_draft,
     create_offer,
+    list_locations,
     list_offers,
     take_step,
 )
@@ -92,6 +93,8 @@ def show_offers(business_id):
     return jsonify(
         {
             "business": describe_business(membership),
+            "location_ids": list_locations(membership.business),
+            "smallest_goal": community.minimum_group_size,
             # The town's midnight ends an offer, wherever the reader is.
             "time_zone": community.time_zone,
             "offers": [

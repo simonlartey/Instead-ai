@@ -414,6 +414,18 @@ dd {
   margin: 0;
 }
 
+.button {
+  display: inline-block;
+  padding: 10px 16px;
+  font-weight: 600;
+  text-decoration: none;
+  border-radius: 6px;
+}
+
+a.main {
+  color: #fff;
+}
+
 .main {
   color: #fff;
   background: var(--navy);
@@ -512,6 +524,31 @@ section > * + h2 {
 .edit h4 {
   margin: 24px 0 4px;
   font-size: inherit;
+}
+
+.edit textarea {
+  width: 100%;
+  max-width: 100%;
+  padding: 10px 14px;
+  font: inherit;
+  font-weight: 400;
+  border: 1px solid #7d8b93;
+  border-radius: 6px;
+}
+
+.preview {
+  margin: 24px 0;
+  padding: 12px 16px;
+  border: 1px dashed #7d8b93;
+  overflow-wrap: anywhere;
+}
+
+.preview > :first-child {
+  margin-top: 0;
+}
+
+.preview h2 {
+  margin-top: 0;
 }
 
 .saved:empty {

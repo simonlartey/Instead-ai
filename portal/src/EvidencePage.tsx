@@ -42,6 +42,11 @@ export function EvidencePage() {
       {page && (
         <>
           <Summary found={page.opportunity} day={page.day} />
+          <p>
+            <Link className="main button" to={`/${businessId}/offers/new/${opportunityId}`}>
+              Write an offer for this
+            </Link>
+          </p>
           {page.is_old && <OldData />}
           <Offers found={page.opportunity} />
           <HowSure found={page.opportunity} />

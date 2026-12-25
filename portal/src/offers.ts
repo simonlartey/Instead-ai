@@ -1,4 +1,4 @@
-import type { LimitedOffer, OfferAction } from "./api";
+import type { LimitedOffer, Need, OfferAction } from "./api";
 import { describeMoment } from "./words";
 
 interface ActionWords {
@@ -73,6 +73,13 @@ export function describeState(
     case "cancelled":
       return ["Cancelled", "It was never published."];
   }
+}
+
+/** A title to start with. The owner can change it. */
+export function suggestTitle(need: Need): string {
+  return need.price_label === null
+    ? need.category_label
+    : `${need.category_label}, ${need.price_label.toLowerCase()}`;
 }
 
 export function countDays(days: number): string {

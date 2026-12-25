@@ -9,7 +9,7 @@ from app.businesses.members import add_member
 from app.businesses.permissions import Role
 from app.catalog.demo import add_demo_catalog
 from app.extensions import db
-from app.models import Business, BusinessLocation, Community
+from app.models import Business, Community
 from tests.test_business_access import GUESS, sign_in
 from tests.test_business_members import add_user, places  # noqa: F401
 from tests.test_demand_api import add_community
@@ -141,7 +141,7 @@ def test_the_offers_example_is_like_a_real_answer(area, app, load):  # noqa: F81
         path,
         json={
             **FACTS,
-            "location_id": db.session.scalar(db.select(BusinessLocation.id)),
+            "location_id": client.get(path).json["location_ids"][0],
             "opportunity_id": load()["opportunities"][0]["id"],
             "request_id": GUESS,
         },

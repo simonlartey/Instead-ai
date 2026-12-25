@@ -59,6 +59,18 @@ def list_offers(business: Business) -> list[LimitedOffer]:
     )
 
 
+def list_locations(business: Business) -> list[int]:
+    """Return the locations in the order of the catalog."""
+
+    return list(
+        db.session.scalars(
+            select(BusinessLocation.id)
+            .where(BusinessLocation.business_id == business.id)
+            .order_by(BusinessLocation.id)
+        )
+    )
+
+
 def create_offer(
     business: Business,
     user_id: int,

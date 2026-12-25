@@ -246,6 +246,8 @@ export interface LimitedOffer extends LimitedFacts {
 
 export interface OffersPage {
   business: Business;
+  location_ids: number[];
+  smallest_goal: number;
   time_zone: string;
   offers: LimitedOffer[];
 }
@@ -447,6 +449,31 @@ export function loadOffers(
   signal: AbortSignal,
 ): Promise<OffersPage> {
   return load(offersPath(businessId), signal);
+}
+
+/** Sending the same request ID again never adds a second draft. */
+export function addLimitedOffer(
+  businessId: string,
+  opportunityId: string,
+  requestId: string,
+  facts: LimitedFacts,
+): Promise<void> {
+  return send("POST", offersPath(businessId), {
+    ...facts,
+    opportunity_id: opportunityId,
+    request_id: requestId,
+  });
+}
+
+export function changeLimitedOffer(
+  businessId: string,
+  offer: LimitedOffer,
+  facts: LimitedFacts,
+): Promise<void> {
+  return send("PUT", `${offersPath(businessId)}/${offer.id}`, {
+    ...facts,
+    version: offer.version,
+  });
 }
 
 export function moveOffer(

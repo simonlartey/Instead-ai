@@ -5,6 +5,10 @@
     "name": "Invented Noodle Bar",
     "role": "owner"
   },
+  "location_ids": [
+    5
+  ],
+  "smallest_goal": 5,
   "time_zone": "America/New_York",
   "offers": [
     {

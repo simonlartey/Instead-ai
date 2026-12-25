@@ -259,5 +259,29 @@ def test_the_database_keeps_a_location_with_its_business(add, real):
     db.session.rollback()
 
 
-def test_the_time_zone_of_the_town(area, owner, path):  # noqa: F811
-    assert owner.get(path).json["time_zone"] == area.time_zone
+def test_what_the_page_needs_to_write_an_offer(area, owner, path, shop):  # noqa: F811
+    answer = owner.get(path).json
+    locations = db.session.scalars(
+        db.select(BusinessLocation.id).where(
+            BusinessLocation.business_id == shop
+        )
+    )
+
+    assert answer["location_ids"] == list(locations)
+    assert answer["smallest_goal"] == area.minimum_group_size
+    assert answer["time_zone"] == area.time_zone
+
+
+def test_locations_of_others_are_not_listed(area, owner, path):  # noqa: F811
+    before = owner.get(path).json["location_ids"]
+    db.session.add(
+        BusinessLocation(
+            business_id=add_business(area.id, "Another Shop"),
+            is_synthetic=True,
+            latitude=44.5,
+            longitude=-69.6,
+        )
+    )
+    db.session.commit()
+
+    assert owner.get(path).json["location_ids"] == before
