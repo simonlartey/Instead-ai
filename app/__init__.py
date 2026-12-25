@@ -20,6 +20,9 @@ from app.providers.places.factory import create_places_provider
 from app.repositories.in_memory_search_session import (
     InMemorySearchSessionRepository,
 )
+from app.repositories.shared_search_session import (
+    SharedSearchSessionRepository,
+)
 from app.services.conversation_manager import ConversationManager
 from app.services.conversation_orchestrator import (
     ConversationOrchestrator,
@@ -81,9 +84,22 @@ def create_app(config_class=Config):
             },
         )
 
+    if app.config.get("REDIS_URL"):
+        app.extensions["redis"] = Redis.from_url(
+            app.config["REDIS_URL"],
+            socket_connect_timeout=2,
+            socket_timeout=2,
+            # The library would try for seconds.
+            retry=Retry(NoBackoff(), 0),
+        )
+
     app.extensions[
         "search_session_repository"
-    ] = InMemorySearchSessionRepository()
+    ] = (
+        SharedSearchSessionRepository(app.extensions["redis"])
+        if "redis" in app.extensions
+        else InMemorySearchSessionRepository()
+    )
 
     app.extensions[
         "conversation_manager"
@@ -123,15 +139,6 @@ def create_app(config_class=Config):
         app.extensions["measurement_sender"] = MeasurementSender(
             app.config["EVENTS_SERVICE_URL"],
             app.config["EVENTS_SERVICE_SECRET"],
-        )
-
-    if app.config.get("REDIS_URL"):
-        app.extensions["redis"] = Redis.from_url(
-            app.config["REDIS_URL"],
-            socket_connect_timeout=2,
-            socket_timeout=2,
-            # The library would try for seconds.
-            retry=Retry(NoBackoff(), 0),
         )
 
     for check in (

@@ -28,5 +28,5 @@ USER 10001
 
 EXPOSE 8000
 
-# One process, because rate limits are counted in memory. See Procfile.
-CMD ["gunicorn", "run:app", "--bind", "0.0.0.0:8000", "--workers", "1", "--threads", "8", "--timeout", "60", "--worker-tmp-dir", "/tmp"]
+# One process, or as many as WEB_CONCURRENCY says. See gunicorn.conf.py.
+CMD ["gunicorn", "run:app", "--bind", "0.0.0.0:8000", "--threads", "8", "--timeout", "60", "--worker-tmp-dir", "/tmp"]

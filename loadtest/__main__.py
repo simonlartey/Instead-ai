@@ -8,6 +8,7 @@ It needs only Docker. The results go to docs/results/load-<label>.json.
 import argparse
 import io
 import json
+import os
 import statistics
 import subprocess
 import tarfile
@@ -282,11 +283,16 @@ def main() -> None:
     parser = argparse.ArgumentParser(prog="python3 -m loadtest")
     parser.add_argument("--rounds", type=int, default=3)
     parser.add_argument("--seconds", type=int, default=30)
+    parser.add_argument(
+        "--processes", type=int, default=2, help="of the web app"
+    )
     parser.add_argument("--label", default="latest")
     parser.add_argument(
         "--keep", action="store_true", help="leave the containers running"
     )
     options = parser.parse_args()
+    # Read by infra/compose.demo.yaml.
+    os.environ["WEB_CONCURRENCY"] = str(options.processes)
     place = describe_place()
     rounds = []
 
@@ -322,6 +328,7 @@ def main() -> None:
     result = {
         **place,
         "seconds": options.seconds,
+        "web_processes": options.processes,
         "goal": {
             "text": f"p95 of the portal below {GOAL_MS} ms "
             f"with {GOAL_PEOPLE} people",

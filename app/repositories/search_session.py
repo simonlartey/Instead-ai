@@ -23,3 +23,8 @@ class SearchSessionRepository(ABC):
         Another user's session is treated as missing.
         """
         raise NotImplementedError
+
+    @abstractmethod
+    def keep_places(self, session: SearchSession) -> None:
+        """Remember places that were looked up again for this session."""
+        raise NotImplementedError

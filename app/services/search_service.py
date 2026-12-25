@@ -7,6 +7,7 @@ from uuid import uuid4
 from app.models.search_execution_result import (
     SearchExecutionResult,
 )
+from app.models.search_session import SearchSession
 from app.models.search_intent import NearbyPoint, SearchIntent
 from app.providers.assistant.base import AssistantProvider
 from app.providers.places.base import PlacesProvider
@@ -101,6 +102,22 @@ class SearchService:
                 "message": execution.filter_message,
             },
         }
+
+    def look_up_again(self, session: SearchSession) -> None:
+        """Find the places of a chat that another process started."""
+
+        assert self.conversation_manager is not None
+        self.conversation_manager.add_places(
+            session,
+            self.execute(
+                SearchRequest(
+                    query=session.original_query,
+                    location=session.location,
+                    filters=session.filters,
+                ),
+                intent=session.intent,
+            ),
+        )
 
     def execute(
         self,
