@@ -76,6 +76,16 @@ def api_login_required(
     return cast(ViewFunction, wrapped_view)
 
 
+def is_admin(user: Any) -> bool:
+    """Return whether the settings name this user as an admin."""
+
+    return user.email.lower() in {
+        str(email).strip().lower()
+        for email in current_app.config.get("ADMIN_EMAILS", ())
+        if str(email).strip()
+    }
+
+
 def admin_api_required(
     view: ViewFunction,
 ) -> ViewFunction:
@@ -98,16 +108,7 @@ def admin_api_required(
                 }
             ), 401
 
-        admin_emails = {
-            str(email).strip().lower()
-            for email in current_app.config.get(
-                "ADMIN_EMAILS",
-                (),
-            )
-            if str(email).strip()
-        }
-
-        if current_user.email.lower() not in admin_emails:
+        if not is_admin(current_user):
             return jsonify(
                 {
                     "error": {

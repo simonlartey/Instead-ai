@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Offers to check — Instead</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/usage.css') }}" />
+  <script src="{{ url_for('static', filename='js/offers.js') }}" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Offers to check</h1>
+      <a href="{{ url_for('main.dashboard') }}">Back to Instead</a>
+    </header>
+    <p class="note">
+      Real businesses wrote these. People see an offer only after you approve
+      it, and its text can’t change after that.
+    </p>
+
+    {% for offer, business, need in waiting %}
+    <article class="offer" data-offer="{{ offer.id }}" data-version="{{ offer.version }}">
+      <h2>{{ offer.title }}</h2>
+      <p>{{ offer.details }}</p>
+      <dl>
+        <div><dt>Business</dt><dd>{{ business.name }}</dd></div>
+        <div><dt>For</dt><dd>{{ [need.category_label, need.time_window_label, need.price_label] | select | join(", ") }}</dd></div>
+        <div><dt>Price</dt><dd>{% if offer.price_cents is none %}It differs{% elif offer.price_cents == 0 %}Free{% else %}${{ "%.2f" | format(offer.price_cents / 100) }}{% endif %}</dd></div>
+        <div><dt>Places</dt><dd>{{ offer.capacity }}</dd></div>
+        <div><dt>Runs for</dt><dd>{{ offer.runs_days }} {{ "day" if offer.runs_days == 1 else "days" }}</dd></div>
+        <div><dt>Waits for</dt><dd>{% if offer.interest_goal %}{{ offer.interest_goal }} people who want it{% else %}Nobody{% endif %}</dd></div>
+      </dl>
+      <form class="choices">
+        <label>
+          What should they change?
+          <input name="note" maxlength="{{ longest_note }}" autocomplete="off" />
+        </label>
+        <button type="submit" value="send-back" class="second">Send back</button>
+        <button type="submit" value="approve">Approve</button>
+      </form>
+      <p class="problem" role="alert"></p>
+    </article>
+    {% else %}
+    <p class="note">Nothing waits for you.</p>
+    {% endfor %}
+  </main>
+</body>
+</html>

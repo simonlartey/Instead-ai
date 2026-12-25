@@ -295,6 +295,15 @@
             </a>
             {% endif %}
 
+            {% if is_deal_admin %}
+            <a
+              class="profile-menu-link"
+              href="{{ url_for('main.offers') }}"
+            >
+              Offers to check
+            </a>
+            {% endif %}
+
             <div
               class="profile-menu-divider"
               aria-hidden="true"

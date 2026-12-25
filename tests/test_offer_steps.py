@@ -238,6 +238,33 @@ def test_only_an_admin_reviews(app, real):
                       ).status_code == 400
 
 
+def test_the_page_for_the_review(app, real):
+    path, draft = real
+    host, admin = sign_in(app, "host"), sign_in(app, "admin")
+    assert "Nothing waits for you." in admin.get("/admin/offers").text
+
+    db.session.get_one(LimitedOffer, draft["id"]).title = (
+        "<script>alert(1)</script>"
+    )
+    db.session.commit()
+    offer = step(host, path, draft, "submit").json["offer"]
+    page = admin.get("/admin/offers").text
+
+    assert "Real Diner" in page
+    assert "$10.00" in page
+    assert f'data-version="{offer["version"]}"' in page
+    assert "<script>alert" not in page
+
+
+def test_only_an_admin_sees_the_page(app, real):
+    host = sign_in(app, "host")
+
+    assert host.get("/admin/offers").status_code == 404
+    assert app.test_client().get("/admin/offers").status_code == 302
+    assert "/admin/offers" not in host.get("/dashboard").text
+    assert "/admin/offers" in sign_in(app, "admin").get("/dashboard").text
+
+
 def test_an_offer_that_was_taken_back_is_not_approved(app, real):
     path, draft = real
     host, admin = sign_in(app, "host"), sign_in(app, "admin")
