@@ -194,8 +194,8 @@ function Score({ found }: Props) {
       />
       <p className="note">
         The shares were set by hand (version {found.score_version}).
-        Whether people would really come is not part of it, because nobody can
-        confirm an interest yet.
+        Whether people would really come is not part of it. How many want an
+        offer of yours stands beside that offer.
       </p>
     </section>
   );

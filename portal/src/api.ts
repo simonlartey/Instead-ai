@@ -238,6 +238,8 @@ export interface LimitedOffer extends LimitedFacts {
   actions: OfferAction[];
   opportunity_id: string;
   need: Need;
+  // Empty below the smallest group.
+  interested_at_least: number | null;
   review_note: string | null;
   collects_until: string | null;
   published_at: string | null;

@@ -1,5 +1,5 @@
 import type { LimitedOffer, Need, OfferAction } from "./api";
-import { describeMoment } from "./words";
+import { describeMoment, describePeople } from "./words";
 
 interface ActionWords {
   name: string;
@@ -73,6 +73,16 @@ export function describeState(
     case "cancelled":
       return ["Cancelled", "It was never published."];
   }
+}
+
+/** People can say yes from the moment that the offer is final. */
+export function describeInterest(
+  offer: LimitedOffer,
+  smallestGroup: number,
+): string {
+  return offer.interested_at_least === null
+    ? `Fewer than ${smallestGroup} people`
+    : describePeople(offer.interested_at_least);
 }
 
 /** A title to start with. The owner can change it. */

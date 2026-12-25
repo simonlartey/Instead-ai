@@ -24,7 +24,7 @@ test("the page starts with a sentence and shows what it rests on", async () => {
   await screen.findByRole("heading", { level: 1, name: "Food and meals" });
   screen.getByText(/^60 or more people asked for this.*we can’t tell for 1\.$/);
   screen.getByText(/It is not a forecast of sales/);
-  screen.getByText(/nobody can\s+confirm an interest yet/);
+  screen.getByText(/How many want an\s+offer of yours/);
   screen.getByText("Fewer than three offers have clear answers.");
 
   expect(readTable("Offers we compared")[1]).toEqual([

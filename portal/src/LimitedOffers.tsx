@@ -9,7 +9,7 @@ import {
   type OffersPage,
 } from "./api";
 import { LimitedOfferForm } from "./LimitedOfferForm";
-import { ACTIONS, countDays, describeState } from "./offers";
+import { ACTIONS, countDays, describeInterest, describeState } from "./offers";
 import { Problem } from "./Problem";
 import { SaveProblem } from "./SaveProblem";
 import { useLoad } from "./useLoad";
@@ -129,6 +129,9 @@ function Offer({ businessId, page, offer, done, reload }: OfferProps) {
     ["Price", describeExactPrice(offer.price_cents)],
     ["Places", String(offer.capacity)],
     ["Runs for", countDays(offer.runs_days)],
+    ...(offer.interest_goal === null
+      ? []
+      : [["Want it", describeInterest(offer, page.smallest_goal)]]),
   ];
 
   return (
