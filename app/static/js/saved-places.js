@@ -822,7 +822,7 @@ const initializeSavedLayout = () => {
 
 const initializeSavedPlacesView = () => {
   initializeSavedLayout();
-  initializeSavedLists();
+  initializeSavedLists(drawSavedPlaces);
 
   document
     .querySelector("[data-saved-places-retry]")
