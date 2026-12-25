@@ -18,6 +18,7 @@ from app.demand.report import (
     build_jobs_report,
     parse_report_choice,
 )
+from app.offers.agreement import wants_messages
 from app.offers.schemas import LONGEST_NOTE
 from app.offers.service import list_for_review
 from app.opportunities.reading import describe_need
@@ -53,6 +54,7 @@ def dashboard():
         can_open_portal=can_open_portal(g.current_user.id),
         can_submit_tips=can_submit_tips(g.current_user),
         demand_choices=FORM_CHOICES,
+        wants_messages=wants_messages(g.current_user.id),
         shares_demand=find_consent(g.current_user.id) is not None,
         discovery_sections=DISCOVERY_SECTIONS,
         maps_javascript_api_key=current_app.config.get(

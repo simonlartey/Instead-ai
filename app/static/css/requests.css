@@ -149,6 +149,57 @@
   border-radius: var(--dashboard-radius-md);
 }
 
+.requests-item > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.requests-new {
+  margin-left: 6px;
+  padding: 2px 9px;
+  color: #f4d9ae;
+  background: var(--dashboard-accent-soft);
+  border-radius: 10px;
+  font-size: 0.76rem;
+  font-weight: 650;
+}
+
+.my-offers {
+  margin-bottom: 34px;
+}
+
+.my-offers .requests-list-title {
+  margin-top: 0;
+}
+
+.my-offers .requests-sharing {
+  margin-top: 20px;
+}
+
+.my-offers .requests-sharing input {
+  accent-color: var(--dashboard-accent);
+}
+
+.my-offers .requests-notice[hidden] {
+  display: none;
+}
+
+.sidebar-count {
+  min-width: 22px;
+  margin-left: auto;
+  padding: 1px 7px;
+  color: #1a1204;
+  background: var(--dashboard-accent);
+  border-radius: 11px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.sidebar-count[hidden] {
+  display: none;
+}
+
 .requests-item p {
   margin-top: 5px;
   color: var(--dashboard-muted);
@@ -156,7 +207,13 @@
   line-height: 1.5;
 }
 
+.requests-item .requests-map {
+  display: inline-flex;
+  align-items: center;
+}
+
 .requests-item button,
+.requests-map,
 .search-feedback button {
   min-height: 44px;
   flex: 0 0 auto;
@@ -168,6 +225,7 @@
 }
 
 .requests-item button:hover,
+.requests-map:hover,
 .search-feedback button:hover {
   border-color: var(--dashboard-accent);
 }
@@ -194,8 +252,23 @@
     padding: 28px 18px;
   }
 
+  .requests-item {
+    flex-wrap: wrap;
+  }
+
   .requests-form {
     grid-template-columns: minmax(0, 1fr);
     padding: 20px 16px;
   }
+}
+
+/* Only the icon is left of the menu link, so the number sits on it. */
+.dashboard-shell--sidebar-collapsed [data-dashboard-navigation="requests"] {
+  position: relative;
+}
+
+.dashboard-shell--sidebar-collapsed .sidebar-count {
+  position: absolute;
+  top: 2px;
+  right: 2px;
 }

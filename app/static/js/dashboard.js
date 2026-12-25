@@ -6872,6 +6872,7 @@ const initializeDashboard = () => {
   initializeUsageCounts();
   initializeSearchTextSharing();
   initializeRequests();
+  initializeMyOffers();
   initializePlaceTipForm();
   initializeDashboardNavigation();
   initializeDiscoveryHub();

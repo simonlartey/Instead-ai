@@ -167,6 +167,7 @@
           ></span>
 
             <span class="sidebar-link-label">My Requests</span>
+            <span class="sidebar-count" data-offer-count hidden></span>
         </a>
 
         <a
@@ -1946,6 +1947,11 @@
   <script
     defer
     src="{{ url_for('static', filename='js/requests.js') }}"
+  ></script>
+
+  <script
+    defer
+    src="{{ url_for('static', filename='js/my-offers.js') }}"
   ></script>
 
   <script

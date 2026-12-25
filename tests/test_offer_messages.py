@@ -143,7 +143,7 @@ def test_reading_messages(app, listeners, offer):
         response = guest.post(
             f"{MESSAGES}/read", json={"up_to": 2**31 - 1}
         )
-        assert response.status_code == 204
+        assert response.json == {"read_up_to": 2**31 - 1}
 
     assert guest.get(MESSAGES).json["messages"][0]["is_read"]
     assert not other.get(MESSAGES).json["messages"][0]["is_read"]

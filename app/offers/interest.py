@@ -13,7 +13,7 @@ from sqlalchemy.orm import InstrumentedAttribute
 
 from app.businesses.changes import record_change
 from app.businesses.models import BusinessMember, ChangeAction
-from app.catalog.models import Business, BusinessStatus
+from app.catalog.models import Business, BusinessLocation, BusinessStatus
 from app.demand.models import Community, ConsumerRequest, RequestStatus
 from app.demand.requests import REQUEST_LIFETIME
 from app.extensions import db
@@ -30,22 +30,23 @@ from app.offers.service import OfferNotFoundError
 # After this, a yes says nothing about what somebody wants today.
 INTEREST_RETENTION = timedelta(days=180)
 
-# A yes still helps the business after the goal, until it publishes.
-_ASKING = (OfferState.COLLECTING, OfferState.READY)
-
 # One person, or a column with many of them.
 _UserId = int | InstrumentedAttribute[int]
 
 
-class AskedOffer(NamedTuple):
+class PersonalOffer(NamedTuple):
     offer: LimitedOffer
     business: Business
+    location: BusinessLocation
+    time_zone: str
     said_yes: bool
 
 
-def list_asked(user_id: int, now: datetime | None = None) -> list[AskedOffer]:
+def list_for(
+    user_id: int, now: datetime | None = None
+) -> list[PersonalOffer]:
     """
-    Return the offers that this person can say yes to, or did.
+    Return the offers that this person can say yes to or use.
 
     Those they said yes to stay, also if their own request has ended, so
     that they can always take it back.
@@ -55,10 +56,17 @@ def list_asked(user_id: int, now: datetime | None = None) -> list[AskedOffer]:
     has_said_yes = said_yes(user_id)
 
     return [
-        AskedOffer(*row)
+        PersonalOffer(*row)
         for row in db.session.execute(
-            _find_asking(now)
-            .add_columns(Business, has_said_yes)
+            _find_open(now)
+            .join(Community, Community.id == Business.community_id)
+            .join(
+                BusinessLocation,
+                BusinessLocation.id == LimitedOffer.location_id,
+            )
+            .add_columns(
+                Business, BusinessLocation, Community.time_zone, has_said_yes
+            )
             .where(or_(has_said_yes, asked_for_it(user_id, now)))
             .order_by(LimitedOffer.id.desc())
         )
@@ -78,9 +86,10 @@ def say_yes(
     now = now or datetime.now(timezone.utc)
     _lock(offer_id)
     offer = db.session.scalar(
-        _find_asking(now)
+        _find_open(now)
         .where(
             LimitedOffer.id == offer_id,
+            LimitedOffer.state != OfferState.PUBLISHED,
             or_(said_yes(user_id), asked_for_it(user_id, now)),
         )
         # Never the one from before the wait.
@@ -203,16 +212,23 @@ def _lock(offer_id: int) -> None:
     )
 
 
-def _find_asking(now: datetime) -> Select[tuple[LimitedOffer]]:
+def _find_open(now: datetime) -> Select[tuple[LimitedOffer]]:
     return (
         select(LimitedOffer)
         .join(Business, Business.id == LimitedOffer.business_id)
         .where(
             Business.status == BusinessStatus.ACTIVE,
-            LimitedOffer.state.in_(_ASKING),
             or_(
-                LimitedOffer.state != OfferState.COLLECTING,
-                LimitedOffer.collects_until > now,
+                # A yes still helps after the goal, until it is published.
+                LimitedOffer.state == OfferState.READY,
+                and_(
+                    LimitedOffer.state == OfferState.COLLECTING,
+                    LimitedOffer.collects_until > now,
+                ),
+                and_(
+                    LimitedOffer.state == OfferState.PUBLISHED,
+                    LimitedOffer.ends_at > now,
+                ),
             ),
         )
     )
