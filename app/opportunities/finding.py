@@ -23,6 +23,7 @@ from app.extensions import db
 from app.gaps.evidence import GroupedNeed, WeekPart
 from app.gaps.models import Decision, GapDecision
 from app.gaps.supply import Cover, check_supply
+from app.needs.models import NeedGroup
 from app.opportunities.models import Opportunity
 from app.opportunities.scoring import (
     ENOUGH_OFFERS,
@@ -32,6 +33,8 @@ from app.opportunities.scoring import (
     score_parts,
 )
 
+
+RELATED_GROUPS = 3
 
 # Any number that no other code uses for a lock.
 _LOCK = 5_201_304
@@ -107,6 +110,29 @@ def list_opportunities(community: Community) -> list[Opportunity]:
                 GapDecision.max_price_cents,
                 GapDecision.needs,
             )
+        )
+    )
+
+
+def list_related_groups(decision: GapDecision) -> list[NeedGroup]:
+    """
+    Return what people write about this category with the same needs.
+
+    This is a detail to read, and it never changes a score. The groups
+    know no price, time or days.
+    """
+
+    return list(
+        db.session.scalars(
+            select(NeedGroup)
+            .where(
+                NeedGroup.community_id == decision.community_id,
+                NeedGroup.category == decision.category,
+                NeedGroup.needs == decision.needs,
+                NeedGroup.people_at_least > 0,
+            )
+            .order_by(NeedGroup.people_at_least.desc(), NeedGroup.id)
+            .limit(RELATED_GROUPS)
         )
     )
 

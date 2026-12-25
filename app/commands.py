@@ -22,9 +22,11 @@ from app.extensions import db
 from app.gaps.decisions import count_decisions, make_decisions
 from app.models import Community
 from app.needs.groups import describe_group, group_sentences, list_groups
+from app.opportunities.daily import run_daily_steps
 from app.opportunities.finding import (
     describe_need,
     list_opportunities,
+    list_related_groups,
     make_opportunities,
 )
 from app.services.demo_demand import add_demo_demand
@@ -302,9 +304,23 @@ def find_opportunities() -> None:
                 f"at least {decision.asked_at_least} people asked"
             )
 
+            for group in list_related_groups(decision):
+                click.echo(f"      they write about {describe_group(group)}")
+
 
 def _show(part: int | None) -> str:
     return "not known" if part is None else str(part)
+
+
+@click.command("daily")
+@with_appcontext
+def daily_command() -> None:
+    """Group sentences, find gaps and rank them. Safe to repeat."""
+
+    result = run_daily_steps()
+    click.echo(f"New sentences in groups: {result.grouped_sentences}.")
+    click.echo(f"Decisions saved: {result.decisions}.")
+    click.echo(f"Opportunities saved: {result.opportunities}.")
 
 
 demand_commands = AppGroup("demand", help="Look after the totals.")
