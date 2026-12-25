@@ -24,13 +24,15 @@ from app.extensions import db
 from app.services.demo_service import DEMO_COMMUNITY, DemoError
 
 
-# What, when, and the share of people who search for it, do not find
-# it, and ask for it on a day.
+# What, when, for how much, and the share of people who search for it,
+# do not find it, and ask for it on a day. One story for a category.
 STORIES = (
-    (Category.MEALS, TimeWindow.LATE_NIGHT, 0.7, 0.45, 0.3),
-    (Category.STUDY_SPACE, TimeWindow.EVENING, 0.5, 0.2, 0.15),
-    (Category.COFFEE, None, 0.6, 0.05, 0.03),
-    (Category.REPAIRS, None, 0.1, 0.08, 0.05),
+    (Category.MEALS, TimeWindow.LATE_NIGHT, 1000, 0.7, 0.45, 0.3),
+    (Category.STUDY_SPACE, TimeWindow.EVENING, None, 0.5, 0.2, 0.15),
+    (Category.COFFEE, None, None, 0.6, 0.05, 0.03),
+    (Category.REPAIRS, None, None, 0.1, 0.08, 0.05),
+    (Category.ENTERTAINMENT, TimeWindow.EVENING, 2000, 0.3, 0.15, 0.1),
+    (Category.PERSONAL_CARE, None, 3500, 0.2, 0.1, 0.06),
 )
 
 
@@ -87,7 +89,7 @@ def _events_of(day, zone, codes):
     chance = random.Random(day.toordinal())
 
     for person, code in enumerate(codes):
-        for category, time_window, *shares in STORIES:
+        for category, time_window, budget, *shares in STORIES:
             for event_type, share in zip(
                 (
                     EventType.SEARCH_COMPLETED,
@@ -121,7 +123,7 @@ def _events_of(day, zone, codes):
                         "is_synthetic": True,
                         "person_code": code,
                         "category": category,
-                        "budget_cents": None,
+                        "budget_cents": budget,
                         "currency": CURRENCY,
                         "time_window": time_window,
                         "needs": [],
