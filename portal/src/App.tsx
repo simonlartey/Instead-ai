@@ -1,0 +1,52 @@
+import { Route, Routes } from "react-router";
+
+import { ApiError, loadBusinesses } from "./api";
+import { Businesses } from "./Businesses";
+import { Layout } from "./Layout";
+import { Problem } from "./Problem";
+import { useLoad } from "./useLoad";
+
+const NOT_FOUND = <Problem error={new ApiError(404)} retry={() => undefined} />;
+
+export function App() {
+  const [loaded, retry] = useLoad(loadBusinesses);
+
+  if (loaded.state === "loading") {
+    return (
+      <main>
+        <p role="status">Loading your businesses…</p>
+      </main>
+    );
+  }
+
+  if (loaded.state === "failed") {
+    return (
+      <main>
+        <Problem error={loaded.error} retry={retry} />
+      </main>
+    );
+  }
+
+  // Only for the eye. The server checks each request by itself.
+  const businesses = loaded.value.filter((item) =>
+    item.permissions.includes("see_opportunities"),
+  );
+
+  return (
+    <Routes>
+      <Route element={<Layout businesses={businesses} />}>
+        <Route
+          index
+          element={
+            businesses.length > 0 ? (
+              <Businesses businesses={businesses} />
+            ) : (
+              NOT_FOUND
+            )
+          }
+        />
+        <Route path="*" element={NOT_FOUND} />
+      </Route>
+    </Routes>
+  );
+}
