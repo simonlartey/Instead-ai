@@ -52,6 +52,7 @@ files = [
     "app/businesses",
     "app/catalog",
     "app/daily_worker.py",
+    "app/security_headers.py",
     "app/demand",
     "app/gaps",
     "app/models/stated_time.py",

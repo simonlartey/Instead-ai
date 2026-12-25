@@ -585,6 +585,10 @@ gunicorn run:app
 
 Logs are JSON, one line for each request, with the method, route, status, duration and request id. The id is also in the `X-Request-ID` response header. Logs leave out search text, email addresses, full URLs and the messages of exceptions.
 
+### Security headers
+
+Each answer tells the browser to load code only from Instead, and the dashboard also allows Google's map and photos. So don't write scripts, styles or `onclick` into a template. A request can have up to 64 KB. See [ADR 28](docs/adr/0028-security-headers.md).
+
 ### Provider modes
 
 Use deterministic providers during development and automated tests:

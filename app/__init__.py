@@ -27,6 +27,7 @@ from app.services.conversation_manager import ConversationManager
 from app.services.conversation_orchestrator import (
     ConversationOrchestrator,
 )
+from app.security_headers import set_up_security_headers
 from app.services.usage_service import UsageService
 from app.startup import (
     allows_demo_sign_in,
@@ -65,6 +66,7 @@ def create_app(config_class=Config):
     check_settings(app.config)
     set_up_observability(app)
     set_up_metrics(app)
+    set_up_security_headers(app)
 
     @app.before_request
     def reject_invalid_google_oauth_callbacks():
