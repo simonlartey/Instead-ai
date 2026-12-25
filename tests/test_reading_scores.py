@@ -87,8 +87,8 @@ def test_each_use_of_the_final_sentences_is_noted(
     uses.write_text('{"note": "x", "uses": []}', "utf-8")
     monkeypatch.setattr(command, "FINAL_USES", uses)
 
-    assert command.note_final_use("one") == 1
-    assert command.note_final_use("two") == 2
+    assert command.note_final_use("one", uses) == 1
+    assert command.note_final_use("two", uses) == 2
     assert [
         use["reason"] for use in json.loads(uses.read_text("utf-8"))["uses"]
     ] == ["one", "two"]
