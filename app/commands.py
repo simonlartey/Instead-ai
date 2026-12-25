@@ -22,6 +22,11 @@ from app.extensions import db
 from app.gaps.decisions import count_decisions, make_decisions
 from app.models import Community
 from app.needs.groups import describe_group, group_sentences, list_groups
+from app.opportunities.finding import (
+    describe_need,
+    list_opportunities,
+    make_opportunities,
+)
 from app.services.demo_demand import add_demo_demand
 from app.services.demo_service import (
     DemoError,
@@ -263,6 +268,43 @@ def find_gaps() -> None:
 
     for name, decision, count in count_decisions():
         click.echo(f"  {name}: {decision} {count}")
+
+
+opportunities_commands = AppGroup(
+    "opportunities", help="Rank what is missing."
+)
+
+
+@opportunities_commands.command("find")
+def find_opportunities() -> None:
+    """Score the newest decisions about gaps. Safe to repeat."""
+
+    click.echo(f"Opportunities saved: {make_opportunities()}.")
+
+    for community in db.session.scalars(
+        select(Community).order_by(Community.name)
+    ):
+        click.echo(f"{community.name}:")
+        found = list_opportunities(community)
+
+        if not found:
+            click.echo("  Nothing is known to be missing.")
+
+        for item in found:
+            decision = item.decision
+            doubts = f" ({', '.join(item.doubts)})" if item.doubts else ""
+            click.echo(
+                f"  {item.score:3} {describe_need(decision)}\n"
+                f"      {decision.decision}, sureness {item.sureness}"
+                f"{doubts}\n"
+                f"      demand {item.demand}, unmet {_show(item.unmet)}, "
+                f"trend {_show(item.trend)}; "
+                f"at least {decision.asked_at_least} people asked"
+            )
+
+
+def _show(part: int | None) -> str:
+    return "not known" if part is None else str(part)
 
 
 demand_commands = AppGroup("demand", help="Look after the totals.")

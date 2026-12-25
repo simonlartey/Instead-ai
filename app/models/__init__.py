@@ -41,6 +41,7 @@ from app.needs.models import (
     NeedReading,
     NeedVector,
 )
+from app.opportunities.models import Opportunity
 
 __all__ = [
     "Business",
@@ -65,6 +66,7 @@ __all__ = [
     "NeedVector",
     "OpeningException",
     "OpeningInterval",
+    "Opportunity",
     "OutboxEntry",
     "PersonCode",
     "PlaceTip",

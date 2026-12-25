@@ -160,6 +160,7 @@ def create_app(config_class=Config):
         events_commands,
         gaps_commands,
         needs_commands,
+        opportunities_commands,
         import_sqlite_command,
     )
     from app.oauth import create_google_blueprint
@@ -186,6 +187,7 @@ def create_app(config_class=Config):
     app.cli.add_command(events_commands)
     app.cli.add_command(demand_commands)
     app.cli.add_command(gaps_commands)
+    app.cli.add_command(opportunities_commands)
     app.cli.add_command(needs_commands)
     app.cli.add_command(import_sqlite_command)
 

@@ -51,5 +51,6 @@ The score is made only from numbers of people that are rounded down already, and
 ## Consequences
 - `flask opportunities find` scores the newest decisions again. A second run replaces the first.
 - An opportunity is deleted together with its decision. So after `flask gaps find` this has to run again.
+- The rows are made again each day, but the same need in the same area keeps its `need_id`, so a link to it goes on working.
 - Another formula gets another version. Old rows keep theirs.
 - Nothing shows the opportunities to people yet.
