@@ -19,6 +19,7 @@ from app.models import (
     User,
 )
 from app.models.search_intent import SearchIntent
+from app.services.time_reader import read_time
 
 
 MEAL = {
@@ -611,3 +612,13 @@ def test_changes_are_limited(app, signed_in_client, area):
     }
 
     assert codes == {201, 200, 429}
+
+
+@pytest.mark.parametrize(
+    ("words", "window"),
+    (("open past midnight", "late_night"), ("tomorrow at 9 am", None)),
+)
+def test_a_late_time_in_a_search_is_counted_as_late(words, window):
+    intent = SearchIntent("study", "study", open_at=read_time(words))
+
+    assert describe_search(intent)["time_window"] == window

@@ -2,6 +2,7 @@ from dataclasses import dataclass, replace
 from typing import Any
 
 from app.models.search_intent import SearchIntent
+from app.models.stated_time import StatedTime
 from app.schemas.search import (
     SearchFilters,
     SearchValidationError,
@@ -29,6 +30,7 @@ class SearchFilterUpdates:
     near_place: str | None = None
     # Added to the ones that a search already has.
     soft_needs: tuple[str, ...] = ()
+    open_at: StatedTime | None = None
     removed: tuple[str, ...] = ()
 
     @classmethod
@@ -88,6 +90,10 @@ class SearchFilterUpdates:
     ) -> SearchFilters:
         """Merge supplied updates into an existing filter set."""
 
+        # Another time replaces "open now".
+        if self.open_at is not None:
+            current_filters = replace(current_filters, open_now=None)
+
         return replace(
             current_filters,
             **{
@@ -102,11 +108,12 @@ class SearchFilterUpdates:
         """
         Forget the needs that a follow-up replaces or removes.
 
-        The new values are kept in the filters. A named place and soft
-        needs are not filters, so they are kept here.
+        The new values are kept in the filters. A named place, soft
+        needs and a time other than now are not filters, so they are
+        kept here.
         """
 
-        intent = self._add_soft_needs(intent)
+        intent = self._change_time(self._add_soft_needs(intent))
 
         if self.near_place or "near_place" in self.removed:
             intent = replace(
@@ -129,8 +136,18 @@ class SearchFilterUpdates:
             self.removed
             or self.near_place
             or self.soft_needs
+            or self.open_at
             or self._new_values()
         )
+
+    def _change_time(self, intent: SearchIntent) -> SearchIntent:
+        if self.open_at is not None:
+            return replace(intent, open_at=self.open_at, open_now=None)
+
+        if self.open_now or "open_now" in self.removed:
+            return replace(intent, open_at=None)
+
+        return intent
 
     def _add_soft_needs(self, intent: SearchIntent) -> SearchIntent:
         """Add them to the words too, so that Google can use them."""

@@ -6,6 +6,8 @@ from app.schemas.search import SearchFilters
 from app.services.request_reader import (
     add_stated_needs,
     names_only_relative_needs,
+    read_named_place,
+    read_open_time,
     read_stated_needs,
     read_without_assistant,
     tighten,
@@ -173,3 +175,20 @@ def test_other_needs_are_removed_only_when_asked(message, removed):
     )
 
     assert updates.removed == removed
+
+
+@pytest.mark.parametrize(
+    ("text", "name", "words"),
+    (
+        ("cafe near Logan Airport past midnight", "Logan Airport",
+         "past midnight"),
+        ("food close to Harvard Square at 11 pm", "Harvard Square",
+         "at 11 PM"),
+        ("a gym near 24 Hour Fitness", "24 Hour Fitness", None),
+    ),
+)
+def test_a_time_is_kept_apart_from_a_named_place(text, name, words):
+    open_at = read_open_time(text)
+
+    assert read_named_place(text) == name
+    assert (open_at.words if open_at else None) == words

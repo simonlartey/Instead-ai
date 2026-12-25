@@ -1,5 +1,7 @@
 import logging
+from collections.abc import Callable
 from dataclasses import replace
+from datetime import datetime, timezone
 from uuid import uuid4
 
 from app.models.search_execution_result import (
@@ -20,6 +22,7 @@ from app.services.place_relevance_ranker import (
 )
 from app.services.request_reader import (
     add_stated_needs,
+    add_stated_time,
     continue_from,
     drop_unstated_limit,
     read_without_assistant,
@@ -32,6 +35,10 @@ logger = logging.getLogger(__name__)
 NEAR_RADIUS_METERS = 3000
 
 
+def current_time() -> datetime:
+    return datetime.now(timezone.utc)
+
+
 class SearchService:
     """Coordinate place retrieval, ranking, and response creation."""
 
@@ -42,6 +49,7 @@ class SearchService:
         conversation_manager: ConversationManager | None = None,
         relevance_ranker: PlaceRelevanceRanker | None = None,
         place_filter: PlaceFilter | None = None,
+        clock: Callable[[], datetime] | None = None,
     ):
         self.places_provider = places_provider
         self.assistant_provider = assistant_provider
@@ -50,6 +58,7 @@ class SearchService:
             relevance_ranker or PlaceRelevanceRanker()
         )
         self.place_filter = place_filter or PlaceFilter()
+        self.clock = clock or current_time
 
     def search(
         self,
@@ -116,12 +125,15 @@ class SearchService:
             longitude = search_request.location.longitude
 
         if intent is None:
-            intent = self._parse_search_intent(search_request.query)
+            intent = add_stated_time(
+                self._parse_search_intent(search_request.query)
+            )
 
             if previous is not None:
                 intent = continue_from(previous, message, intent)
 
         intent = apply_filters(intent, search_request.filters)
+        intent = self._note_time(intent)
 
         intent = self._find_near_point(intent, latitude, longitude)
         search_text = intent.search_query
@@ -174,6 +186,23 @@ class SearchService:
             filter_mode=filter_result.mode,
             filter_title=filter_result.title,
             filter_message=filter_result.message,
+        )
+
+    def _note_time(self, intent: SearchIntent) -> SearchIntent:
+        """Remember when "tonight" was first said in a conversation."""
+
+        if intent.open_at is None:
+            return intent
+
+        now = self.clock()
+
+        return replace(
+            intent,
+            open_at=replace(
+                intent.open_at,
+                asked_at=intent.open_at.asked_at or now,
+                checked_at=now,
+            ),
         )
 
     def _find_near_point(

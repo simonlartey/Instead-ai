@@ -55,6 +55,7 @@ files = [
     "app/models/stated_time.py",
     "app/needs",
     "app/services/opening_times.py",
+    "app/services/time_reader.py",
     "evaluation",
     "simulation",
 ]

@@ -14,7 +14,7 @@ from app.schemas.search_intent import build_search_intent
 from app.services.search_service import SearchService
 from evaluation.metrics import firm_needs_met, ndcg_at_k
 from evaluation.needs import meets
-from evaluation.town import CAMPUS, Place, Question
+from evaluation.town import CAMPUS, Place, Question, find_date
 
 
 PRICE_LEVELS: dict[int | None, str] = {
@@ -113,7 +113,9 @@ class TownSession:
             "priceLevel": PRICE_LEVELS.get(place.price),
             "currentOpeningHours": {
                 "openNow": place.is_open(asked_at),
+                "periods": place.periods(find_date(asked_at).date()),
             },
+            "utcOffsetMinutes": 0,
         }
 
 
@@ -163,6 +165,7 @@ def score_question(question: Question, places: list[Place]) -> Score:
             ),
         ),
         assistant_provider=PreparedAssistant(question),
+        clock=lambda: find_date(question.asked_at),
     )
     request = SearchRequest(
         query=question.text,
