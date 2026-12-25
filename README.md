@@ -477,7 +477,8 @@ Configuration is loaded from environment variables through `config.py`. Never co
 | `SECRET_KEY` | Production and demo | Development fallback | Signs Flask session data. Use a strong random value in production, where the app does not start without one. |
 | `DEMAND_CODE_KEY` | Production and demo | Development fallback | Makes the codes that stand for people in demand events. Use a strong random value that differs from `SECRET_KEY`. If it changes, events saved earlier can't be found when someone stops sharing, and stay until they are 30 days old. |
 | `DATABASE_URL` | Yes | None | PostgreSQL connection string. The app does not start without one. |
-| `REDIS_URL` | No | None | Redis connection string. When it is set, `/health/ready` checks Redis. |
+| `REDIS_URL` | No | None | Redis connection string. Needed for more than one process. Holds the counts of the request limits ([ADR 24](docs/adr/0024-shared-limits.md)). Without it, they are in memory. |
+| `WEB_CONCURRENCY` | No | `1` | How many processes gunicorn starts. The app reads it too, to share the limits fairly when Redis stops. |
 | `EVENTS_SERVICE_URL` | No | None | Address of the [events service](services/events/README.md). Without it, finished searches are not counted. |
 | `EVENTS_SERVICE_SECRET` | With `EVENTS_SERVICE_URL` | None | Shared with that service. At least 32 random characters that differ from the other keys. |
 | `METRICS_TOKEN` | No | None | At least 32 random characters. Whoever sends it can read `/metrics`. Without it, that page does not exist. |
@@ -577,7 +578,7 @@ gunicorn run:app
 ### Health and logs
 
 - `GET /health/live` answers when the process runs.
-- `GET /health/ready` answers 200 when the database, and Redis if it is configured, can be used, and 503 otherwise.
+- `GET /health/ready` answers 200 when the database can be used, and 503 otherwise. If Redis has stopped, the app goes on and the answer says `"without": "redis"`.
 - `GET /metrics` shows requests, times, database use and the work that waits for the workers, for Prometheus, to whoever sends `Authorization: Bearer <METRICS_TOKEN>`. Without that setting it answers 404. [ADR 23](docs/adr/0023-metrics.md) lists the numbers.
 
 `python3 -m loadtest` measures the app with 20, 50 and 100 people at once ([docs/load-tests.md](docs/load-tests.md)).

@@ -39,7 +39,7 @@ def test_a_stopped_database_is_not_ready(was_checked, caplog):
     assert client.get("/health/live").status_code == 200
 
 
-def test_a_stopped_redis_is_not_ready(app, client):
+def test_a_stopped_redis_is_said_and_does_not_stop_the_app(app, client):
     redis = Mock()
     app.extensions["redis"] = redis
 
@@ -48,7 +48,8 @@ def test_a_stopped_redis_is_not_ready(app, client):
     redis.ping.side_effect = RedisConnectionError("secret-name")
     response = client.get("/health/ready")
 
-    assert response.status_code == 503
+    assert response.status_code == 200
+    assert response.get_json() == {"status": "ready", "without": "redis"}
     assert b"secret-name" not in response.data
 
 

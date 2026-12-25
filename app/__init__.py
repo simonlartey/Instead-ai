@@ -2,6 +2,8 @@ from functools import wraps
 
 from flask import Flask, jsonify, request
 from redis import Redis
+from redis.backoff import NoBackoff
+from redis.retry import Retry
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 from app.authentication import load_current_user
@@ -9,6 +11,7 @@ from app.demand.measurements import MeasurementSender
 from app.extensions import db, limiter, migrate
 from app.metrics import metrics_bp, set_up_metrics, watch_database
 from app.observability import set_up_observability
+from app.rate_limits import set_up_limits
 from app.providers.assistant.conversation_decision_factory import (
     create_conversation_decision_provider,
 )
@@ -127,6 +130,8 @@ def create_app(config_class=Config):
             app.config["REDIS_URL"],
             socket_connect_timeout=2,
             socket_timeout=2,
+            # The library would try for seconds.
+            retry=Retry(NoBackoff(), 0),
         )
 
     for check in (
@@ -136,6 +141,7 @@ def create_app(config_class=Config):
     ):
         app.before_request(_except_health_checks(check))
 
+    set_up_limits(app)
     limiter.init_app(app)
 
     @app.errorhandler(429)

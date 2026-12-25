@@ -90,6 +90,10 @@ def _require_redis_address(config) -> None:
     if url and not url.startswith(("redis://", "rediss://")):
         raise StartupError("REDIS_URL must start with redis:// or rediss://.")
 
+    # Without it, each process would allow the whole limit.
+    if config.get("WEB_CONCURRENCY", 1) > 1 and not url:
+        raise StartupError("Set REDIS_URL, or WEB_CONCURRENCY to 1.")
+
 
 def _require_secret_keys(config) -> None:
     """Stop a public start with keys that others could know."""

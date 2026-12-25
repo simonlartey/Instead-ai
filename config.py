@@ -127,7 +127,10 @@ class Config:
         "connect_args": {"connect_timeout": 5},
     }
 
-    # Optional. Checked by /health/ready when it is set.
+    # How many processes gunicorn starts. It reads the same variable.
+    WEB_CONCURRENCY = int(os.environ.get("WEB_CONCURRENCY", "1"))
+
+    # Optional for one process. Holds the counts of the request limits.
     REDIS_URL = os.environ.get("REDIS_URL", "").strip()
 
     # Optional. Without it, /metrics does not exist.
