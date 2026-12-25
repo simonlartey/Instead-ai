@@ -9,6 +9,7 @@ import type {
   OffersPage,
   OpportunityPage,
   RedeemedOffer,
+  ResultsPage,
   TeamPage,
 } from "../api";
 import { App } from "../App";
@@ -16,6 +17,7 @@ import catalog from "./catalog.json";
 import evidence from "./evidence.json";
 import offers from "./offers.json";
 import example from "./page.json";
+import results from "./results.json";
 import team from "./team.json";
 
 export const PAGE = example as OpportunityPage;
@@ -23,6 +25,7 @@ export const EVIDENCE = evidence as EvidencePage;
 
 export const CATALOG = catalog as CatalogPage;
 export const OFFERS = offers as OffersPage;
+export const RESULTS = results as ResultsPage;
 export const TEAM = team as TeamPage;
 
 export const NOODLE_BAR: MyBusiness = {
@@ -64,6 +67,7 @@ type Answer =
   | EvidencePage
   | OffersPage
   | OpportunityPage
+  | ResultsPage
   | TeamPage
   | { offer: RedeemedOffer }
   | number;

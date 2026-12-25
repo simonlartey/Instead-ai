@@ -885,6 +885,7 @@ python -m flask --app run.py business remove-member 1 owner@example.com
 - `GET /api/v1/me/offers` lists the offers for something that the signed-in person asked for, and `PUT` or `DELETE .../<offer id>/interest` says "I would want this" or takes it back. `GET` and `PUT /api/v1/me/messages/agreement` turn messages about offers on or off, which is off at first. [ADR 17](docs/adr/0017-interest.md) explains both.
 - `POST /api/v1/me/offers/<offer id>/claims` keeps one place of a published offer for 48 hours, and `POST /api/v1/me/claims/<claim id>/cancel` gives it back. Sending the same `request_id` again is safe. [ADR 19](docs/adr/0019-claims.md) explains why there are never too many.
 - `POST /api/v1/me/claims/<claim id>/code` shows a new code for a place, and `POST /api/v1/businesses/<id>/redemptions` lets the people of that business take it once. [ADR 20](docs/adr/0020-redemption.md) explains the code.
+- `GET /api/v1/businesses/<id>/offers/<offer id>/results` shows how many people were told, claimed a place and came, and the need before and after. [ADR 21](docs/adr/0021-results.md) says what these numbers can’t show.
 - `GET /api/v1/me/messages` lists what the person was told about offers, and `POST .../messages/read` marks it as read up to one message. [ADR 18](docs/adr/0018-messages.md) explains how nobody is told twice, or after they stopped.
 
 Messages are made by their own worker. Without it, jobs wait in PostgreSQL. Give it its database role once, and start it:
