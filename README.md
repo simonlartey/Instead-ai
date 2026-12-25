@@ -312,6 +312,7 @@ instead-ai/
 │   ├── adr/                     # Architecture decisions
 │   ├── audit.md                 # What existed before the platform work
 │   ├── screenshot-dashboard.png # README product screenshot
+│   ├── walkthrough-offers.md    # A whole offer, from the need to the counter
 │   └── walkthrough-phase-1.md   # The path of one request, from the button to the total
 ├── infra/                       # Databases for development, the demo stack and the crash demo
 ├── migrations/                  # Alembic migration environment and revisions
@@ -374,6 +375,12 @@ docker compose -f infra/compose.demo.yaml exec web flask --app run.py daily
 ```
 
 Then continue as Ada Example and open "Business portal" in the profile menu. Ada owns one invented business and manages another. Ben is staff and can only take codes there. Cleo has no business, so there is no link.
+
+[From a need to the counter](docs/walkthrough-offers.md) goes through a whole offer with the three of them. This does it by itself and checks each step:
+
+```bash
+python3 infra/offer_story.py
+```
 
 The demo has its own containers, network and volumes (`instead-demo-postgres` and `instead-demo-redis`), so this command can't delete the development database. Always pass the demo file, because the same command with `infra/compose.yaml` deletes the development data.
 

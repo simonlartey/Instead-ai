@@ -151,6 +151,12 @@ jobs:
           test "$count" -ge 2
           docker compose -f infra/compose.demo.yaml exec -T web flask --app run.py demand check
 
+      - name: Take a need from the request to the counter
+        run: |
+          docker compose -f infra/compose.demo.yaml exec -T web flask --app run.py demo demand --people 60 --days 28
+          docker compose -f infra/compose.demo.yaml exec -T web flask --app run.py daily
+          python3 infra/offer_story.py
+
       - name: Show the logs
         if: failure()
         run: docker compose -f infra/compose.demo.yaml logs --no-color
