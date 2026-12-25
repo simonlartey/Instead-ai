@@ -1,4 +1,4 @@
-"""Reads new sentences and saves what they ask for.
+"""Reads new sentences and saves what they ask for and their meaning.
 
     python -m app.needs.worker
     python -m app.needs.worker --once
@@ -13,6 +13,7 @@ import signal
 import threading
 import time
 from collections.abc import Callable
+from functools import lru_cache
 from pathlib import Path
 from uuid import UUID
 
@@ -38,6 +39,7 @@ ALIVE = Path("/tmp/needs-alive")
 
 def work(
     read: Callable[[str], Reading],
+    encode: Callable[[str], list[float]],
     stop: threading.Event,
     *,
     once: bool = False,
@@ -56,7 +58,7 @@ def work(
         try:
             started = time.monotonic()
             known = len(failed)
-            count = read_batch(read, BATCH, failed)
+            count = read_batch(read, encode, BATCH, failed)
             failures = 0
         except SQLAlchemyError as error:
             db.session.rollback()
@@ -115,11 +117,13 @@ def main() -> None:
     for name in (signal.SIGTERM, signal.SIGINT):
         signal.signal(name, lambda *_: stop.set())
 
-    read = MeaningReader(SentenceVectors())
+    # The reading and the saved vector come from the same numbers.
+    encode = lru_cache(maxsize=1)(SentenceVectors())
+    read = MeaningReader(encode)
     logger.info("Reading sentences.", extra={"fields": {"method": METHOD}})
 
     with create_worker_app().app_context():
-        total = work(read, stop, once=options.once)
+        total = work(read, encode, stop, once=options.once)
 
     logger.info("Stopped.", extra={"fields": {"read": total}})
 

@@ -35,7 +35,7 @@ from app.models.usage import (
     WeeklyPlaceUsage,
 )
 from app.models.user import User
-from app.needs.models import NeedReading
+from app.needs.models import NeedReading, NeedVector
 
 __all__ = [
     "Business",
@@ -55,6 +55,7 @@ __all__ = [
     "GapDecision",
     "NeedPhrase",
     "NeedReading",
+    "NeedVector",
     "OpeningException",
     "OpeningInterval",
     "OutboxEntry",

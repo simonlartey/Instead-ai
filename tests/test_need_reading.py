@@ -15,6 +15,7 @@ from app.needs import saving
 from app.needs.rules import read_by_rules
 from app.needs.worker import work
 from tests.demand_helpers import add_demand
+from tests.need_helpers import point
 from tests.test_demand_api import add_community
 
 
@@ -37,7 +38,13 @@ def add_sentences(*texts):
 
 
 def read_all(tmp_path, read=read_by_rules):
-    return work(read, threading.Event(), once=True, alive=tmp_path / "alive")
+    return work(
+        read,
+        lambda _: point(0),
+        threading.Event(),
+        once=True,
+        alive=tmp_path / "alive",
+    )
 
 
 def test_each_sentence_is_read_once(context, tmp_path):
@@ -100,10 +107,10 @@ def test_a_sentence_deleted_while_it_is_read(context):
         return read_by_rules(text)
 
     with pytest.raises(IntegrityError):
-        saving.read_batch(read, 10, set())
+        saving.read_batch(read, lambda _: point(0), 10, set())
     db.session.rollback()
 
-    assert saving.read_batch(read, 10, set()) == 1
+    assert saving.read_batch(read, lambda _: point(0), 10, set()) == 1
     assert db.session.scalars(select(NeedReading.event_id)).all() == [other]
 
 
@@ -136,7 +143,15 @@ def test_the_reader_waits_for_the_database(context, tmp_path, monkeypatch):
         lambda *_: db.session.execute(text("SELECT * FROM missing")),
     )
 
-    assert work(read_by_rules, stop, alive=tmp_path / "alive") == 0
+    assert (
+        work(
+            read_by_rules,
+            lambda _: point(0),
+            stop,
+            alive=tmp_path / "alive",
+        )
+        == 0
+    )
     assert waits == [1]
 
 
@@ -145,5 +160,7 @@ def test_the_database_refuses_a_reading_without_a_sentence(context):
     db.session.commit()
 
     with pytest.raises(IntegrityError, match="need_readings"):
-        saving.save_readings([(real, read_by_rules("dinner"))])
+        saving.save_readings(
+            [saving.ReadSentence(real, read_by_rules("dinner"), point(0))]
+        )
     db.session.rollback()
