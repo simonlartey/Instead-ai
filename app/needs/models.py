@@ -6,6 +6,8 @@ from sqlalchemy import (
     DateTime,
     Double,
     ForeignKey,
+    ForeignKeyConstraint,
+    Index,
     Integer,
     String,
     Uuid,
@@ -93,4 +95,70 @@ class NeedVector(db.Model):
     vector: Mapped[list[float]] = mapped_column(Vector(), nullable=False)
     made_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class NeedGroup(db.Model):
+    """
+    Sentences about the same thing. The ID stays the same between runs.
+
+    The words are its name. They are empty as long as too few people
+    wrote about it. A group is a detail and never shows a gap.
+    """
+
+    __tablename__ = "need_groups"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["community_id", "is_synthetic"],
+            ["communities.id", "communities.is_synthetic"],
+            name="fk_need_groups_community",
+            ondelete="CASCADE",
+        ),
+        CheckConstraint("is_synthetic", name="ck_need_groups_invented"),
+        CheckConstraint(
+            one_of("category", Category), name="ck_need_groups_category"
+        ),
+        CheckConstraint(
+            "people_at_least > 0 OR cardinality(words) = 0",
+            name="ck_need_groups_words",
+        ),
+        Index("ix_need_groups_community", "community_id"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    community_id: Mapped[int] = mapped_column(Integer, nullable=False)
+    is_synthetic: Mapped[bool] = mapped_column(nullable=False, default=True)
+    # Another method starts new groups.
+    method: Mapped[str] = mapped_column(String(80), nullable=False)
+    category: Mapped[str] = mapped_column(String(20), nullable=False)
+    needs: Mapped[list[str]] = mapped_column(
+        ARRAY(String(20)), nullable=False
+    )
+    words: Mapped[list[str]] = mapped_column(
+        ARRAY(String(40)), nullable=False, default=list
+    )
+    # Different people, rounded down to a multiple of the smallest group
+    # of the area. 0 means too few to show.
+    people_at_least: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=func.now()
+    )
+
+
+class NeedGroupMember(db.Model):
+    """The group of a sentence. It is deleted together with the vector."""
+
+    __tablename__ = "need_group_members"
+
+    event_id: Mapped[UUID] = mapped_column(
+        Uuid,
+        ForeignKey("need_vectors.event_id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    group_id: Mapped[int] = mapped_column(
+        ForeignKey("need_groups.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
     )

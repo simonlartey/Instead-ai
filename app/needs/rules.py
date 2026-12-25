@@ -7,7 +7,7 @@ from datetime import time
 
 from app.demand.choices import WINDOW_HOURS, Category, Need, TimeWindow
 from app.needs.reading import Asks, Days, Found, Reading, T
-from app.needs.words import CATEGORIES, NEEDS, TELLING
+from app.needs.words import CATEGORIES, COMMON, NEEDS, TELLING
 from app.services.request_reader import NUMBER_WORDS
 
 
@@ -167,6 +167,26 @@ def read_details(text: str) -> Reading:
         needs=_read_needs(text, wanted),
         excluded=excluded,
     )
+
+
+def list_wanted_words(text: str) -> set[str]:
+    """Return the words about the thing, without price, time and "not"."""
+
+    text = _normalize(text)
+    found = (
+        _read_price(text),
+        _read_time(text),
+        _first(_DAYS, text),
+        *_read_excluded(text),
+    )
+
+    for item in found:
+        if item is not None:
+            text = text.replace(item.source, " ")
+
+    return {
+        word for word in re.findall(r"[a-z]{3,}", text) if word not in COMMON
+    }
 
 
 def _normalize(text: str) -> str:
