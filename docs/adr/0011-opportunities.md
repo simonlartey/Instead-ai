@@ -46,6 +46,8 @@ The parts and the weights are the same. Two orders are compared, and the first s
 1. Likely gaps, then partly covered needs, then what people say no to
 2. Likely gaps and partly covered needs mixed by their score, then what people say no to
 
+There was no difference, so the first order stays. The results are in [The order of opportunities](../evaluation.md#the-order-of-opportunities).
+
 ## How sure we are
 This is apart from the score, or a large need with few data would look like a small one. The doubts are saved by name:
 
@@ -64,6 +66,8 @@ The score is made only from numbers of people that are rounded down already, and
 
 ## Consequences
 - `flask opportunities find` scores the newest decisions again. A second run replaces the first.
+- `flask daily` runs the steps of a day in the right order: group sentences, decide about gaps, score them. It can run again at any time. Nothing runs it by itself yet.
+- Groups of sentences ([ADR 10](0010-groups.md)) with the same category and needs are listed with an opportunity. They are a detail to read and never change its score.
 - An opportunity is deleted together with its decision. So after `flask gaps find` this has to run again.
 - The rows are made again each day, but the same need in the same area keeps its `need_id`, so a link to it goes on working.
 - Another formula gets another version. Old rows keep theirs.

@@ -432,3 +432,38 @@ Some offers of the choosing stories lose data, at random and 10 times for each s
 
 - **Missing or old data never makes a false gap,** in any split. It turns gaps into "not known", and quickly: one old offer that might fit is enough. So real gaps stay hidden until the catalog is kept up to date.
 - **A shop that the catalog doesn't know can make a false gap.** No rule can see it. Only the answers of people help a little: if most find something, the result is "unclear". Before a gap is shown to anyone, it should say how many offers it is based on.
+
+## The order of opportunities
+
+`flask opportunities find` ranks what is missing, and [ADR 11](adr/0011-opportunities.md) explains the formula. This compares its order with graded answers:
+
+```bash
+python -m evaluation.opportunities --split choosing
+```
+
+It uses the `demo` towns with the seeds 1 to 5, and takes about 3 minutes. The needs of both towns are ranked in one list.
+
+- **The grade** of a need is the number of people times the part that nobody covers: 3 from 40 people, 2 from 20, 1 below that, and 0 if nothing is known to be missing. This was written down before the first score.
+- **NDCG@5** compares the first five needs with the best possible order. 1.00 is the best. An important need that is not listed costs points.
+
+| Order | Tuning | Choosing | Final, scored once |
+|---|---|---|---|
+| All needs, by searches | 0.55 | 0.76 | 0.81 |
+| All needs, by people who asked | 0.48 | 0.65 | 0.85 |
+| Version 1 | 1.00 | 0.64 | 0.92 |
+| **Version 2** | 1.00 | 0.89 | **0.94** |
+| Version 2, partly covered needs mixed with the gaps | 1.00 | 0.89 | 0.94 |
+| Version 2, with the quality of the catalog in the score | 1.00 | 0.89 | 0.94 |
+| Opportunities of version 2, only by people who asked | 1.00 | 0.79 | 0.94 |
+| Opportunities of version 2, by expected customers | 1.00 | 0.79 | 0.94 |
+
+"Expected customers" is the number of people who asked, times the share that found nothing.
+
+### What this shows, and what not
+
+- **Version 1 lost on the choosing stories**, 0.64 against 0.76 for sorting by searches. It could not list groceries that exist only 9 km away. The scope was changed after seeing that, so 0.89 is too optimistic for version 2. On the final stories nothing was changed afterwards.
+- **Choosing what to list matters more than the formula.** On the final stories, the same list sorted only by people is just as good (0.94). So these towns don't show that the formula is better than that.
+- **The orders of version 2 make no difference here.** So the first one stays: likely gaps, then partly covered needs, then what people say no to. The quality of the catalog stays beside the score, as a reason to be more or less sure.
+- **Partly covered needs are often missed.** On the final stories, the weekend repairs in Fennimoor were listed in 1 of 5 versions of the towns. In the others, not more people said "not found" than "found".
+- **There are very few cases.** Only 1, 2 and 3 stories in tuning, choosing and final have something missing, and in most of them the grade is 3. Other seeds change the people, but not the stories.
+- **The weights are not tested.** They are set by hand. Only offers that work or don't work in real life could show if they are right.

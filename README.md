@@ -859,6 +859,8 @@ Nothing is loaded by itself.
 
 `app/needs/` reads what an invented sentence asks for. `python -m evaluation.reading` scores it, a separate container saves it together with the meaning as a vector ([ADR 9](docs/adr/0009-sentence-vectors.md)), and the web app does not use it yet. `flask needs group` then puts similar sentences into groups ([ADR 10](docs/adr/0010-groups.md)).
 
+`flask daily` does the work of one day: it groups new sentences, decides what is missing ([ADR 8](docs/adr/0008-gaps.md)) and ranks it ([ADR 11](docs/adr/0011-opportunities.md)). It can run again at any time, and nothing runs it by itself yet. `flask demand trends` shows how demand changes from week to week.
+
 ### Usage counts
 
 Instead counts activity per account per day, without search text or place IDs. Place actions are also counted per place per week, without an account. Search text is saved only for users who turn on sharing, and is stored without an account, session, location or exact date.
