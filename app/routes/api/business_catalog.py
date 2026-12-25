@@ -8,12 +8,16 @@ from app.businesses.catalog import (
     CatalogItemNotFoundError,
     LocationCatalog,
     add_offer,
+    change_hours,
     change_offer,
     delete_offer,
+    describe_hours,
+    find_today,
     read_catalog,
 )
 from app.businesses.catalog_schemas import (
     CatalogValidationError,
+    parse_hours,
     parse_id,
     parse_offer,
     parse_request_id,
@@ -79,6 +83,11 @@ def _describe_offer(offer: CatalogOffering) -> dict:
 def _describe_location(item: LocationCatalog) -> dict:
     return {
         "id": item.location.id,
+        "hours": {
+            "version": item.location.hours_version,
+            **describe_hours(item.hours),
+            **_describe_time(item.location.hours_confirmed_at),
+        },
         "offers": [_describe_offer(offer) for offer in item.offers],
     }
 
@@ -95,6 +104,7 @@ def show_catalog(business_id):
                 "categories": list_choices(CATEGORY_LABELS),
                 "needs": list_choices(NEED_LABELS),
             },
+            "today": find_today(membership.business).isoformat(),
             "locations": [
                 _describe_location(item)
                 for item in read_catalog(membership.business)
@@ -154,3 +164,22 @@ def remove_catalog_offer(business_id, offer_id):
     )
 
     return "", 204
+
+
+@businesses_api_bp.put(
+    "/<int:business_id>/catalog/locations/<int:location_id>/hours"
+)
+@requires(Permission.EDIT_CATALOG)
+@change_limit
+def update_catalog_hours(business_id, location_id):
+    data = _json()
+    business = current_membership().business
+    item = change_hours(
+        business,
+        g.current_user.id,
+        location_id,
+        parse_id(data, "version"),
+        parse_hours(data, find_today(business)),
+    )
+
+    return jsonify({"location": _describe_location(item)})

@@ -2,25 +2,32 @@
 
 import json
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta
 from threading import Barrier
 from uuid import uuid4
+from zoneinfo import ZoneInfo
 
 import pytest
 from sqlalchemy.exc import IntegrityError
 
 from app.businesses import catalog
 from app.businesses.members import remove_member
+from app.catalog.demo import add_demo_catalog
 from app.extensions import db
 from app.models import (
     Business,
     BusinessChange,
     BusinessLocation,
     CatalogOffering,
+    Community,
+    OpeningException,
+    OpeningInterval,
     User,
 )
-from tests.catalog_helpers import CENTER, make_offer
+from tests.catalog_helpers import CENTER, days_ago, make_offer
 from tests.test_business_access import NOT_FOUND, ROUTES, sign_in
 from tests.test_business_members import places  # noqa: F401
+from tests.test_demand_api import add_community
 
 
 MEAL = {
@@ -30,6 +37,15 @@ MEAL = {
     "needs_not_met": ["delivery"],
     "availability": "available",
 }
+LUNCH = [{"opens": "11:00", "closes": "14:00"}]
+NIGHT = [{"opens": "18:00", "closes": "02:00"}]
+WEEK = [LUNCH, [*LUNCH, *NIGHT], [], None, None, None, None]
+
+
+def day(offset):
+    today = datetime.now(ZoneInfo("America/New_York")).date()
+
+    return today + timedelta(days=offset)
 
 
 @pytest.fixture()
@@ -234,10 +250,17 @@ def test_a_forgotten_field_is_not_unknown(owner, path, add, name):
 
 @pytest.mark.parametrize("data", [b"", b"[]", b"null", b"{", b'"x"'])
 def test_a_body_that_is_no_object(owner, path, shops, data):
-    response = owner.post(
-        f"{path}/offers", data=data, content_type="application/json"
-    )
-    assert response.status_code == 400
+    for method, address in (
+        ("POST", f"{path}/offers"),
+        ("PUT", f"{path}/locations/{shops['one']}/hours"),
+    ):
+        response = owner.open(
+            address,
+            method=method,
+            data=data,
+            content_type="application/json",
+        )
+        assert response.status_code == 400
 
 
 def test_a_form_of_another_site_changes_nothing(owner, path, shops):
@@ -266,11 +289,121 @@ def test_a_location_has_a_largest_number_of_offers(add, monkeypatch):
     assert count_offers() == 1
 
 
+def test_hours_from_start_to_end(owner, path, shops):
+    hours_path = f"{path}/locations/{shops['one']}/hours"
+    shown = owner.get(path).json["locations"][0]["hours"]
+    assert shown == {
+        "version": 1,
+        "week": [None] * 7,
+        "days": [],
+        "confirmed_at": None,
+        "is_known": False,
+    }
+
+    days = [
+        {"day": day(0).isoformat(), "hours": []},
+        {"day": day(3).isoformat(), "hours": NIGHT},
+    ]
+    response = owner.put(
+        hours_path, json={"version": 1, "week": WEEK, "days": days[::-1]}
+    )
+    assert response.status_code == 200
+    shown = owner.get(path).json["locations"][0]
+    assert response.json["location"] == shown
+    assert shown["hours"]["week"] == WEEK
+    assert shown["hours"]["days"] == days
+    assert shown["hours"]["is_known"]
+    assert shown["hours"]["version"] == 2
+
+    # What was read last can be sent back as it is.
+    response = owner.put(hours_path, json=shown["hours"])
+    assert response.json["location"]["hours"]["week"] == WEEK
+
+    old = owner.put(hours_path, json=shown["hours"])
+    assert old.status_code == 409
+
+    # Nothing given is not known, and not "confirmed as unknown".
+    response = owner.put(
+        hours_path, json={"version": 3, "week": [None] * 7, "days": []}
+    )
+    assert response.json["location"]["hours"]["confirmed_at"] is None
+    assert [item.action for item in read_changes()] == ["hours_changed"] * 3
+    assert read_changes()[2].before == {"week": WEEK, "days": days}
+
+
+def test_special_days_in_the_past_stay(owner, path, shops):
+    db.session.add(
+        OpeningException(location_id=shops["one"], day=day(-1))
+    )
+    db.session.commit()
+    [location] = owner.get(path).json["locations"]
+    assert location["hours"]["days"] == []
+
+    owner.put(
+        f"{path}/locations/{shops['one']}/hours", json=location["hours"]
+    )
+    assert db.session.scalars(db.select(OpeningException.day)).all() == [
+        day(-1)
+    ]
+
+
+@pytest.mark.parametrize(
+    "values",
+    [
+        {"week": [LUNCH] * 6},
+        {"week": None},
+        {"week": [LUNCH * 2, *[None] * 6]},
+        {"week": [NIGHT + [{"opens": "20:00", "closes": "21:00"}], *WEEK[1:]]},
+        {"week": [[{"opens": "24:00", "closes": "02:00"}], *WEEK[1:]]},
+        {"week": [[{"opens": "9:00", "closes": "12:00"}], *WEEK[1:]]},
+        {"week": [[{"opens": "09:00", "closes": None}], *WEEK[1:]]},
+        {"week": [["09:00"], *WEEK[1:]]},
+        {"week": ["09:00", *WEEK[1:]]},
+        {"days": None},
+        {"days": ["2027-01-01"]},
+        {"days": [{"day": "tomorrow", "hours": []}]},
+        {"days": [{"day": "2027-02-30", "hours": []}]},
+        {"days": [{"day": day(-1).isoformat(), "hours": []}]},
+        {"days": [{"day": day(401).isoformat(), "hours": []}]},
+        {"days": [{"day": day(1).isoformat()}]},
+        {"days": [{"day": day(1).isoformat(), "hours": []}] * 2},
+        {"days": [{"day": day(1).isoformat(), "hours": []}] * 61},
+        {"version": 0},
+    ],
+)
+def test_what_are_not_valid_hours(owner, path, shops, values):
+    response = owner.put(
+        f"{path}/locations/{shops['one']}/hours",
+        json={"version": 1, "week": WEEK, "days": [], **values},
+    )
+
+    assert response.status_code == 400
+    assert response.json["error"]["code"] == "invalid_catalog"
+    assert read_changes() == []
+
+
+def test_the_database_accepts_each_day_that_is_valid(owner, path, shops):
+    """All day, until midnight, and one after another."""
+
+    week = [
+        [{"opens": "00:00", "closes": "00:00"}],
+        [{"opens": "09:00", "closes": "00:00"}],
+        [*LUNCH, {"opens": "14:00", "closes": "14:01"}, *NIGHT],
+        *[[]] * 4,
+    ]
+    response = owner.put(
+        f"{path}/locations/{shops['one']}/hours",
+        json={"version": 1, "week": week, "days": []},
+    )
+    assert response.json["location"]["hours"]["week"] == week
+
+
 def test_ids_of_another_business_find_nothing(app, owner, path, add, places, shops):  # noqa: F811, E501
     """Not in the own business, and not with the own path."""
 
     offer = add().json["offer"]
     rival = sign_in(app, "rival")
+    hours = {"version": 1, "week": WEEK, "days": []}
 
     for business in ("one", "two"):
         base = f"{ROUTES}{places[business]}/catalog"
@@ -280,6 +413,7 @@ def test_ids_of_another_business_find_nothing(app, owner, path, add, places, sho
                 f"{base}/offers/{offer['id']}", json={**MEAL, "version": 1}
             ),
             rival.delete(f"{base}/offers/{offer['id']}?version=1"),
+            rival.put(f"{base}/locations/{shops['one']}/hours", json=hours),
             rival.post(
                 f"{base}/offers",
                 json={
@@ -442,3 +576,21 @@ def test_the_largest_number_holds_at_the_same_time(
         [201] * 3 + [409] * 5
     )
     assert count_offers() == 3
+
+
+def test_the_demo_does_not_undo_hours_of_an_owner(app):
+    with app.app_context():
+        area = db.session.get(Community, add_community(is_synthetic=True))
+        add_demo_catalog(area)
+        location = db.session.scalar(
+            db.select(BusinessLocation)
+            .join(Business, Business.id == BusinessLocation.business_id)
+            .where(Business.name == "Invented Noodle Bar")
+        )
+        location.hours_version = 2
+        location.hours_confirmed_at = days_ago(1)
+        db.session.commit()
+
+        add_demo_catalog(area)
+        db.session.refresh(location)
+        assert location.hours_confirmed_at > days_ago(2)

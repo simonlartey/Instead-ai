@@ -283,7 +283,11 @@ def _confirm_again(
     ):
         db.session.execute(
             update(BusinessLocation)
-            .where(BusinessLocation.business_id == business_id)
+            .where(
+                BusinessLocation.business_id == business_id,
+                # Later versions are from an owner.
+                BusinessLocation.hours_version == 1,
+            )
             .values(hours_confirmed_at=_ago(now, hours_age)),
             execution_options={"synchronize_session": False},
         )

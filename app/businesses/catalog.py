@@ -5,16 +5,19 @@ looks up what it changes together with the business, so an ID of
 another business finds nothing.
 
 All changes to one business wait for each other. A version on each
-offer stops somebody from replacing a change that they have not seen.
-See docs/adr/0014-catalog-changes.md.
+offer, and on the hours of each location, stops somebody from replacing
+a change that they have not seen. See docs/adr/0014-catalog-changes.md.
 """
 
-from datetime import datetime, timezone
+from collections import defaultdict
+from datetime import date, datetime, time, timezone
 from typing import Any, NamedTuple
 from uuid import UUID
+from zoneinfo import ZoneInfo
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 
+from app.businesses.catalog_schemas import NewHours, Spans
 from app.businesses.members import BusinessNotFoundError
 from app.businesses.models import BusinessChange, ChangeAction
 from app.catalog.models import (
@@ -23,7 +26,10 @@ from app.catalog.models import (
     BusinessStatus,
     CatalogOffering,
     CatalogSource,
+    OpeningException,
+    OpeningInterval,
 )
+from app.demand.models import Community
 from app.extensions import db
 
 
@@ -48,12 +54,15 @@ class CatalogConflictError(ValueError):
 
 class LocationCatalog(NamedTuple):
     location: BusinessLocation
+    hours: NewHours
     offers: list[CatalogOffering]
 
 
 def read_catalog(business: Business) -> list[LocationCatalog]:
+    today = find_today(business)
+
     return [
-        _read_location(location)
+        _read_location(location, today)
         for location in db.session.scalars(
             select(BusinessLocation)
             .where(BusinessLocation.business_id == business.id)
@@ -175,6 +184,103 @@ def delete_offer(
     db.session.commit()
 
 
+def change_hours(
+    business: Business,
+    user_id: int,
+    location_id: int,
+    version: int,
+    hours: NewHours,
+) -> LocationCatalog:
+    """
+    Replace the hours of a location. This also confirms them.
+
+    Special days in the past stay as they were.
+    """
+
+    _lock(business)
+    location = _find_location(business, location_id)
+    _check_version(location.hours_version, version)
+    today = find_today(business)
+    before = describe_hours(_read_hours(location.id, today))
+
+    db.session.execute(
+        delete(OpeningInterval).where(
+            OpeningInterval.location_id == location.id
+        )
+    )
+    db.session.execute(
+        delete(OpeningException).where(
+            OpeningException.location_id == location.id,
+            OpeningException.day >= today,
+        )
+    )
+    db.session.add_all(
+        OpeningInterval(
+            location_id=location.id,
+            weekday=weekday,
+            opens=opens,
+            closes=closes,
+        )
+        for weekday, spans in enumerate(hours.week)
+        if spans is not None
+        for opens, closes in _list_rows(spans)
+    )
+    db.session.add_all(
+        OpeningException(
+            location_id=location.id, day=day, opens=opens, closes=closes
+        )
+        for day, spans in hours.days.items()
+        for opens, closes in _list_rows(spans)
+    )
+
+    is_given = bool(hours.days) or any(
+        spans is not None for spans in hours.week
+    )
+    location.hours_confirmed_at = (
+        datetime.now(timezone.utc) if is_given else None
+    )
+    location.hours_version += 1
+    _record(
+        business,
+        user_id,
+        ChangeAction.HOURS_CHANGED,
+        location.id,
+        before=before,
+        after=describe_hours(hours),
+    )
+    db.session.commit()
+
+    return _read_location(location, today)
+
+
+def _list_rows(spans: Spans) -> list[tuple[time | None, time | None]]:
+    """A closed day has one row without times."""
+
+    return [*spans] or [(None, None)]
+
+
+def describe_hours(hours: NewHours) -> dict[str, Any]:
+    """Return the form that the API reads and answers."""
+
+    return {
+        "week": [
+            None if spans is None else _describe_spans(spans)
+            for spans in hours.week
+        ],
+        "days": [
+            {"day": day.isoformat(), "hours": _describe_spans(spans)}
+            for day, spans in sorted(hours.days.items())
+        ],
+    }
+
+
+def _describe_spans(spans: Spans) -> list[dict[str, str]]:
+    return [
+        {"opens": f"{opens:%H:%M}", "closes": f"{closes:%H:%M}"}
+        for opens, closes in spans
+    ]
+
+
 def _lock(business: Business) -> None:
     """Wait for other changes to this business. It must still be open."""
 
@@ -237,9 +343,24 @@ def _check_version(saved: int, seen: int) -> None:
         )
 
 
-def _read_location(location: BusinessLocation) -> LocationCatalog:
+def find_today(business: Business) -> date:
+    """Return the date in the area of this business."""
+
+    zone = db.session.scalar(
+        select(Community.time_zone).where(
+            Community.id == business.community_id
+        )
+    )
+
+    return datetime.now(ZoneInfo(zone or "UTC")).date()
+
+
+def _read_location(
+    location: BusinessLocation, today: date
+) -> LocationCatalog:
     return LocationCatalog(
         location,
+        _read_hours(location.id, today),
         list(
             db.session.scalars(
                 select(CatalogOffering)
@@ -248,6 +369,37 @@ def _read_location(location: BusinessLocation) -> LocationCatalog:
             )
         ),
     )
+
+
+def _read_hours(location_id: int, today: date) -> NewHours:
+    week: list[Spans | None] = [None] * 7
+    days: dict[date, Spans] = defaultdict(list)
+
+    for interval in db.session.scalars(
+        select(OpeningInterval)
+        .where(OpeningInterval.location_id == location_id)
+        .order_by(OpeningInterval.opens)
+    ):
+        spans = week[interval.weekday] or []
+        week[interval.weekday] = spans
+
+        if interval.opens is not None and interval.closes is not None:
+            spans.append((interval.opens, interval.closes))
+
+    for special in db.session.scalars(
+        select(OpeningException)
+        .where(
+            OpeningException.location_id == location_id,
+            OpeningException.day >= today,
+        )
+        .order_by(OpeningException.day, OpeningException.opens)
+    ):
+        spans = days[special.day]
+
+        if special.opens is not None and special.closes is not None:
+            spans.append((special.opens, special.closes))
+
+    return NewHours(week, dict(days))
 
 
 def _read_facts(offer: CatalogOffering) -> dict[str, Any]:

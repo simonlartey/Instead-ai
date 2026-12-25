@@ -38,6 +38,7 @@ def list_routes(app):
 def open_route(app, client, rule, business_id):
     values = {
         "business_id": business_id,
+        "location_id": 999,
         "need_id": GUESS,
         "offer_id": 999,
     }
