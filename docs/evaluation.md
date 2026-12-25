@@ -337,6 +337,7 @@ And what the chosen way gives, next to HDBSCAN with the same needs:
 ### What this shows, and what not
 
 - **The groups are rough.** On the final stories, the chosen way is no better than the category alone (0.42 and 0.43). About one sentence in five of a group is about something else, and most smaller subjects get no group. So a group may add a detail to a need, and must never decide anything.
+- **The towns are grouped at once here.** The app adds new sentences each day to the groups it has ([ADR 10](adr/0010-groups.md)), and sentences older than 30 days go. How groups change over many weeks is not measured.
 - **No way is best everywhere.** The order of the rows changes from split to split, and the differences are often smaller than those between two versions of the towns (0.34 to 0.49 for the chosen way on the final stories).
 - **A few subjects decide the score.** Each split has 32 to 40 subjects, but the 5, 5 and 3 large ones make up more than half of the sentences. In the tuning stories each large one has its own category, so there the category alone is nearly right.
 - **The choosing sentences were scored twice.** After the first time, the ways with the same needs were added, because "category and values" was better than both. Their settings come from the tuning sentences.

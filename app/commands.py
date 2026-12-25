@@ -18,6 +18,7 @@ from app.demand.totals import find_wrong_totals, recount
 from app.extensions import db
 from app.gaps.decisions import count_decisions, make_decisions
 from app.models import Community
+from app.needs.groups import describe_group, group_sentences, list_groups
 from app.services.demo_demand import add_demo_demand
 from app.services.demo_service import (
     DemoError,
@@ -233,6 +234,19 @@ def set_up_reader_role(name: str, password: str) -> None:
     """Give the reader its own database role. Safe to repeat."""
 
     _set_up_role(name, password, READER_GRANTS)
+
+
+@needs_commands.command("group")
+def group_needs() -> None:
+    """Put new sentences into groups. Safe to repeat."""
+
+    click.echo(f"New sentences in groups: {group_sentences()}.")
+
+    for name, group in list_groups():
+        click.echo(
+            f"  {name}: {group.id} {describe_group(group)}, "
+            f"at least {group.people_at_least} people"
+        )
 
 
 gaps_commands = AppGroup("gaps", help="Look for what is missing.")

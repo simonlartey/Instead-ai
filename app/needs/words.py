@@ -76,3 +76,19 @@ for _need in Need:
 
 # Words of sentences that tell something and ask for nothing.
 TELLING = ("ate", "rain", "test", "thanks", "was", "won")
+
+# Words that do not say what a sentence is about.
+COMMON = {
+    "about", "after", "all", "and", "any", "anyone", "anything", "anywhere",
+    "are", "around", "been", "before", "but", "can", "close", "could",
+    "does", "doing", "dollars", "early", "expensive", "find", "for", "from",
+    "get", "good", "has", "have", "here", "how", "into", "its", "just",
+    "late", "less", "looking", "max", "maximum", "more", "near", "nearby",
+    "need", "not", "now", "off", "one", "open", "or", "our", "out", "over",
+    "place", "please", "some", "somebody", "someone", "something",
+    "somewhere", "still", "than", "that", "the", "their", "them", "then",
+    "there", "these", "they", "thing", "this", "those", "time", "today",
+    "tomorrow", "tonight", "too", "under", "until", "want", "was", "way",
+    "what", "when", "where", "which", "while", "who", "will", "with",
+    "without", "would", "you", "your",
+}  # fmt: skip

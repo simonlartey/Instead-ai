@@ -35,7 +35,12 @@ from app.models.usage import (
     WeeklyPlaceUsage,
 )
 from app.models.user import User
-from app.needs.models import NeedReading, NeedVector
+from app.needs.models import (
+    NeedGroup,
+    NeedGroupMember,
+    NeedReading,
+    NeedVector,
+)
 
 __all__ = [
     "Business",
@@ -53,6 +58,8 @@ __all__ = [
     "DeploymentMark",
     "FailedEvent",
     "GapDecision",
+    "NeedGroup",
+    "NeedGroupMember",
     "NeedPhrase",
     "NeedReading",
     "NeedVector",
