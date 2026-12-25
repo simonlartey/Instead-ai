@@ -54,6 +54,7 @@ files = [
     "app/gaps",
     "app/models/stated_time.py",
     "app/needs",
+    "app/opportunities",
     "app/services/opening_times.py",
     "app/services/time_reader.py",
     "evaluation",
@@ -80,6 +81,7 @@ module = [
     "app.catalog.models",
     "app.demand.models",
     "app.gaps.models",
+    "app.opportunities.models",
     "app.needs.models",
 ]
 disable_error_code = ["name-defined"]
