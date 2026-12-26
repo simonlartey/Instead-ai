@@ -71,7 +71,7 @@ def test_the_map_gets_a_new_word_each_time(app, signed_in_client):
         words.add(word)
         scripts = re.findall(r"<script[^>]*>", response.text)
         # All of them, or a part of the page would stop working.
-        assert len(scripts) >= 7
+        assert len(scripts) >= 2
         assert all(f'nonce="{word}"' in script for script in scripts)
         assert "'unsafe-inline'" not in policy(response)["script-src"]
 

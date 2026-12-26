@@ -1,10 +1,15 @@
 // Lists of saved places. The lists filter the Saved Places page, which
 // is drawn by saved-places.js.
 
+import { SEARCH_TIMEOUT_MILLISECONDS } from "./constants.js";
+import { createSavedElement, createSavedIcon } from "./dom.js";
+import { savedPlaceIds, savedPlacesView } from "./saved-state.js";
+
 const SAVED_LISTS_ENDPOINT = "/api/v1/saved-lists";
 
 let savedLists = [];
 let savedListsRequest = null;
+
 // Draws the page again. Set by the page itself.
 let redrawPlaces = () => {};
 
@@ -34,7 +39,7 @@ const requestSavedLists = async (
   return result;
 };
 
-const loadSavedLists = () => {
+export const loadSavedLists = () => {
   savedListsRequest ||= requestSavedLists().catch((error) => {
     // Allow another attempt.
     savedListsRequest = null;
@@ -44,21 +49,21 @@ const loadSavedLists = () => {
   return savedListsRequest;
 };
 
-const getChosenList = () =>
+export const getChosenList = () =>
   savedLists.find(({ id }) => id === savedPlacesView.list);
 
-const isInChosenList = (placeId) => {
+export const isInChosenList = (placeId) => {
   const list = getChosenList();
 
   return !list || list.place_ids.includes(placeId);
 };
 
 // A place that was removed elsewhere may still be in the lists here.
-const countPlacesInList = (list) =>
+export const countPlacesInList = (list) =>
   list.place_ids.filter((id) => savedPlaceIds.has(id)).length;
 
 // The server takes a removed place out of its lists.
-const forgetSavedLists = () => {
+export const forgetSavedLists = () => {
   savedListsRequest = null;
 };
 
@@ -87,7 +92,7 @@ const createSavedListButton = (listId, name, count) => {
   return button;
 };
 
-const drawSavedLists = () => {
+export const drawSavedLists = () => {
   const chosen = getChosenList();
 
   document
@@ -290,7 +295,7 @@ const submitListWithPlace = async (event) => {
   }
 };
 
-const createListPickerButton = (place) => {
+export const createListPickerButton = (place) => {
   const button = createSavedElement("button", "");
 
   button.type = "button";
@@ -305,7 +310,7 @@ const createListPickerButton = (place) => {
   return button;
 };
 
-const initializeSavedLists = (redraw) => {
+export const initializeSavedLists = (redraw) => {
   redrawPlaces = redraw;
 
   const getDialog = (name) =>

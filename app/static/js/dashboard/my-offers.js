@@ -1,6 +1,11 @@
 // Offers for something that the person asked for, and messages about them.
 
+import { requestDemand } from "./demand-api.js";
+import { createSavedElement } from "./dom.js";
+import { activeDashboardView } from "./views.js";
+
 let latestOffersLoad = 0;
+
 // Sent again after a lost answer, so it never takes a second place.
 const claimRequests = new Map();
 
@@ -182,7 +187,7 @@ const createReadyItem = (message) => {
   return item;
 };
 
-const renderMyOffers = async () => {
+export const renderMyOffers = async () => {
   const load = ++latestOffersLoad;
 
   try {
@@ -342,7 +347,7 @@ const changeOfferMessages = async (event) => {
   input.focus();
 };
 
-const initializeMyOffers = () => {
+export const initializeMyOffers = () => {
   document
     .querySelector("[data-offer-messages]")
     ?.addEventListener("change", changeOfferMessages);

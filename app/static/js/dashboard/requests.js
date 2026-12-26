@@ -1,6 +1,13 @@
 // Requests for things that are hard to find nearby, and the question
 // after a search. Every value comes from the choices in the form.
 
+import { requestDemand } from "./demand-api.js";
+import { createSavedElement } from "./dom.js";
+import { selectedLocation } from "./location.js";
+import { renderMyOffers } from "./my-offers.js";
+import { getMilesBetween } from "./places.js";
+import { setDashboardView } from "./views.js";
+
 const KILOMETERS_PER_MILE = 1.609344;
 
 const REQUEST_STATUS_LABELS = {
@@ -14,26 +21,6 @@ let feedbackSessionId = null;
 let latestRequestsLoad = 0;
 
 const answeredSearches = new Set();
-
-const requestDemand = async (path, method = "GET", body = undefined) => {
-  const response = await fetch(`/api/v1${path}`, {
-    method,
-    headers: { "Content-Type": "application/json" },
-    body: body && JSON.stringify(body),
-    signal: AbortSignal.timeout(SEARCH_TIMEOUT_MILLISECONDS),
-  });
-  const result = await response.json().catch(() => null);
-
-  if (!response.ok || !result) {
-    const error = new Error("The request failed.");
-
-    error.status = response.status;
-    error.userMessage = result?.error?.message;
-    throw error;
-  }
-
-  return result;
-};
 
 const loadDemandAreas = () => {
   demandAreasRequest ||= requestDemand("/communities")
@@ -157,7 +144,7 @@ const loadRequests = async () => {
     .replaceChildren(...requests.map(createRequestItem));
 };
 
-const renderRequestsView = async () => {
+export const renderRequestsView = async () => {
   void renderMyOffers();
 
   try {
@@ -261,7 +248,7 @@ const changeDemandSharing = async (event) => {
   event.target.focus();
 };
 
-const showSearchFeedback = async (sessionId) => {
+export const showSearchFeedback = async (sessionId) => {
   const feedback = document.querySelector("[data-search-feedback]");
 
   feedbackSessionId = sessionId;
@@ -368,7 +355,7 @@ const openRequestForm = (suggestion) => {
   form.elements.category.focus();
 };
 
-const initializeRequests = () => {
+export const initializeRequests = () => {
   document
     .querySelector("[data-request-form]")
     ?.addEventListener("submit", saveRequest);

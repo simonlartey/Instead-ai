@@ -309,10 +309,7 @@ def test_dashboard_shows_the_tip_form_only_to_students(app, client):
 
 
 def test_tip_text_is_never_rendered_as_html(client):
-    script = client.get("/static/js/dashboard.js").text
-    start = script.index("const renderTipCounts")
-    end = script.index("const updatePlaceDetails")
-    tips_script = script[start:end]
+    tips_script = client.get("/static/js/dashboard/tips.js").text
 
     assert "item.textContent = tip.text" in tips_script
     assert "innerHTML" not in tips_script
