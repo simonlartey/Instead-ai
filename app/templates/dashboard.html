@@ -29,6 +29,12 @@
     rel="stylesheet"
     href="{{ url_for('static', filename='css/requests.css') }}"
   />
+{% if can_open_portal %}
+  <link
+    rel="stylesheet"
+    href="{{ url_for('static', filename='css/workspaces.css') }}"
+  />
+{% endif %}
 </head>
 
 <body>
@@ -82,6 +88,31 @@
           ></span>
         </button>
       </header>
+
+      {% if can_open_portal %}
+      {# The portal has the same one, in portal/src/Sidebar.tsx. #}
+      <nav
+        class="workspaces"
+        aria-label="Workspace"
+        data-workspaces
+      >
+        <a
+          href="{{ url_for('main.dashboard') }}"
+          title="Personal workspace"
+          aria-current="true"
+        >
+          <span aria-hidden="true" data-lucide="user"></span>
+          <span class="workspaces-name">Personal</span>
+        </a>
+        <a
+          href="{{ url_for('portal.show_portal') }}"
+          title="Business workspace"
+        >
+          <span aria-hidden="true" data-lucide="store"></span>
+          <span class="workspaces-name">Business</span>
+        </a>
+      </nav>
+      {% endif %}
 
       <button
         type="button"
@@ -277,15 +308,6 @@
             >
               How your data is used
             </a>
-
-            {% if can_open_portal %}
-            <a
-              class="profile-menu-link"
-              href="{{ url_for('portal.show_portal') }}"
-            >
-              Business portal
-            </a>
-            {% endif %}
 
             <a
               class="profile-menu-link"

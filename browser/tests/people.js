@@ -76,6 +76,13 @@ export const isPhone = (page) => page.viewportSize().width < 700;
 export const menuButton = (page) =>
   page.locator("[data-mobile-sidebar-toggle]");
 
+/** Open the menu of a phone, in the dashboard or in the portal. */
+export const openMenu = (page) =>
+  menuButton(page)
+    .or(page.getByRole("button", { name: "Open menu" }))
+    .first()
+    .click();
+
 /** Open a view of the dashboard, on a phone through the menu. */
 export const openView = async (page, name) => {
   if (isPhone(page)) {

@@ -1,16 +1,14 @@
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
 import { expect, test } from "vitest";
 
-import { NOODLE_BAR, open, serve } from "./testing/server";
+import { me, NOODLE_BAR, open, serve } from "./testing/server";
 
 const PATH = "POST /businesses/1/redemptions";
-const STAFF = {
-  businesses: [
-    { ...NOODLE_BAR, role: "staff" as const, permissions: ["redeem_offers"] },
-  ],
-};
+const STAFF = me([
+  { ...NOODLE_BAR, role: "staff", permissions: ["redeem_offers"] },
+]);
 const NOODLES = {
   offer: { title: "Late noodles", details: "A bowl.", price_cents: 1000 },
 };
@@ -31,7 +29,10 @@ test("staff start here, and have no other part", async () => {
   open("/");
 
   await screen.findByRole("heading", { name: "Take a code" });
-  expect(screen.queryByRole("navigation")).toBeNull();
+  const parts = within(
+    screen.getByRole("navigation", { name: "Business portal" }),
+  );
+  expect(parts.getAllByRole("link")).toHaveLength(1);
 });
 
 test("a good code says what to hand out", async () => {

@@ -9,7 +9,16 @@ export default defineConfig(({ command }) => ({
   base: command === "build" ? "/static/portal/" : "/business/",
   build: { outDir: "../app/static/portal", emptyOutDir: true },
   server: {
-    proxy: { "/api": flask, "/static/images": flask, "/login": flask },
+    proxy: Object.fromEntries(
+      [
+        "/api",
+        "/dashboard",
+        "/login",
+        "/logout",
+        "/static/css",
+        "/static/images",
+      ].map((path) => [path, flask]),
+    ),
   },
   test: { environment: "jsdom", setupFiles: "./src/testing/setup.ts" },
 }));

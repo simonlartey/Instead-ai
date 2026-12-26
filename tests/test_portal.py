@@ -52,8 +52,11 @@ def test_the_link_is_only_for_those_who_can_open_it(app, places):  # noqa: F811
         ("owner", True), ("manager", True), ("staff", True), ("nobody", False)
     ):
         page = sign_in(app, name).get("/dashboard").text
-        assert ("Business portal" in page) == is_shown, name
+        assert ('aria-label="Workspace"' in page) == is_shown, name
         assert ('href="/business"' in page) == is_shown, name
+        assert ("css/workspaces.css" in page) == is_shown, name
+        # The way in, for those who have no business or want one more.
+        assert "Add your business" in page, name
 
 
 def test_a_closed_business_opens_nothing(app, places, built):  # noqa: F811
@@ -62,7 +65,7 @@ def test_a_closed_business_opens_nothing(app, places, built):  # noqa: F811
     db.session.commit()
 
     assert client.get("/business").status_code == 404
-    assert "Business portal" not in client.get("/dashboard").text
+    assert "data-workspaces" not in client.get("/dashboard").text
 
 
 def test_the_app_runs_without_a_built_portal(

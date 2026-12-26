@@ -22,9 +22,9 @@ The script signs in as Ada, Ben and Cleo and checks each step. The same script r
 To do it by hand, open http://localhost:8000/login and use a private window for each person:
 
 1. **Cleo** opens My Requests and asks for food, late at night, up to $10. Then she turns on "Tell me about offers for what I asked for".
-2. **Ada** opens "Business portal" in the profile menu, picks the late meals under "What people can't find" and writes an offer. She leaves out the number of people who must want it first, because the demo has only three people. Then she submits and publishes it.
+2. **Ada** signs in, which opens the business workspace, picks the late meals under "What people can't find" and writes an offer. She leaves out the number of people who must want it first, because the demo has only three people. Then she submits and publishes it.
 3. **Cleo** loads the page again. There is a number next to My Requests. She claims a place and shows her code.
-4. **Ben** opens "Business portal". He sees only "Take a code", and types it in.
+4. **Ben** signs in. He sees only "Take a code", and types it in.
 5. **Ada** opens "See what came of it".
 
 ## What happens inside
