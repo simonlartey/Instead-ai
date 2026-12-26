@@ -2,6 +2,7 @@ from app.businesses.models import (
     BusinessChange,
     BusinessMember,
     BusinessRequest,
+    WorkspaceChoice,
 )
 from app.catalog.models import (
     Business,
@@ -107,5 +108,6 @@ __all__ = [
     "TipStatus",
     "UsageAction",
     "User",
+    "WorkspaceChoice",
     "WeeklyPlaceUsage",
 ]

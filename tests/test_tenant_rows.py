@@ -39,7 +39,7 @@ HIDDEN = sorted(runpy.run_path(str(RULES))["HIDDEN"])
 # Everybody can see these in a shop, or they are about a whole area.
 PUBLIC = {"business_locations"}
 # The pages of a business have no right to these at all.
-CLOSED = {"business_requests"}
+CLOSED = {"business_requests", "workspace_choices"}
 WHO = "SELECT current_user"
 
 

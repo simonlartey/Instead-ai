@@ -9,7 +9,8 @@ for (const name of PEOPLE) {
     await page
       .getByRole("button", { name: new RegExp(`^Continue as ${name}`) })
       .click();
-    await expect(page).toHaveURL(/\/dashboard$/);
+    // People of a business start in the portal, or where they were last.
+    await expect(page).toHaveURL(/\/(dashboard|business.*)$/);
     await page.context().storageState({ path: cookiesOf(name) });
   });
 }

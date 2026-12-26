@@ -17,6 +17,10 @@ from app.businesses.members import (
     list_memberships,
 )
 from app.businesses.permissions import Permission, list_permissions
+from app.businesses.workspaces import (
+    find_last_business,
+    remember_workspace,
+)
 from app.demand.choices import CATEGORY_LABELS, Category, TimeWindow
 from app.demand.models import ANY_TIME, Community
 from app.demand.report import TIME_LABELS
@@ -112,9 +116,37 @@ def show_my_businesses():
                     "permissions": sorted(list_permissions(membership.role)),
                 }
                 for membership in list_memberships(g.current_user.id)
-            ]
+            ],
+            "last_business_id": find_last_business(g.current_user.id),
+            "account": {
+                "name": g.current_user.display_name,
+                "email": g.current_user.email,
+            },
         }
     )
+
+
+@my_businesses_api_bp.put("/workspace")
+@api_login_required
+@limiter.limit("60 per minute")
+def change_workspace():
+    """Remember where the person is. It opens nothing by itself."""
+
+    data = request.get_json(silent=True)
+    business_id = data.get("business_id", "") if isinstance(data, dict) else ""
+
+    # True counts as 1 in Python.
+    if business_id is not None and type(business_id) is not int:
+        return error_response(
+            "invalid_request", "Name a business, or null.", 400
+        )
+
+    try:
+        remember_workspace(g.current_user.id, business_id)
+    except BusinessNotFoundError as error:
+        return handle_not_found(error)
+
+    return "", 204
 
 
 @businesses_api_bp.get("/<int:business_id>/opportunities")

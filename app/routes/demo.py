@@ -1,6 +1,7 @@
-from flask import Blueprint, abort, redirect, request, session, url_for
+from flask import Blueprint, abort, redirect, request, session
 
 from app.extensions import limiter
+from app.routes.portal import find_start
 from app.services.demo_service import list_demo_people
 
 
@@ -29,4 +30,4 @@ def sign_in():
     session.clear()
     session["user_id"] = person.id
 
-    return redirect(url_for("main.dashboard"))
+    return redirect(find_start(person.id))

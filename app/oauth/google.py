@@ -3,6 +3,7 @@ from flask_dance.consumer import oauth_authorized, oauth_error
 from flask_dance.contrib.google import make_google_blueprint
 from requests import RequestException
 
+from app.routes.portal import find_start
 from app.services.auth_service import create_or_link_google_user
 
 
@@ -76,7 +77,7 @@ def create_google_blueprint():
         session["user_id"] = user.id
         session.permanent = True
 
-        return redirect(url_for("main.dashboard"))
+        return redirect(find_start(user.id))
 
     @oauth_error.connect_via(google_blueprint)
     def handle_google_error(

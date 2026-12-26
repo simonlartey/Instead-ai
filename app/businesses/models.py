@@ -4,6 +4,7 @@ from typing import Any
 from uuid import UUID
 
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     DateTime,
     ForeignKey,
@@ -59,6 +60,36 @@ class BusinessMember(db.Model):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
+
+
+class WorkspaceChoice(db.Model):
+    """
+    The workspace that a person used last, and the business in it.
+
+    The key to the member means that nobody can have a business here that
+    is not theirs. It goes when they leave the business.
+    """
+
+    __tablename__ = "workspace_choices"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["business_id", "user_id"],
+            ["business_members.business_id", "business_members.user_id"],
+            name="fk_workspace_choices_member",
+            ondelete="CASCADE",
+        ),
+        Index("ix_workspace_choices_member", "business_id", "user_id"),
+    )
+
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"),
+        primary_key=True,
+        autoincrement=False,
+    )
+    is_personal: Mapped[bool] = mapped_column(Boolean)
+    # It stays while the person is in the personal workspace, so that the
+    # way back leads to the same business.
+    business_id: Mapped[int | None] = mapped_column(Integer)
 
 
 class ChangeAction(StrEnum):
