@@ -36,13 +36,13 @@ If this was only a try, stop here and delete the copy with `docker compose exec 
 ## 4. Stop what uses the database
 
 ```bash demo
-docker compose stop web events-relay worker messenger daily
+docker compose stop web events events-relay worker messenger daily
 ```
 
 In your own copy, also stop `python run.py`:
 
 ```bash own
-docker compose stop events-relay worker messenger daily needs
+docker compose stop events events-relay worker messenger daily needs
 ```
 
 ## 5. Change the names
@@ -74,11 +74,11 @@ flask needs set-up-role
 ## 7. Start again, and delete who had left
 
 ```bash demo
-docker compose up --no-deps --detach --wait web events-relay worker messenger daily
+docker compose up --no-deps --detach --wait web events events-relay worker messenger daily
 ```
 
 ```bash own
-docker compose up --no-deps --detach --wait events-relay worker messenger daily needs
+docker compose up --no-deps --detach --wait events events-relay worker messenger daily needs
 ```
 
 Accounts that were deleted after the backup are in it again. Redis still knows them. This deletes them, and so does the first request to the web app:

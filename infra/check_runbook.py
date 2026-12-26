@@ -60,8 +60,10 @@ def follow(page, home):
     script = "\n".join(["set -euo pipefail", setup, *blocks])
     started = time.monotonic()
     result = subprocess.run(
-        ["bash"],
-        input=script,
+        # Not as input, because "docker compose exec" reads that too and
+        # would take the rest of the commands.
+        ["bash", "-c", script],
+        stdin=subprocess.DEVNULL,
         text=True,
         cwd=ROOT,
         stdout=subprocess.PIPE,
