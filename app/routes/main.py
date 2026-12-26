@@ -22,6 +22,7 @@ from app.offers.agreement import wants_messages
 from app.offers.schemas import LONGEST_NOTE
 from app.offers.service import list_for_review
 from app.opportunities.reading import describe_need
+from app.security_headers import allow_google_maps, allow_photos
 from app.services.discovery_service import DISCOVERY_SECTIONS
 from app.services.place_tip_service import can_submit_tips
 from app.services.usage_service import can_view_usage
@@ -47,6 +48,12 @@ def privacy():
 @main_bp.get("/dashboard")
 @login_required
 def dashboard():
+    maps_key = current_app.config.get("MAPS_JAVASCRIPT_API_KEY")
+    script_word = allow_google_maps() if maps_key else None
+
+    if not maps_key:
+        allow_photos()
+
     return render_template(
         "dashboard.html",
         current_user=g.current_user,
@@ -57,9 +64,8 @@ def dashboard():
         wants_messages=wants_messages(g.current_user.id),
         shares_demand=find_consent(g.current_user.id) is not None,
         discovery_sections=DISCOVERY_SECTIONS,
-        maps_javascript_api_key=current_app.config.get(
-            "MAPS_JAVASCRIPT_API_KEY"
-        ),
+        maps_javascript_api_key=maps_key,
+        script_word=script_word,
         google_map_id=current_app.config.get(
             "GOOGLE_MAP_ID"
         ),
