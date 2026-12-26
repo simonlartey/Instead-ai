@@ -25,8 +25,5 @@ def rate_limit_key() -> str:
     return f"ip:{get_remote_address()}"
 
 
-# Counts live in process memory, so the app must run as one process.
-limiter = Limiter(
-    key_func=rate_limit_key,
-    storage_uri="memory://",
-)
+# app/rate_limits.py says where it counts.
+limiter = Limiter(key_func=rate_limit_key)

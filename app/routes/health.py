@@ -26,21 +26,29 @@ def ready():
             check_database(current_app._get_current_object())
 
         db.session.execute(text("SELECT 1"))
-
-        if redis := current_app.extensions.get("redis"):
-            redis.ping()
-    except (StartupError, SQLAlchemyError, RedisError) as error:
+    except (StartupError, SQLAlchemyError) as error:
         current_app.logger.error(
             "Not ready: %s", type(error).__name__
         )
 
         return _answer("not ready", 503)
 
+    # The app goes on without Redis, so nobody has to stop using it.
+    try:
+        if redis := current_app.extensions.get("redis"):
+            redis.ping()
+    except RedisError as error:
+        current_app.logger.error(
+            "Ready without Redis: %s", type(error).__name__
+        )
+
+        return _answer("ready", 200, without="redis")
+
     return _answer("ready", 200)
 
 
-def _answer(status: str, code: int):
-    response = jsonify({"status": status})
+def _answer(status: str, code: int, **details: str):
+    response = jsonify({"status": status, **details})
     response.headers["Cache-Control"] = "no-store"
 
     return response, code
