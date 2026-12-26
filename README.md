@@ -912,7 +912,12 @@ python -m flask --app run.py catalog check
 
 Owners, managers and staff of a business sign in like everybody else. What each may do is checked with every request, from the session and the database. [ADR 12](docs/adr/0012-business-access.md) explains it. Behind that check, PostgreSQL hides the private rows of all other businesses ([ADR 22](docs/adr/0022-tenant-rows.md)).
 
-Add a business with one location to an area. Then add a person who has signed in before, change the role by adding them again, or remove them:
+A person can ask to become the owner of a business, or to add a new one. An admin (`ADMIN_EMAILS`) checks that they can be reached there before approving. [ADR 30](docs/adr/0030-business-requests.md) explains how, and what the check can’t show.
+
+- `GET` and `POST /api/v1/me/business-requests` list the person’s own requests and send one. `GET .../matches` finds businesses of an area by name.
+- `POST /api/v1/me/business-requests/<id>/withdraw` takes the request back.
+
+Commands do the same without a request. Add a business with one location to an area. Then add a person who has signed in before, change the role by adding them again, or remove them:
 
 ```bash
 python -m flask --app run.py business add 1 "Real Diner" --latitude 44.55 --longitude -69.63

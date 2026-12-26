@@ -7,6 +7,7 @@ from app.routes.api import (  # noqa: F401
     business_team,
     redemptions,
 )
+from app.routes.api.business_requests import business_requests_api_bp
 from app.routes.api.businesses import (
     businesses_api_bp,
     my_businesses_api_bp,
@@ -30,6 +31,7 @@ from app.routes.api.usage import usage_api_bp
 __all__ = [
     "account_api_bp",
     "admin_api_bp",
+    "business_requests_api_bp",
     "businesses_api_bp",
     "deal_moderation_api_bp",
     "deals_api_bp",

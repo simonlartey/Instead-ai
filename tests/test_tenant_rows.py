@@ -38,6 +38,8 @@ from tests.test_opportunity_api import load, shop  # noqa: F401
 HIDDEN = sorted(runpy.run_path(str(RULES))["HIDDEN"])
 # Everybody can see these in a shop, or they are about a whole area.
 PUBLIC = {"business_locations"}
+# The pages of a business have no right to these at all.
+CLOSED = {"business_requests"}
 WHO = "SELECT current_user"
 
 
@@ -140,6 +142,7 @@ def test_no_row_is_written_for_others(full, shop, rival, enter):  # noqa: F811
 @pytest.mark.parametrize(
     "table",
     [
+        *CLOSED,
         "consumer_requests",
         "demand_events",
         "message_agreements",
@@ -154,7 +157,7 @@ def test_private_rows_of_people_are_out_of_reach(enter, shop, table):  # noqa: F
 
 
 def test_each_table_with_a_business_is_hidden():
-    """A new table has to choose: hidden, or public on purpose."""
+    """A new table has to choose: hidden, public or closed on purpose."""
 
     owned = {
         table.name
@@ -167,7 +170,7 @@ def test_each_table_with_a_business_is_hidden():
         if "offer_id" in table.columns
     }
 
-    assert owned | of_offers == {*HIDDEN, *PUBLIC}
+    assert owned | of_offers == {*HIDDEN, *PUBLIC, *CLOSED}
 
 
 # How long it lasts

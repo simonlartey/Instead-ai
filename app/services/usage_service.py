@@ -10,6 +10,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import SQLAlchemyError
 
+from app.businesses.requests import delete_old_requests
 from app.demand.requests import delete_expired_demand
 from app.offers.claims import delete_old_claims
 from app.offers.interest import delete_old_interest
@@ -204,6 +205,7 @@ class UsageService:
         delete_old_interest()
         delete_old_claims()
         delete_old_messages()
+        delete_old_requests()
 
     @staticmethod
     def delete_expired(today: date) -> None:

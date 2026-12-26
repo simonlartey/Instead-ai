@@ -20,6 +20,7 @@ from app.extensions import db
 from app.models import (
     AccountDeletion,
     BusinessChange,
+    BusinessRequest,
     Community,
     ConsentRecord,
     ConsumerRequest,
@@ -126,8 +127,24 @@ def add_rows(user, offer, now):
         )
         for state in ("cancelled", "redeemed")
     )
+    # One that this person sent, and one that they looked at as an admin.
+    asked, checked = (
+        BusinessRequest(
+            user_id=user_id,
+            reviewer_id=reviewer_id,
+            is_synthetic=False,
+            community_id=town.id,
+            is_new=True,
+            name="New Diner",
+            address="1 Main Street",
+            request_id=uuid4(),
+        )
+        for user_id, reviewer_id in ((user.id, None), (host.id, user.id))
+    )
     db.session.add_all(
         [
+            asked,
+            checked,
             ConsumerRequest(
                 user_id=user.id, community_id=town.id, created_at=now, **WISH
             ),

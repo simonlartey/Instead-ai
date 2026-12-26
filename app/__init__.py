@@ -194,6 +194,7 @@ def create_app(config_class=Config):
     from app.routes.api import (
         account_api_bp,
         admin_api_bp,
+        business_requests_api_bp,
         businesses_api_bp,
         deal_moderation_api_bp,
         deals_api_bp,
@@ -247,6 +248,7 @@ def create_app(config_class=Config):
     app.register_blueprint(my_businesses_api_bp)
     app.register_blueprint(my_offers_api_bp)
     app.register_blueprint(offer_review_api_bp)
+    app.register_blueprint(business_requests_api_bp)
     app.register_blueprint(
         deal_moderation_api_bp
     )
