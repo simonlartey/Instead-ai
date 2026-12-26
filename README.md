@@ -668,6 +668,19 @@ Check a running demo the way a visitor uses it:
 python infra/check_demo.py
 ```
 
+Use it in a real browser, on a laptop and a phone. The tests take an offer from the need to the counter with three people, go through the dashboard, and look at each page with [axe](https://github.com/dequelabs/axe-core) for the rules of WCAG 2.2 AA. A page that reports an error fails, also if the security headers refused something. They need the demo with invented requests (`demo demand --people 60 --days 28`, then `daily`), as in the CI job:
+
+```bash
+cd browser
+npm ci
+npx playwright install chromium
+npm test
+```
+
+Without `INSTEAD_URL` they use http://localhost:8000. Wait a minute between two runs, because the request limits count here too.
+
+axe finds only some of the barriers, so this is no proof that everybody can use the app. One known fault is left out, in `browser/tests/accessibility.spec.js`: white on the gold of some buttons has a contrast of 2.9 instead of 4.5.
+
 Compile Python modules:
 
 ```bash

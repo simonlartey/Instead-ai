@@ -826,6 +826,13 @@ input {
   transition: background-color 220ms ease;
 }
 
+/* Not wider than a phone, or the page would scroll sideways. */
+@media (max-width: 600px) {
+  .principles article::after {
+    inset: -18px -12px;
+  }
+}
+
 .principles article:hover {
   transform: translateY(-4px);
 }
