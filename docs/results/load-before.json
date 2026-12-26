@@ -1,0 +1,1484 @@
+{
+ "commit": "f0a13b2c2a208552abf97921056ab279a31f0183",
+ "has_changes": false,
+ "measured_at": "2026-12-25T21:53:36+00:00",
+ "docker": "29.5.2",
+ "docker_cpus": 2,
+ "docker_memory_mb": 3915,
+ "docker_system": "Ubuntu 24.04.4 LTS x86_64",
+ "seconds": 30,
+ "goal": {
+  "text": "p95 of the portal below 500 ms with 20 people",
+  "is_met": false
+ },
+ "summary": [
+  {
+   "people": 20,
+   "part": "all",
+   "per_second": 31.4,
+   "p50_ms": 58.9,
+   "p95_ms": 676.4,
+   "p99_ms": 2089.2,
+   "worst_p95_ms": 1380.7,
+   "failed_percent": 0
+  },
+  {
+   "people": 20,
+   "part": "portal",
+   "per_second": 14.3,
+   "p50_ms": 72.9,
+   "p95_ms": 706.5,
+   "p99_ms": 2096.8,
+   "worst_p95_ms": 1507.9,
+   "failed_percent": 0
+  },
+  {
+   "people": 20,
+   "part": "people",
+   "per_second": 15.7,
+   "p50_ms": 47.2,
+   "p95_ms": 656.6,
+   "p99_ms": 2065.5,
+   "worst_p95_ms": 1335.4,
+   "failed_percent": 0
+  },
+  {
+   "people": 50,
+   "part": "all",
+   "per_second": 52.4,
+   "p50_ms": 663.4,
+   "p95_ms": 1473.7,
+   "p99_ms": 1743.4,
+   "worst_p95_ms": 4856.4,
+   "failed_percent": 0
+  },
+  {
+   "people": 50,
+   "part": "portal",
+   "per_second": 24.4,
+   "p50_ms": 668.9,
+   "p95_ms": 1517.0,
+   "p99_ms": 1816.2,
+   "worst_p95_ms": 4882.8,
+   "failed_percent": 0
+  },
+  {
+   "people": 50,
+   "part": "people",
+   "per_second": 27.9,
+   "p50_ms": 660.2,
+   "p95_ms": 1440.3,
+   "p99_ms": 1693.5,
+   "worst_p95_ms": 4790.2,
+   "failed_percent": 0
+  },
+  {
+   "people": 100,
+   "part": "all",
+   "per_second": 96.7,
+   "p50_ms": 1046.2,
+   "p95_ms": 1407.6,
+   "p99_ms": 3084.9,
+   "worst_p95_ms": 4192.8,
+   "failed_percent": 0
+  },
+  {
+   "people": 100,
+   "part": "portal",
+   "per_second": 47.7,
+   "p50_ms": 1065.3,
+   "p95_ms": 1342.1,
+   "p99_ms": 3101.2,
+   "worst_p95_ms": 4215.8,
+   "failed_percent": 0
+  },
+  {
+   "people": 100,
+   "part": "people",
+   "per_second": 49.0,
+   "p50_ms": 1031.9,
+   "p95_ms": 1462.8,
+   "p99_ms": 3072.8,
+   "worst_p95_ms": 4177.1,
+   "failed_percent": 0
+  }
+ ],
+ "rounds": [
+  {
+   "people": 20,
+   "pages": {
+    "my_messages": {
+     "requests": 94,
+     "per_second": 3.1,
+     "p50_ms": 13.7,
+     "p95_ms": 348.8,
+     "p99_ms": 1574.9,
+     "max_ms": 1760.6,
+     "failed_percent": 0
+    },
+    "my_needs": {
+     "requests": 94,
+     "per_second": 3.1,
+     "p50_ms": 16.2,
+     "p95_ms": 525.5,
+     "p99_ms": 2162.6,
+     "max_ms": 2272.2,
+     "failed_percent": 0
+    },
+    "opportunities": {
+     "requests": 94,
+     "per_second": 3.1,
+     "p50_ms": 20.7,
+     "p95_ms": 592.3,
+     "p99_ms": 1984.8,
+     "max_ms": 2151.9,
+     "failed_percent": 0
+    },
+    "all": {
+     "requests": 942,
+     "per_second": 31.4,
+     "p50_ms": 22.5,
+     "p95_ms": 517.5,
+     "p99_ms": 2089.2,
+     "max_ms": 2478.1,
+     "failed_percent": 0
+    },
+    "claim": {
+     "requests": 94,
+     "per_second": 3.1,
+     "p50_ms": 19.1,
+     "p95_ms": 274.2,
+     "p99_ms": 1883.1,
+     "max_ms": 2095.1,
+     "failed_percent": 0
+    },
+    "my_offers": {
+     "requests": 94,
+     "per_second": 3.1,
+     "p50_ms": 21.2,
+     "p95_ms": 364.8,
+     "p99_ms": 1944.3,
+     "max_ms": 2357.3,
+     "failed_percent": 0
+    },
+    "people": {
+     "requests": 470,
+     "per_second": 15.7,
+     "p50_ms": 17.6,
+     "p95_ms": 338.8,
+     "p99_ms": 2065.5,
+     "max_ms": 2357.3,
+     "failed_percent": 0
+    },
+    "catalog": {
+     "requests": 95,
+     "per_second": 3.2,
+     "p50_ms": 24.4,
+     "p95_ms": 378.6,
+     "p99_ms": 1619.0,
+     "max_ms": 2478.1,
+     "failed_percent": 0
+    },
+    "opportunity": {
+     "requests": 93,
+     "per_second": 3.1,
+     "p50_ms": 41.5,
+     "p95_ms": 336.2,
+     "p99_ms": 2373.7,
+     "max_ms": 2391.5,
+     "failed_percent": 0
+    },
+    "dashboard": {
+     "requests": 94,
+     "per_second": 3.1,
+     "p50_ms": 15.8,
+     "p95_ms": 215.4,
+     "p99_ms": 1469.5,
+     "max_ms": 2119.4,
+     "failed_percent": 0
+    },
+    "team": {
+     "requests": 95,
+     "per_second": 3.2,
+     "p50_ms": 15.8,
+     "p95_ms": 313.4,
+     "p99_ms": 1996.5,
+     "max_ms": 2052.8,
+     "failed_percent": 0
+    },
+    "portal": {
+     "requests": 472,
+     "per_second": 15.7,
+     "p50_ms": 27.6,
+     "p95_ms": 565.2,
+     "p99_ms": 2096.8,
+     "max_ms": 2478.1,
+     "failed_percent": 0
+    },
+    "offers": {
+     "requests": 95,
+     "per_second": 3.2,
+     "p50_ms": 28.9,
+     "p95_ms": 1411.1,
+     "p99_ms": 2084.0,
+     "max_ms": 2136.2,
+     "failed_percent": 0
+    }
+   },
+   "containers": {
+    "k6": {
+     "cpu_percent": 5.3,
+     "largest_memory_mb": 32
+    },
+    "postgres": {
+     "cpu_percent": 11.6,
+     "largest_memory_mb": 106
+    },
+    "redis": {
+     "cpu_percent": 0.7,
+     "largest_memory_mb": 3
+    },
+    "web": {
+     "cpu_percent": 44.0,
+     "largest_memory_mb": 139
+    }
+   },
+   "database_ms_per_statement": 5.16
+  },
+  {
+   "people": 50,
+   "pages": {
+    "people": {
+     "requests": 645,
+     "per_second": 21.5,
+     "p50_ms": 660.2,
+     "p95_ms": 4790.2,
+     "p99_ms": 5996.1,
+     "max_ms": 6271.7,
+     "failed_percent": 0
+    },
+    "opportunities": {
+     "requests": 125,
+     "per_second": 4.2,
+     "p50_ms": 607.4,
+     "p95_ms": 4821.4,
+     "p99_ms": 5634.0,
+     "max_ms": 6495.4,
+     "failed_percent": 0
+    },
+    "all": {
+     "requests": 1273,
+     "per_second": 42.4,
+     "p50_ms": 663.4,
+     "p95_ms": 4856.4,
+     "p99_ms": 6076.2,
+     "max_ms": 6501.0,
+     "failed_percent": 0
+    },
+    "team": {
+     "requests": 126,
+     "per_second": 4.2,
+     "p50_ms": 657.2,
+     "p95_ms": 4221.2,
+     "p99_ms": 5102.5,
+     "max_ms": 5218.5,
+     "failed_percent": 0
+    },
+    "my_needs": {
+     "requests": 129,
+     "per_second": 4.3,
+     "p50_ms": 643.5,
+     "p95_ms": 4392.5,
+     "p99_ms": 5606.5,
+     "max_ms": 6203.0,
+     "failed_percent": 0
+    },
+    "offers": {
+     "requests": 125,
+     "per_second": 4.2,
+     "p50_ms": 649.0,
+     "p95_ms": 4817.1,
+     "p99_ms": 5654.5,
+     "max_ms": 6501.0,
+     "failed_percent": 0
+    },
+    "dashboard": {
+     "requests": 130,
+     "per_second": 4.3,
+     "p50_ms": 661.9,
+     "p95_ms": 3273.0,
+     "p99_ms": 5106.5,
+     "max_ms": 6021.0,
+     "failed_percent": 0
+    },
+    "catalog": {
+     "requests": 126,
+     "per_second": 4.2,
+     "p50_ms": 666.8,
+     "p95_ms": 5284.9,
+     "p99_ms": 6180.6,
+     "max_ms": 6305.0,
+     "failed_percent": 0
+    },
+    "claim": {
+     "requests": 128,
+     "per_second": 4.3,
+     "p50_ms": 694.2,
+     "p95_ms": 5173.6,
+     "p99_ms": 6110.9,
+     "max_ms": 6271.7,
+     "failed_percent": 0
+    },
+    "portal": {
+     "requests": 628,
+     "per_second": 20.9,
+     "p50_ms": 668.9,
+     "p95_ms": 4882.8,
+     "p99_ms": 6100.8,
+     "max_ms": 6501.0,
+     "failed_percent": 0
+    },
+    "my_messages": {
+     "requests": 129,
+     "per_second": 4.3,
+     "p50_ms": 645.8,
+     "p95_ms": 4832.5,
+     "p99_ms": 6033.0,
+     "max_ms": 6163.2,
+     "failed_percent": 0
+    },
+    "my_offers": {
+     "requests": 129,
+     "per_second": 4.3,
+     "p50_ms": 601.7,
+     "p95_ms": 4996.2,
+     "p99_ms": 5744.1,
+     "max_ms": 6074.1,
+     "failed_percent": 0
+    },
+    "opportunity": {
+     "requests": 126,
+     "per_second": 4.2,
+     "p50_ms": 751.2,
+     "p95_ms": 5291.1,
+     "p99_ms": 6101.3,
+     "max_ms": 6333.6,
+     "failed_percent": 0
+    }
+   },
+   "containers": {
+    "k6": {
+     "cpu_percent": 9.1,
+     "largest_memory_mb": 59
+    },
+    "postgres": {
+     "cpu_percent": 25.2,
+     "largest_memory_mb": 123
+    },
+    "redis": {
+     "cpu_percent": 0.8,
+     "largest_memory_mb": 5
+    },
+    "web": {
+     "cpu_percent": 101.0,
+     "largest_memory_mb": 142
+    }
+   },
+   "database_ms_per_statement": 16.11
+  },
+  {
+   "people": 100,
+   "pages": {
+    "portal": {
+     "requests": 1432,
+     "per_second": 47.7,
+     "p50_ms": 1065.3,
+     "p95_ms": 1292.1,
+     "p99_ms": 1377.0,
+     "max_ms": 1446.2,
+     "failed_percent": 0
+    },
+    "team": {
+     "requests": 285,
+     "per_second": 9.5,
+     "p50_ms": 1017.9,
+     "p95_ms": 1257.4,
+     "p99_ms": 1354.1,
+     "max_ms": 1409.1,
+     "failed_percent": 0
+    },
+    "opportunity": {
+     "requests": 288,
+     "per_second": 9.6,
+     "p50_ms": 1094.8,
+     "p95_ms": 1307.4,
+     "p99_ms": 1357.0,
+     "max_ms": 1401.1,
+     "failed_percent": 0
+    },
+    "my_needs": {
+     "requests": 294,
+     "per_second": 9.8,
+     "p50_ms": 1037.6,
+     "p95_ms": 1255.0,
+     "p99_ms": 1331.3,
+     "max_ms": 1397.2,
+     "failed_percent": 0
+    },
+    "offers": {
+     "requests": 287,
+     "per_second": 9.6,
+     "p50_ms": 1068.4,
+     "p95_ms": 1277.6,
+     "p99_ms": 1353.5,
+     "max_ms": 1435.6,
+     "failed_percent": 0
+    },
+    "people": {
+     "requests": 1470,
+     "per_second": 49.0,
+     "p50_ms": 1031.9,
+     "p95_ms": 1260.9,
+     "p99_ms": 1350.3,
+     "max_ms": 1476.6,
+     "failed_percent": 0
+    },
+    "my_messages": {
+     "requests": 294,
+     "per_second": 9.8,
+     "p50_ms": 993.7,
+     "p95_ms": 1245.4,
+     "p99_ms": 1317.9,
+     "max_ms": 1361.9,
+     "failed_percent": 0
+    },
+    "claim": {
+     "requests": 294,
+     "per_second": 9.8,
+     "p50_ms": 1046.0,
+     "p95_ms": 1282.9,
+     "p99_ms": 1342.5,
+     "max_ms": 1371.2,
+     "failed_percent": 0
+    },
+    "my_offers": {
+     "requests": 292,
+     "per_second": 9.7,
+     "p50_ms": 1034.7,
+     "p95_ms": 1256.9,
+     "p99_ms": 1376.1,
+     "max_ms": 1476.6,
+     "failed_percent": 0
+    },
+    "all": {
+     "requests": 2902,
+     "per_second": 96.7,
+     "p50_ms": 1046.2,
+     "p95_ms": 1277.7,
+     "p99_ms": 1361.9,
+     "max_ms": 1476.6,
+     "failed_percent": 0
+    },
+    "opportunities": {
+     "requests": 288,
+     "per_second": 9.6,
+     "p50_ms": 1067.7,
+     "p95_ms": 1295.1,
+     "p99_ms": 1393.2,
+     "max_ms": 1437.4,
+     "failed_percent": 0
+    },
+    "catalog": {
+     "requests": 284,
+     "per_second": 9.5,
+     "p50_ms": 1071.4,
+     "p95_ms": 1292.4,
+     "p99_ms": 1383.8,
+     "max_ms": 1446.2,
+     "failed_percent": 0
+    },
+    "dashboard": {
+     "requests": 296,
+     "per_second": 9.9,
+     "p50_ms": 1035.9,
+     "p95_ms": 1258.7,
+     "p99_ms": 1352.9,
+     "max_ms": 1435.9,
+     "failed_percent": 0
+    }
+   },
+   "containers": {
+    "k6": {
+     "cpu_percent": 7.5,
+     "largest_memory_mb": 107
+    },
+    "postgres": {
+     "cpu_percent": 25.0,
+     "largest_memory_mb": 123
+    },
+    "redis": {
+     "cpu_percent": 0.4,
+     "largest_memory_mb": 3
+    },
+    "web": {
+     "cpu_percent": 93.3,
+     "largest_memory_mb": 144
+    }
+   },
+   "database_ms_per_statement": 7.85
+  },
+  {
+   "people": 50,
+   "pages": {
+    "opportunities": {
+     "requests": 250,
+     "per_second": 8.3,
+     "p50_ms": 81.2,
+     "p95_ms": 285.6,
+     "p99_ms": 347.6,
+     "max_ms": 356.8,
+     "failed_percent": 0
+    },
+    "claim": {
+     "requests": 249,
+     "per_second": 8.3,
+     "p50_ms": 68.3,
+     "p95_ms": 269.7,
+     "p99_ms": 364.6,
+     "max_ms": 385.2,
+     "failed_percent": 0
+    },
+    "opportunity": {
+     "requests": 250,
+     "per_second": 8.3,
+     "p50_ms": 115.1,
+     "p95_ms": 350.6,
+     "p99_ms": 409.4,
+     "max_ms": 453.1,
+     "failed_percent": 0
+    },
+    "offers": {
+     "requests": 250,
+     "per_second": 8.3,
+     "p50_ms": 98.9,
+     "p95_ms": 311.5,
+     "p99_ms": 377.9,
+     "max_ms": 404.4,
+     "failed_percent": 0
+    },
+    "my_offers": {
+     "requests": 250,
+     "per_second": 8.3,
+     "p50_ms": 64.6,
+     "p95_ms": 294.7,
+     "p99_ms": 351.5,
+     "max_ms": 362.2,
+     "failed_percent": 0
+    },
+    "team": {
+     "requests": 248,
+     "per_second": 8.3,
+     "p50_ms": 67.7,
+     "p95_ms": 271.7,
+     "p99_ms": 346.4,
+     "max_ms": 363.1,
+     "failed_percent": 0
+    },
+    "my_needs": {
+     "requests": 250,
+     "per_second": 8.3,
+     "p50_ms": 67.7,
+     "p95_ms": 258.1,
+     "p99_ms": 352.0,
+     "max_ms": 378.8,
+     "failed_percent": 0
+    },
+    "my_messages": {
+     "requests": 250,
+     "per_second": 8.3,
+     "p50_ms": 40.5,
+     "p95_ms": 215.9,
+     "p99_ms": 290.9,
+     "max_ms": 308.5,
+     "failed_percent": 0
+    },
+    "dashboard": {
+     "requests": 250,
+     "per_second": 8.3,
+     "p50_ms": 55.5,
+     "p95_ms": 257.5,
+     "p99_ms": 294.7,
+     "max_ms": 315.8,
+     "failed_percent": 0
+    },
+    "all": {
+     "requests": 2497,
+     "per_second": 83.2,
+     "p50_ms": 74.6,
+     "p95_ms": 286.1,
+     "p99_ms": 358.3,
+     "max_ms": 453.1,
+     "failed_percent": 0
+    },
+    "portal": {
+     "requests": 1248,
+     "per_second": 41.6,
+     "p50_ms": 89.8,
+     "p95_ms": 309.0,
+     "p99_ms": 366.7,
+     "max_ms": 453.1,
+     "failed_percent": 0
+    },
+    "people": {
+     "requests": 1249,
+     "per_second": 41.6,
+     "p50_ms": 59.8,
+     "p95_ms": 263.7,
+     "p99_ms": 341.3,
+     "max_ms": 385.2,
+     "failed_percent": 0
+    },
+    "catalog": {
+     "requests": 250,
+     "per_second": 8.3,
+     "p50_ms": 95.2,
+     "p95_ms": 307.5,
+     "p99_ms": 364.9,
+     "max_ms": 403.5,
+     "failed_percent": 0
+    }
+   },
+   "containers": {
+    "k6": {
+     "cpu_percent": 8.3,
+     "largest_memory_mb": 65
+    },
+    "postgres": {
+     "cpu_percent": 28.3,
+     "largest_memory_mb": 112
+    },
+    "redis": {
+     "cpu_percent": 0.4,
+     "largest_memory_mb": 3
+    },
+    "web": {
+     "cpu_percent": 79.4,
+     "largest_memory_mb": 143
+    }
+   },
+   "database_ms_per_statement": 5.76
+  },
+  {
+   "people": 100,
+   "pages": {
+    "my_messages": {
+     "requests": 317,
+     "per_second": 10.6,
+     "p50_ms": 944.9,
+     "p95_ms": 1515.8,
+     "p99_ms": 3052.3,
+     "max_ms": 3167.7,
+     "failed_percent": 0
+    },
+    "my_needs": {
+     "requests": 313,
+     "per_second": 10.4,
+     "p50_ms": 952.3,
+     "p95_ms": 1288.5,
+     "p99_ms": 2997.9,
+     "max_ms": 3078.4,
+     "failed_percent": 0
+    },
+    "portal": {
+     "requests": 1470,
+     "per_second": 49.0,
+     "p50_ms": 986.0,
+     "p95_ms": 1342.1,
+     "p99_ms": 3101.2,
+     "max_ms": 3754.4,
+     "failed_percent": 0
+    },
+    "people": {
+     "requests": 1574,
+     "per_second": 52.5,
+     "p50_ms": 957.6,
+     "p95_ms": 1462.8,
+     "p99_ms": 3072.8,
+     "max_ms": 3167.7,
+     "failed_percent": 0
+    },
+    "opportunity": {
+     "requests": 295,
+     "per_second": 9.8,
+     "p50_ms": 1018.3,
+     "p95_ms": 1413.1,
+     "p99_ms": 3223.0,
+     "max_ms": 3754.4,
+     "failed_percent": 0
+    },
+    "opportunities": {
+     "requests": 293,
+     "per_second": 9.8,
+     "p50_ms": 970.7,
+     "p95_ms": 1314.7,
+     "p99_ms": 3063.1,
+     "max_ms": 3109.1,
+     "failed_percent": 0
+    },
+    "all": {
+     "requests": 3044,
+     "per_second": 101.5,
+     "p50_ms": 969.7,
+     "p95_ms": 1407.6,
+     "p99_ms": 3084.9,
+     "max_ms": 3754.4,
+     "failed_percent": 0
+    },
+    "team": {
+     "requests": 294,
+     "per_second": 9.8,
+     "p50_ms": 953.9,
+     "p95_ms": 1372.3,
+     "p99_ms": 3003.4,
+     "max_ms": 3086.7,
+     "failed_percent": 0
+    },
+    "catalog": {
+     "requests": 294,
+     "per_second": 9.8,
+     "p50_ms": 992.3,
+     "p95_ms": 1308.0,
+     "p99_ms": 3118.8,
+     "max_ms": 3211.5,
+     "failed_percent": 0
+    },
+    "claim": {
+     "requests": 314,
+     "per_second": 10.5,
+     "p50_ms": 968.8,
+     "p95_ms": 1308.0,
+     "p99_ms": 3091.4,
+     "max_ms": 3145.6,
+     "failed_percent": 0
+    },
+    "my_offers": {
+     "requests": 314,
+     "per_second": 10.5,
+     "p50_ms": 958.1,
+     "p95_ms": 1457.3,
+     "p99_ms": 3064.2,
+     "max_ms": 3087.3,
+     "failed_percent": 0
+    },
+    "dashboard": {
+     "requests": 316,
+     "per_second": 10.5,
+     "p50_ms": 960.9,
+     "p95_ms": 1517.0,
+     "p99_ms": 3107.5,
+     "max_ms": 3143.2,
+     "failed_percent": 0
+    },
+    "offers": {
+     "requests": 294,
+     "per_second": 9.8,
+     "p50_ms": 987.3,
+     "p95_ms": 1387.6,
+     "p99_ms": 3061.6,
+     "max_ms": 3223.5,
+     "failed_percent": 0
+    }
+   },
+   "containers": {
+    "k6": {
+     "cpu_percent": 7.7,
+     "largest_memory_mb": 108
+    },
+    "postgres": {
+     "cpu_percent": 24.8,
+     "largest_memory_mb": 123
+    },
+    "redis": {
+     "cpu_percent": 0.4,
+     "largest_memory_mb": 3
+    },
+    "web": {
+     "cpu_percent": 95.0,
+     "largest_memory_mb": 144
+    }
+   },
+   "database_ms_per_statement": 7.84
+  },
+  {
+   "people": 20,
+   "pages": {
+    "my_messages": {
+     "requests": 82,
+     "per_second": 2.7,
+     "p50_ms": 125.4,
+     "p95_ms": 1275.9,
+     "p99_ms": 2788.6,
+     "max_ms": 2971.0,
+     "failed_percent": 0
+    },
+    "opportunity": {
+     "requests": 80,
+     "per_second": 2.7,
+     "p50_ms": 262.9,
+     "p95_ms": 1744.4,
+     "p99_ms": 2515.6,
+     "max_ms": 3273.9,
+     "failed_percent": 0
+    },
+    "dashboard": {
+     "requests": 82,
+     "per_second": 2.7,
+     "p50_ms": 190.4,
+     "p95_ms": 1366.7,
+     "p99_ms": 2980.1,
+     "max_ms": 3295.5,
+     "failed_percent": 0
+    },
+    "people": {
+     "requests": 411,
+     "per_second": 13.7,
+     "p50_ms": 192.0,
+     "p95_ms": 1335.4,
+     "p99_ms": 2964.5,
+     "max_ms": 3675.1,
+     "failed_percent": 0
+    },
+    "my_needs": {
+     "requests": 82,
+     "per_second": 2.7,
+     "p50_ms": 166.9,
+     "p95_ms": 1296.4,
+     "p99_ms": 1694.9,
+     "max_ms": 2800.0,
+     "failed_percent": 0
+    },
+    "offers": {
+     "requests": 80,
+     "per_second": 2.7,
+     "p50_ms": 220.6,
+     "p95_ms": 1537.2,
+     "p99_ms": 3137.5,
+     "max_ms": 3734.7,
+     "failed_percent": 0
+    },
+    "all": {
+     "requests": 808,
+     "per_second": 26.9,
+     "p50_ms": 196.4,
+     "p95_ms": 1380.7,
+     "p99_ms": 3141.8,
+     "max_ms": 3741.8,
+     "failed_percent": 0
+    },
+    "my_offers": {
+     "requests": 83,
+     "per_second": 2.8,
+     "p50_ms": 233.6,
+     "p95_ms": 1118.8,
+     "p99_ms": 1788.9,
+     "max_ms": 3675.1,
+     "failed_percent": 0
+    },
+    "claim": {
+     "requests": 82,
+     "per_second": 2.7,
+     "p50_ms": 234.4,
+     "p95_ms": 1383.7,
+     "p99_ms": 3210.9,
+     "max_ms": 3453.0,
+     "failed_percent": 0
+    },
+    "team": {
+     "requests": 79,
+     "per_second": 2.6,
+     "p50_ms": 127.3,
+     "p95_ms": 1030.2,
+     "p99_ms": 2213.7,
+     "max_ms": 3221.4,
+     "failed_percent": 0
+    },
+    "catalog": {
+     "requests": 79,
+     "per_second": 2.6,
+     "p50_ms": 187.3,
+     "p95_ms": 1290.8,
+     "p99_ms": 2282.5,
+     "max_ms": 3741.8,
+     "failed_percent": 0
+    },
+    "opportunities": {
+     "requests": 79,
+     "per_second": 2.6,
+     "p50_ms": 208.0,
+     "p95_ms": 1657.3,
+     "p99_ms": 3080.2,
+     "max_ms": 3532.6,
+     "failed_percent": 0
+    },
+    "portal": {
+     "requests": 397,
+     "per_second": 13.2,
+     "p50_ms": 202.9,
+     "p95_ms": 1507.9,
+     "p99_ms": 3223.5,
+     "max_ms": 3741.8,
+     "failed_percent": 0
+    }
+   },
+   "containers": {
+    "k6": {
+     "cpu_percent": 12.2,
+     "largest_memory_mb": 30
+    },
+    "postgres": {
+     "cpu_percent": 18.8,
+     "largest_memory_mb": 124
+    },
+    "redis": {
+     "cpu_percent": 1.0,
+     "largest_memory_mb": 3
+    },
+    "web": {
+     "cpu_percent": 59.7,
+     "largest_memory_mb": 144
+    }
+   },
+   "database_ms_per_statement": 18.79
+  },
+  {
+   "people": 100,
+   "pages": {
+    "my_needs": {
+     "requests": 152,
+     "per_second": 5.1,
+     "p50_ms": 1899.6,
+     "p95_ms": 4269.0,
+     "p99_ms": 4643.5,
+     "max_ms": 4668.3,
+     "failed_percent": 0
+    },
+    "opportunities": {
+     "requests": 150,
+     "per_second": 5.0,
+     "p50_ms": 1936.6,
+     "p95_ms": 4334.2,
+     "p99_ms": 4674.4,
+     "max_ms": 4690.9,
+     "failed_percent": 0
+    },
+    "claim": {
+     "requests": 149,
+     "per_second": 5.0,
+     "p50_ms": 1894.3,
+     "p95_ms": 4240.3,
+     "p99_ms": 4646.8,
+     "max_ms": 4684.8,
+     "failed_percent": 0
+    },
+    "all": {
+     "requests": 1494,
+     "per_second": 49.8,
+     "p50_ms": 1925.0,
+     "p95_ms": 4192.8,
+     "p99_ms": 4646.9,
+     "max_ms": 4722.2,
+     "failed_percent": 0
+    },
+    "team": {
+     "requests": 146,
+     "per_second": 4.9,
+     "p50_ms": 1894.3,
+     "p95_ms": 4053.3,
+     "p99_ms": 4624.5,
+     "max_ms": 4710.8,
+     "failed_percent": 0
+    },
+    "my_messages": {
+     "requests": 150,
+     "per_second": 5.0,
+     "p50_ms": 1889.1,
+     "p95_ms": 4035.3,
+     "p99_ms": 4521.9,
+     "max_ms": 4603.1,
+     "failed_percent": 0
+    },
+    "catalog": {
+     "requests": 147,
+     "per_second": 4.9,
+     "p50_ms": 1995.3,
+     "p95_ms": 4267.4,
+     "p99_ms": 4666.6,
+     "max_ms": 4690.4,
+     "failed_percent": 0
+    },
+    "people": {
+     "requests": 753,
+     "per_second": 25.1,
+     "p50_ms": 1902.6,
+     "p95_ms": 4177.1,
+     "p99_ms": 4602.1,
+     "max_ms": 4684.8,
+     "failed_percent": 0
+    },
+    "portal": {
+     "requests": 741,
+     "per_second": 24.7,
+     "p50_ms": 1947.1,
+     "p95_ms": 4215.8,
+     "p99_ms": 4663.5,
+     "max_ms": 4722.2,
+     "failed_percent": 0
+    },
+    "dashboard": {
+     "requests": 152,
+     "per_second": 5.1,
+     "p50_ms": 1892.9,
+     "p95_ms": 3877.4,
+     "p99_ms": 4417.4,
+     "max_ms": 4601.2,
+     "failed_percent": 0
+    },
+    "offers": {
+     "requests": 148,
+     "per_second": 4.9,
+     "p50_ms": 1936.5,
+     "p95_ms": 3477.9,
+     "p99_ms": 4669.0,
+     "max_ms": 4722.2,
+     "failed_percent": 0
+    },
+    "opportunity": {
+     "requests": 150,
+     "per_second": 5.0,
+     "p50_ms": 2014.4,
+     "p95_ms": 3899.2,
+     "p99_ms": 4351.4,
+     "max_ms": 4398.3,
+     "failed_percent": 0
+    },
+    "my_offers": {
+     "requests": 150,
+     "per_second": 5.0,
+     "p50_ms": 1927.5,
+     "p95_ms": 3261.7,
+     "p99_ms": 4448.2,
+     "max_ms": 4524.7,
+     "failed_percent": 0
+    }
+   },
+   "containers": {
+    "k6": {
+     "cpu_percent": 12.7,
+     "largest_memory_mb": 106
+    },
+    "postgres": {
+     "cpu_percent": 21.8,
+     "largest_memory_mb": 122
+    },
+    "redis": {
+     "cpu_percent": 0.7,
+     "largest_memory_mb": 5
+    },
+    "web": {
+     "cpu_percent": 87.3,
+     "largest_memory_mb": 145
+    }
+   },
+   "database_ms_per_statement": 14.54
+  },
+  {
+   "people": 20,
+   "pages": {
+    "offers": {
+     "requests": 85,
+     "per_second": 2.8,
+     "p50_ms": 92.0,
+     "p95_ms": 670.4,
+     "p99_ms": 1090.6,
+     "max_ms": 1496.0,
+     "failed_percent": 0
+    },
+    "catalog": {
+     "requests": 86,
+     "per_second": 2.9,
+     "p50_ms": 85.7,
+     "p95_ms": 674.9,
+     "p99_ms": 1365.4,
+     "max_ms": 1385.9,
+     "failed_percent": 0
+    },
+    "portal": {
+     "requests": 429,
+     "per_second": 14.3,
+     "p50_ms": 72.9,
+     "p95_ms": 706.5,
+     "p99_ms": 1429.3,
+     "max_ms": 1766.6,
+     "failed_percent": 0
+    },
+    "team": {
+     "requests": 87,
+     "per_second": 2.9,
+     "p50_ms": 56.3,
+     "p95_ms": 638.9,
+     "p99_ms": 830.3,
+     "max_ms": 1217.9,
+     "failed_percent": 0
+    },
+    "all": {
+     "requests": 962,
+     "per_second": 32.1,
+     "p50_ms": 58.9,
+     "p95_ms": 676.4,
+     "p99_ms": 1341.2,
+     "max_ms": 1766.6,
+     "failed_percent": 0
+    },
+    "my_needs": {
+     "requests": 107,
+     "per_second": 3.6,
+     "p50_ms": 42.0,
+     "p95_ms": 624.9,
+     "p99_ms": 1055.6,
+     "max_ms": 1188.9,
+     "failed_percent": 0
+    },
+    "claim": {
+     "requests": 106,
+     "per_second": 3.5,
+     "p50_ms": 57.8,
+     "p95_ms": 678.5,
+     "p99_ms": 1133.1,
+     "max_ms": 1349.0,
+     "failed_percent": 0
+    },
+    "my_offers": {
+     "requests": 106,
+     "per_second": 3.5,
+     "p50_ms": 46.8,
+     "p95_ms": 671.1,
+     "p99_ms": 1338.2,
+     "max_ms": 1360.1,
+     "failed_percent": 0
+    },
+    "people": {
+     "requests": 533,
+     "per_second": 17.8,
+     "p50_ms": 47.2,
+     "p95_ms": 656.6,
+     "p99_ms": 1212.0,
+     "max_ms": 1360.1,
+     "failed_percent": 0
+    },
+    "dashboard": {
+     "requests": 107,
+     "per_second": 3.6,
+     "p50_ms": 53.1,
+     "p95_ms": 616.8,
+     "p99_ms": 1205.3,
+     "max_ms": 1337.3,
+     "failed_percent": 0
+    },
+    "my_messages": {
+     "requests": 107,
+     "per_second": 3.6,
+     "p50_ms": 35.4,
+     "p95_ms": 598.8,
+     "p99_ms": 995.0,
+     "max_ms": 1315.9,
+     "failed_percent": 0
+    },
+    "opportunities": {
+     "requests": 86,
+     "per_second": 2.9,
+     "p50_ms": 59.5,
+     "p95_ms": 678.9,
+     "p99_ms": 1308.0,
+     "max_ms": 1574.1,
+     "failed_percent": 0
+    },
+    "opportunity": {
+     "requests": 85,
+     "per_second": 2.8,
+     "p50_ms": 99.3,
+     "p95_ms": 845.5,
+     "p99_ms": 1699.7,
+     "max_ms": 1766.6,
+     "failed_percent": 0
+    }
+   },
+   "containers": {
+    "k6": {
+     "cpu_percent": 11.4,
+     "largest_memory_mb": 32
+    },
+    "postgres": {
+     "cpu_percent": 19.6,
+     "largest_memory_mb": 113
+    },
+    "redis": {
+     "cpu_percent": 0.8,
+     "largest_memory_mb": 3
+    },
+    "web": {
+     "cpu_percent": 51.7,
+     "largest_memory_mb": 144
+    }
+   },
+   "database_ms_per_statement": 10.11
+  },
+  {
+   "people": 50,
+   "pages": {
+    "dashboard": {
+     "requests": 169,
+     "per_second": 5.6,
+     "p50_ms": 913.4,
+     "p95_ms": 1409.1,
+     "p99_ms": 1697.8,
+     "max_ms": 1742.1,
+     "failed_percent": 0
+    },
+    "my_needs": {
+     "requests": 167,
+     "per_second": 5.6,
+     "p50_ms": 871.6,
+     "p95_ms": 1435.3,
+     "p99_ms": 1698.1,
+     "max_ms": 1744.8,
+     "failed_percent": 0
+    },
+    "portal": {
+     "requests": 733,
+     "per_second": 24.4,
+     "p50_ms": 933.7,
+     "p95_ms": 1517.0,
+     "p99_ms": 1816.2,
+     "max_ms": 1954.4,
+     "failed_percent": 0
+    },
+    "my_offers": {
+     "requests": 166,
+     "per_second": 5.5,
+     "p50_ms": 946.6,
+     "p95_ms": 1447.3,
+     "p99_ms": 1668.3,
+     "max_ms": 1709.2,
+     "failed_percent": 0
+    },
+    "people": {
+     "requests": 838,
+     "per_second": 27.9,
+     "p50_ms": 905.3,
+     "p95_ms": 1440.3,
+     "p99_ms": 1693.5,
+     "max_ms": 1781.9,
+     "failed_percent": 0
+    },
+    "all": {
+     "requests": 1571,
+     "per_second": 52.4,
+     "p50_ms": 913.6,
+     "p95_ms": 1473.7,
+     "p99_ms": 1743.4,
+     "max_ms": 1954.4,
+     "failed_percent": 0
+    },
+    "team": {
+     "requests": 146,
+     "per_second": 4.9,
+     "p50_ms": 885.8,
+     "p95_ms": 1427.3,
+     "p99_ms": 1607.0,
+     "max_ms": 1758.6,
+     "failed_percent": 0
+    },
+    "claim": {
+     "requests": 168,
+     "per_second": 5.6,
+     "p50_ms": 907.3,
+     "p95_ms": 1475.5,
+     "p99_ms": 1681.6,
+     "max_ms": 1781.9,
+     "failed_percent": 0
+    },
+    "offers": {
+     "requests": 148,
+     "per_second": 4.9,
+     "p50_ms": 923.0,
+     "p95_ms": 1512.2,
+     "p99_ms": 1856.6,
+     "max_ms": 1954.4,
+     "failed_percent": 0
+    },
+    "my_messages": {
+     "requests": 168,
+     "per_second": 5.6,
+     "p50_ms": 880.7,
+     "p95_ms": 1438.8,
+     "p99_ms": 1577.7,
+     "max_ms": 1742.7,
+     "failed_percent": 0
+    },
+    "opportunity": {
+     "requests": 146,
+     "per_second": 4.9,
+     "p50_ms": 1026.3,
+     "p95_ms": 1573.6,
+     "p99_ms": 1755.8,
+     "max_ms": 1862.4,
+     "failed_percent": 0
+    },
+    "opportunities": {
+     "requests": 146,
+     "per_second": 4.9,
+     "p50_ms": 880.4,
+     "p95_ms": 1495.7,
+     "p99_ms": 1776.2,
+     "max_ms": 1921.7,
+     "failed_percent": 0
+    },
+    "catalog": {
+     "requests": 147,
+     "per_second": 4.9,
+     "p50_ms": 959.1,
+     "p95_ms": 1576.2,
+     "p99_ms": 1838.3,
+     "max_ms": 1881.1,
+     "failed_percent": 0
+    }
+   },
+   "containers": {
+    "k6": {
+     "cpu_percent": 13.9,
+     "largest_memory_mb": 59
+    },
+    "postgres": {
+     "cpu_percent": 24.3,
+     "largest_memory_mb": 122
+    },
+    "redis": {
+     "cpu_percent": 0.7,
+     "largest_memory_mb": 3
+    },
+    "web": {
+     "cpu_percent": 81.3,
+     "largest_memory_mb": 144
+    }
+   },
+   "database_ms_per_statement": 13.67
+  }
+ ],
+ "slowest_statements": [
+  {
+   "calls": 1828,
+   "total_ms": 7285,
+   "mean_ms": 3.99,
+   "rows": 9140,
+   "query": "SELECT limited_offers.id, limited_offers.business_id, limited_offers.is_synthetic, limited_offers.location_id, limited_offers.state, limited_offers.version, limited_offers.need_id, limited_offers.category, limited_offers.time_window, limited_offers.week_part, limited_offers.max_price_cents, limited_"
+  },
+  {
+   "calls": 1799,
+   "total_ms": 4670,
+   "mean_ms": 2.6,
+   "rows": 1799,
+   "query": "SELECT business_locations.id, business_locations.business_id, business_locations.is_synthetic, business_locations.latitude, business_locations.longitude, business_locations.point, business_locations.service_radius_meters, business_locations.hours_confirmed_at, business_locations.hours_version FROM b"
+  },
+  {
+   "calls": 1804,
+   "total_ms": 4660,
+   "mean_ms": 2.58,
+   "rows": 2583340,
+   "query": "SELECT demand_aggregates.day, demand_aggregates.category, demand_aggregates.people FROM demand_aggregates WHERE demand_aggregates.community_id = $1 AND demand_aggregates.people >= $2 AND demand_aggregates.formula_version = $3 AND demand_aggregates.day < $4::date AND demand_aggregates.day >= $5::date"
+  },
+  {
+   "calls": 3603,
+   "total_ms": 4445,
+   "mean_ms": 1.23,
+   "rows": 25221,
+   "query": "SELECT gap_decisions.id, gap_decisions.community_id, gap_decisions.day, gap_decisions.category, gap_decisions.time_window, gap_decisions.week_part, gap_decisions.max_price_cents, gap_decisions.needs, gap_decisions.decision, gap_decisions.formula_version, gap_decisions.made_at, gap_decisions.cover, g"
+  },
+  {
+   "calls": 18361,
+   "total_ms": 1318,
+   "mean_ms": 0.07,
+   "rows": 18361,
+   "query": "SELECT users.id AS users_id, users.email AS users_email, users.display_name AS users_display_name, users.google_sub AS users_google_sub, users.avatar_url AS users_avatar_url, users.password_hash AS users_password_hash, users.shares_search_text AS users_shares_search_text, users.is_synthetic AS users"
+  },
+  {
+   "calls": 1867,
+   "total_ms": 1070,
+   "mean_ms": 0.57,
+   "rows": 1867,
+   "query": "SELECT limited_offers.id FROM limited_offers WHERE limited_offers.id = $1 FOR NO KEY UPDATE"
+  },
+  {
+   "calls": 18,
+   "total_ms": 883,
+   "mean_ms": 49.05,
+   "rows": 72,
+   "query": "SELECT $1 AS name, count(*) AS waiting, extract($2 FROM now() - min(e.received_at)) AS oldest, $3::bigint AS failed FROM event_outbox o JOIN demand_events e ON e.id = o.event_id WHERE o.sent_at IS NULL UNION ALL SELECT $4, count(*), extract($5 FROM now() - min(o.sent_at)), (SELECT count(*) FROM fail"
+  },
+  {
+   "calls": 8995,
+   "total_ms": 828,
+   "mean_ms": 0.09,
+   "rows": 8995,
+   "query": "SELECT businesses.id, businesses.community_id, businesses.is_synthetic, businesses.name, businesses.status, businesses.created_at, business_members.role FROM businesses JOIN business_members ON business_members.business_id = businesses.id WHERE business_members.user_id = $1 AND business_members.busi"
+  },
+  {
+   "calls": 1870,
+   "total_ms": 635,
+   "mean_ms": 0.34,
+   "rows": 9350,
+   "query": "SELECT offer_messages.id, offer_messages.user_id, offer_messages.agreement_id, offer_messages.offer_id, offer_messages.is_synthetic, offer_messages.kind, offer_messages.created_at, offer_messages.read_at, limited_offers.id AS id_1, limited_offers.business_id, limited_offers.is_synthetic AS is_synthe"
+  },
+  {
+   "calls": 1269,
+   "total_ms": 437,
+   "mean_ms": 0.34,
+   "rows": 25380,
+   "query": "SELECT catalog_offerings.id, catalog_offerings.confirmed_at, businesses.id AS business_id, businesses.name FROM catalog_offerings JOIN business_locations ON business_locations.id = catalog_offerings.location_id JOIN businesses ON businesses.id = business_locations.business_id WHERE catalog_offerings"
+  },
+  {
+   "calls": 21998,
+   "total_ms": 430,
+   "mean_ms": 0.02,
+   "rows": 21998,
+   "query": "SELECT $1"
+  },
+  {
+   "calls": 40,
+   "total_ms": 327,
+   "mean_ms": 8.18,
+   "rows": 200,
+   "query": "SELECT limited_offers.id, limited_offers.business_id, limited_offers.is_synthetic, limited_offers.location_id, limited_offers.state, limited_offers.version, limited_offers.need_id, limited_offers.category, limited_offers.time_window, limited_offers.week_part, limited_offers.max_price_cents, limited_"
+  },
+  {
+   "calls": 8995,
+   "total_ms": 313,
+   "mean_ms": 0.03,
+   "rows": 8995,
+   "query": "SELECT set_config('app.business_id', '142', true), set_config('role', 'instead_business', true)"
+  },
+  {
+   "calls": 1879,
+   "total_ms": 268,
+   "mean_ms": 0.14,
+   "rows": 5637,
+   "query": "SELECT consumer_requests.id, consumer_requests.user_id, consumer_requests.community_id, consumer_requests.status, consumer_requests.is_shared, consumer_requests.created_at, consumer_requests.category, consumer_requests.budget_cents, consumer_requests.time_window, consumer_requests.needs, communities"
+  },
+  {
+   "calls": 1792,
+   "total_ms": 230,
+   "mean_ms": 0.13,
+   "rows": 8960,
+   "query": "SELECT users.id, users.email, business_members.role FROM users JOIN business_members ON business_members.user_id = users.id WHERE business_members.business_id = $1 ORDER BY users.email"
+  }
+ ]
+}
