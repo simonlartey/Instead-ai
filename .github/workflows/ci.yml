@@ -164,7 +164,7 @@ jobs:
   crash:
     name: Crash demo
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
 
     steps:
       - name: Check out repository
@@ -175,6 +175,9 @@ jobs:
 
       - name: Kill the messenger and PostgreSQL in the middle of offers
         run: python3 infra/crash_offers.py
+
+      - name: Repair a broken copy with the commands of the runbook
+        run: python3 infra/check_runbook.py
 
   events:
     name: Go events service
