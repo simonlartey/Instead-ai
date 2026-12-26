@@ -44,7 +44,7 @@ from app.models import (
 )
 from app.offers import messages
 from app.offers.claims import count_taken
-from app.offers.results import _count_claims
+from app.offers.results import count_claims
 from app.services import account_service
 from app.services.account_service import (
     DELETIONS,
@@ -305,11 +305,11 @@ def test_totals_are_counted_again(person):
 def test_a_used_place_stays_used(person):
     offer = db.session.scalar(select(LimitedOffer))
     assert count_taken([offer.id]) == {offer.id: 2}
-    assert _count_claims(offer) == (2, 2)
+    assert count_claims([offer.id]) == {offer.id: (2, 2)}
 
     delete_account(person)
     assert count_taken([offer.id]) == {offer.id: 2}
-    assert _count_claims(offer) == (2, 2)
+    assert count_claims([offer.id]) == {offer.id: (2, 2)}
 
 
 def test_a_place_that_was_only_kept_is_free_again(person):
