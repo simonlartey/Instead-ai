@@ -1,3 +1,4 @@
+from app.routes.api.account import account_api_bp
 from app.routes.api.admin import admin_api_bp
 # Adds its routes to the blueprint of the businesses.
 from app.routes.api import (  # noqa: F401
@@ -27,6 +28,7 @@ from app.routes.api.tips import tips_api_bp
 from app.routes.api.usage import usage_api_bp
 
 __all__ = [
+    "account_api_bp",
     "admin_api_bp",
     "businesses_api_bp",
     "deal_moderation_api_bp",

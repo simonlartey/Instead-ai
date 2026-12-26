@@ -54,6 +54,14 @@ class InMemorySearchSessionRepository(SearchSessionRepository):
     def keep_places(self, session: SearchSession) -> None:
         self.save(session)
 
+    def delete_all(self, owner_id: int) -> None:
+        with self._lock:
+            self._sessions = {
+                session_id: entry
+                for session_id, entry in self._sessions.items()
+                if entry[1].owner_id != owner_id
+            }
+
     def _store(self, session: SearchSession) -> None:
         self._sessions.pop(session.session_id, None)
         self._sessions[session.session_id] = (

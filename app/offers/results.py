@@ -114,7 +114,10 @@ def _count_claims(offer: LimitedOffer) -> tuple[int, int]:
 
     claimed, came = db.session.execute(
         select(
-            func.count(OfferClaim.user_id.distinct()),
+            # A used place without a person was somebody of their own.
+            func.count(
+                func.coalesce(OfferClaim.user_id, -OfferClaim.id).distinct()
+            ),
             func.count().filter(OfferClaim.state == ClaimState.REDEEMED),
         ).where(OfferClaim.offer_id == offer.id)
     ).one()

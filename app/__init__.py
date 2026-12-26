@@ -143,8 +143,10 @@ def create_app(config_class=Config):
 
     for check in (
         require_checked_database,
-        load_current_user,
+        # First, so that nobody is signed in with an account that a backup
+        # brought back.
         app.extensions["usage_service"].clean_up_if_due,
+        load_current_user,
     ):
         app.before_request(_except_health_checks(check))
 
@@ -172,6 +174,7 @@ def create_app(config_class=Config):
 
     from app import models  # noqa: F401
     from app.commands import (
+        account_commands,
         business_commands,
         catalog_commands,
         community_commands,
@@ -187,6 +190,7 @@ def create_app(config_class=Config):
     )
     from app.oauth import create_google_blueprint
     from app.routes.api import (
+        account_api_bp,
         admin_api_bp,
         businesses_api_bp,
         deal_moderation_api_bp,
@@ -208,6 +212,7 @@ def create_app(config_class=Config):
     from app.routes.main import main_bp
     from app.routes.portal import portal_bp
 
+    app.cli.add_command(account_commands)
     app.cli.add_command(business_commands)
     app.cli.add_command(catalog_commands)
     app.cli.add_command(community_commands)
@@ -228,6 +233,7 @@ def create_app(config_class=Config):
     app.register_blueprint(auth_bp)
     app.register_blueprint(search_api_bp)
     app.register_blueprint(usage_api_bp)
+    app.register_blueprint(account_api_bp)
     app.register_blueprint(admin_api_bp)
     app.register_blueprint(tips_api_bp)
     app.register_blueprint(saved_lists_api_bp)

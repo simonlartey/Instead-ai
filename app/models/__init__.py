@@ -19,6 +19,7 @@ from app.demand.models import (
     ProcessingReceipt,
 )
 from app.gaps.models import GapDecision
+from app.models.account_deletion import AccountDeletion
 from app.models.daily_run import DailyRun
 from app.models.deployment_mark import DeploymentMark
 from app.models.place_tip import PlaceTip, TipStatus
@@ -55,6 +56,7 @@ from app.offers.models import (
 from app.opportunities.models import Opportunity
 
 __all__ = [
+    "AccountDeletion",
     "Business",
     "BusinessChange",
     "BusinessLocation",
