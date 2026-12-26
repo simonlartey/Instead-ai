@@ -393,7 +393,13 @@ This starts a separate copy, adds invented demand, kills the relay and the worke
 python3 infra/crash_demo.py
 ```
 
-With `--keep` the copy stays, and the script says how to open its admin page. [The walkthrough](docs/walkthrough-phase-1.md) explains what happens.
+The second one kills the messenger while it writes, and PostgreSQL while 60 people claim 10 places and while codes are taken. Then it checks that everybody still has what they were told, and that a deleted person does not come back when old events are sent again:
+
+```bash
+python3 infra/crash_offers.py
+```
+
+With `--keep` each copy stays, and the script says how to open its admin page. [The walkthrough](docs/walkthrough-phase-1.md) explains what happens.
 
 ### Develop
 

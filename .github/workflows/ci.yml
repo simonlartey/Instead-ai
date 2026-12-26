@@ -164,7 +164,7 @@ jobs:
   crash:
     name: Crash demo
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
 
     steps:
       - name: Check out repository
@@ -172,6 +172,9 @@ jobs:
 
       - name: Stop and wipe parts of the system, then compare the totals
         run: python3 infra/crash_demo.py
+
+      - name: Kill the messenger and PostgreSQL in the middle of offers
+        run: python3 infra/crash_offers.py
 
   events:
     name: Go events service
