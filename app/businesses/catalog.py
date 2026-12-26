@@ -67,6 +67,17 @@ def add_business(
 ) -> Business:
     """Add a business with one location, and nothing known about it."""
 
+    business = create_business(community_id, name, latitude, longitude)
+    db.session.commit()
+
+    return business
+
+
+def create_business(
+    community_id: int, name: str, latitude: float, longitude: float
+) -> Business:
+    """Do the same as a part of a larger change. The caller commits."""
+
     community = db.session.get(Community, community_id)
     name = name.strip()
 
@@ -108,7 +119,7 @@ def add_business(
             longitude=longitude,
         )
     )
-    db.session.commit()
+    db.session.flush()
 
     return business
 

@@ -1,4 +1,8 @@
-from app.businesses.models import BusinessChange, BusinessMember
+from app.businesses.models import (
+    BusinessChange,
+    BusinessMember,
+    BusinessRequest,
+)
 from app.catalog.models import (
     Business,
     BusinessLocation,
@@ -61,6 +65,7 @@ __all__ = [
     "BusinessChange",
     "BusinessLocation",
     "BusinessMember",
+    "BusinessRequest",
     "CatalogOffering",
     "Community",
     "ConsentRecord",
