@@ -444,6 +444,15 @@ const loadSavedPlaces = () => {
   return savedPlacesRequest;
 };
 
+// These details are already loaded, so they need no lookup.
+const keepDetailsOfSavedPlaces = (places) => {
+  places.forEach((place) => {
+    if (savedPlaceIds.has(place.id)) {
+      savedPlaceDetails.set(place.id, place);
+    }
+  });
+};
+
 const updateSavedPlaceButtons = (placeId) => {
   if (!placeId) {
     return;
@@ -499,7 +508,10 @@ const updateAllSavedPlaceButtons = () => {
   new Set(placeIds).forEach(updateSavedPlaceButtons);
 };
 
-const toggleSavedPlace = async (placeId) => {
+const toggleSavedPlace = async (
+  placeId,
+  { whenSaved, afterwards }
+) => {
   if (pendingSavedPlaceIds.has(placeId)) {
     return;
   }
@@ -530,8 +542,7 @@ const toggleSavedPlace = async (placeId) => {
       savedPlaceIds.delete(placeId);
     }
 
-    // The server takes a removed place out of its lists.
-    savedListsRequest = null;
+    whenSaved();
     showSavedPlacesMessage("");
   } catch (error) {
     console.warn(error);
@@ -548,9 +559,7 @@ const toggleSavedPlace = async (placeId) => {
     updateSavedPlaceButtons(placeId);
   }
 
-  if (activeDashboardView === "saved") {
-    void renderSavedPlacesView();
-  }
+  afterwards();
 };
 
 const PLACE_LINK_ACTIONS = Object.freeze({
@@ -630,7 +639,7 @@ const initializeSearchTextSharing = () => {
   });
 };
 
-const initializeSavedPlaces = () => {
+const initializeSavedPlaces = (listeners) => {
   document.addEventListener("click", (event) => {
     const button = event.target.closest(
       SELECTORS.placeSaveButton
@@ -646,10 +655,8 @@ const initializeSavedPlaces = () => {
       return;
     }
 
-    void toggleSavedPlace(placeId);
+    void toggleSavedPlace(placeId, listeners);
   });
-
-  initializeSavedPlacesView();
 
   loadSavedPlaces().catch((error) => {
     console.warn(error);
@@ -662,10 +669,17 @@ let selectedLocation =
   };
 
 let PLACES = {};
-let currentSearchPlaces = [];
-let currentFilterStatus = null;
-let currentSearchQuery = null;
-let lastAppliedFilterSignature = "";
+
+// What the latest search found. The form, the filters and "New chat" share it.
+const searchState = {
+  places: [],
+  filterStatus: null,
+  query: null,
+  filterSignature: "",
+  // Goes up with each search, so that a late answer is not used.
+  requestId: 0,
+  sessionId: null,
+};
 
 const activeResultFilters = new Set();
 
@@ -674,8 +688,6 @@ let discoveryObserver = null;
 let discoveryLocationId = 0;
 let discoveryMoodPhotos = {};
 let moodPhotosLocationId = null;
-let latestSearchRequestId = 0;
-let activeSearchSessionId = null;
 let dashboardMap = null;
 let mapsLibraryPromise = null;
 let placeMapMarkers = new Map();
@@ -712,6 +724,12 @@ const resetSearchComposer = () => {
   }
 };
 
+const locationListeners = [];
+
+const whenLocationChanges = (listener) => {
+  locationListeners.push(listener);
+};
+
 const setSelectedLocation = ({
   label,
   latitude,
@@ -728,10 +746,6 @@ const setSelectedLocation = ({
     );
   }
 
-  activeSearchSessionId = null;
-  latestSearchRequestId += 1;
-  resetSearchComposer();
-
   selectedLocation = {
     label: label.trim(),
     latitude,
@@ -740,32 +754,7 @@ const setSelectedLocation = ({
 
   saveSelectedLocation(selectedLocation);
   updateLocationLabels();
-  updateDiscoveryLocation();
-
-  resetDiscoveryCollections();
-
-  if (activeDashboardView === "categories") {
-    renderDiscoveryHub();
-  }
-
-  if (activeDashboardView === "saved") {
-    drawSavedPlaces();
-  }
-
-  if (activeDashboardView === "requests") {
-    void renderRequestsView();
-  }
-
-  void showSearchFeedback(null);
-
-  if (dashboardMap) {
-    dashboardMap.setCenter({
-      lat: latitude,
-      lng: longitude,
-    });
-
-    dashboardMap.setZoom(13);
-  }
+  locationListeners.forEach((listener) => listener());
 };
 
 const getAddressComponent = (
@@ -1089,6 +1078,19 @@ const clearMapMarkers = () => {
   selectedMapPlaceId = null;
 };
 
+const moveMapToSelectedLocation = () => {
+  if (!dashboardMap) {
+    return;
+  }
+
+  dashboardMap.setCenter({
+    lat: selectedLocation.latitude,
+    lng: selectedLocation.longitude,
+  });
+
+  dashboardMap.setZoom(13);
+};
+
 const updateSelectedMapMarker = (placeId) => {
   selectedMapPlaceId = placeId;
 
@@ -1110,6 +1112,15 @@ const updateSelectedMapMarker = (placeId) => {
       marker.zIndex = isSelected ? 1000 : 1;
     }
   );
+
+  const selectedMarker =
+    placeMapMarkers.get(placeId);
+
+  if (selectedMarker && dashboardMap) {
+    dashboardMap.panTo(
+      selectedMarker.position
+    );
+  }
 };
 
 const formatMessageTime = (date = new Date()) =>
@@ -1590,13 +1601,6 @@ const updateCurrentPlaces = (places) => {
       place,
     ])
   );
-
-  // These details are already loaded, so they need no lookup.
-  normalizedPlaces.forEach((place) => {
-    if (savedPlaceIds.has(place.id)) {
-      savedPlaceDetails.set(place.id, place);
-    }
-  });
 
   return normalizedPlaces;
 };
@@ -2814,6 +2818,11 @@ const loadStudentDeals = async () => {
   }
 };
 
+const reloadStudentDeals = () => {
+  studentDealsLoaded = false;
+  void loadStudentDeals();
+};
+
 const setDealSubmissionFeedback = ({
   message = "",
   isError = false,
@@ -3280,8 +3289,7 @@ const moderateStudentDeal = async ({
       });
     }
 
-    studentDealsLoaded = false;
-    void loadStudentDeals();
+    reloadStudentDeals();
   } catch (error) {
     card.classList.remove(
       "deal-review-card--processing"
@@ -3877,6 +3885,13 @@ const initializeStudentDeals = () => {
     });
 };
 
+// What each view does when somebody opens it.
+const viewOpeners = new Map();
+
+const whenViewOpens = (viewName, open) => {
+  viewOpeners.set(viewName, open);
+};
+
 const setDashboardView = (viewName) => {
   const supportedViews = new Set([
     "explore",
@@ -3932,21 +3947,7 @@ const setDashboardView = (viewName) => {
       isContentView
     );
 
-  if (activeDashboardView === "saved") {
-    void renderSavedPlacesView();
-  }
-
-  if (activeDashboardView === "categories") {
-    renderDiscoveryHub();
-  }
-
-  if (activeDashboardView === "deals") {
-    void loadStudentDeals();
-  }
-
-  if (activeDashboardView === "requests") {
-    void renderRequestsView();
-  }
+  viewOpeners.get(activeDashboardView)?.();
 
   hydrateDashboardIcons();
 };
@@ -4019,7 +4020,7 @@ const renderInspectorResults = (places) => {
   initializeInspectorResults();
 };
 
-const renderMapMarkers = async (places) => {
+const renderMapMarkers = async (places, openPlace) => {
   const map = await initializeInteractiveMap();
 
   if (!map) {
@@ -4227,7 +4228,7 @@ const placeMatchesActiveFilters = (place) => {
 };
 
 const getFilteredSearchPlaces = () =>
-  currentSearchPlaces.filter(
+  searchState.places.filter(
     placeMatchesActiveFilters
   );
 
@@ -4271,7 +4272,7 @@ const updateFilterResultsState = (
   filteredPlaces
 ) => {
   if (
-    currentSearchPlaces.length === 0 ||
+    searchState.places.length === 0 ||
     filteredPlaces.length > 0
   ) {
     hideResultsState();
@@ -4287,16 +4288,16 @@ const updateFilterResultsState = (
 
 const renderFilteredSearchResults = () => {
   if (
-    currentFilterStatus?.mode === "fallback"
+    searchState.filterStatus?.mode === "fallback"
   ) {
-    applySearchResults(currentSearchPlaces);
+    applySearchResults(searchState.places);
 
     showResultsState({
       title:
-        currentFilterStatus.title ||
+        searchState.filterStatus.title ||
         "Showing relevant alternatives",
       message:
-        currentFilterStatus.message ||
+        searchState.filterStatus.message ||
         (
           "No exact matches were found for every " +
           "selected filter."
@@ -4342,7 +4343,7 @@ const syncResultFilters = (filters) => {
     typeof filters !== "object" ||
     Array.isArray(filters)
   ) {
-    lastAppliedFilterSignature = "";
+    searchState.filterSignature = "";
     return;
   }
 
@@ -4414,14 +4415,14 @@ const syncResultFilters = (filters) => {
       );
     });
 
-  lastAppliedFilterSignature =
+  searchState.filterSignature =
     buildFilterSignature(filters);
 };
 
 const refreshSearchWithActiveFilters = async () => {
   if (
-    typeof currentSearchQuery !== "string" ||
-    !currentSearchQuery.trim()
+    typeof searchState.query !== "string" ||
+    !searchState.query.trim()
   ) {
     renderFilteredSearchResults();
     return;
@@ -4432,7 +4433,7 @@ const refreshSearchWithActiveFilters = async () => {
     activeFilters
   );
 
-  if (filterSignature === lastAppliedFilterSignature) {
+  if (filterSignature === searchState.filterSignature) {
     return;
   }
 
@@ -4440,7 +4441,7 @@ const refreshSearchWithActiveFilters = async () => {
     SELECTORS.searchStatus
   );
 
-  const requestId = ++latestSearchRequestId;
+  const requestId = ++searchState.requestId;
   const controller = new AbortController();
 
   const timeoutId = window.setTimeout(
@@ -4457,20 +4458,20 @@ const refreshSearchWithActiveFilters = async () => {
 
   try {
     const searchResponse = await searchPlaces(
-      currentSearchQuery,
+      searchState.query,
       {
         signal: controller.signal,
         filters: activeFilters,
       }
     );
 
-    if (requestId !== latestSearchRequestId) {
+    if (requestId !== searchState.requestId) {
       return;
     }
 
-    lastAppliedFilterSignature = filterSignature;
+    searchState.filterSignature = filterSignature;
 
-    activeSearchSessionId =
+    searchState.sessionId =
       typeof searchResponse.search_id === "string"
         ? searchResponse.search_id
         : null;
@@ -4485,30 +4486,30 @@ const refreshSearchWithActiveFilters = async () => {
       });
     }
 
-    currentSearchPlaces = Array.isArray(
+    searchState.places = Array.isArray(
       searchResponse.results
     )
       ? [...searchResponse.results]
       : [];
 
-    currentFilterStatus =
+    searchState.filterStatus =
       normalizeFilterStatus(
         searchResponse.filter_status
       );
 
-    if (currentSearchPlaces.length === 0) {
+    if (searchState.places.length === 0) {
       applySearchResults([]);
 
       showResultsState({
         title:
-          currentFilterStatus?.title ||
+          searchState.filterStatus?.title ||
           (
             activeResultFilters.size > 0
               ? "No places match these filters"
               : "No matching places found"
           ),
         message:
-          currentFilterStatus?.message ||
+          searchState.filterStatus?.message ||
           (
             activeResultFilters.size > 0
               ? (
@@ -4539,7 +4540,7 @@ const refreshSearchWithActiveFilters = async () => {
         `${searchResponse.result_count} results.`;
     }
   } catch (error) {
-    if (requestId !== latestSearchRequestId) {
+    if (requestId !== searchState.requestId) {
       return;
     }
 
@@ -5340,15 +5341,6 @@ const selectPlace = (placeId) => {
 
   updateSelectedMapMarker(placeId);
 
-  const selectedMarker =
-    placeMapMarkers.get(placeId);
-
-  if (selectedMarker && dashboardMap) {
-    dashboardMap.panTo(
-      selectedMarker.position
-    );
-  }
-
   updatePlaceDetails(placeId);
 };
 
@@ -6009,7 +6001,7 @@ const applyContinuationSearchResponse = (
     typeof response.session_id === "string" &&
     response.session_id
   ) {
-    activeSearchSessionId =
+    searchState.sessionId =
       response.session_id;
   }
 
@@ -6017,31 +6009,31 @@ const applyContinuationSearchResponse = (
     typeof response.query === "string" &&
     response.query.trim()
   ) {
-    currentSearchQuery =
+    searchState.query =
       response.query.trim();
   }
 
   syncResultFilters(response.filters);
 
-  currentSearchPlaces =
+  searchState.places =
     Array.isArray(response.results)
       ? [...response.results]
       : [];
 
-  currentFilterStatus =
+  searchState.filterStatus =
     normalizeFilterStatus(
       response.filter_status
     );
 
-  if (currentSearchPlaces.length === 0) {
+  if (searchState.places.length === 0) {
     applySearchResults([]);
 
     showResultsState({
       title:
-        currentFilterStatus?.title ||
+        searchState.filterStatus?.title ||
         "No matching places found",
       message:
-        currentFilterStatus?.message ||
+        searchState.filterStatus?.message ||
         (
           "Try changing your wording or " +
           "broadening your search."
@@ -6060,7 +6052,7 @@ const applyContinuationSearchResponse = (
   const resultCount =
     Number.isInteger(response.result_count)
       ? response.result_count
-      : currentSearchPlaces.length;
+      : searchState.places.length;
 
   status.textContent =
     action === "refine_results"
@@ -6185,6 +6177,7 @@ const applySearchResults = (places) => {
   const normalizedPlaces =
     updateCurrentPlaces(places);
 
+  keepDetailsOfSavedPlaces(normalizedPlaces);
   renderRecommendationCards(normalizedPlaces);
   renderInspectorResults(normalizedPlaces);
   void loadPlaceTips(normalizedPlaces);
@@ -6192,7 +6185,8 @@ const applySearchResults = (places) => {
 
   if (normalizedPlaces.length > 0) {
     void renderMapMarkers(
-      normalizedPlaces
+      normalizedPlaces,
+      openPlace
     ).then(() => {
       selectPlace(normalizedPlaces[0].id);
     });
@@ -6203,8 +6197,8 @@ const applySearchResults = (places) => {
 };
 
 const clearSearchResults = () => {
-  currentSearchPlaces = [];
-  currentFilterStatus = null;
+  searchState.places = [];
+  searchState.filterStatus = null;
   applySearchResults([]);
 };
 
@@ -6249,10 +6243,10 @@ const initializeDashboardSearch = () => {
       return;
     }
 
-    const requestId = ++latestSearchRequestId;
+    const requestId = ++searchState.requestId;
     const isFollowUp =
-      typeof activeSearchSessionId === "string" &&
-      activeSearchSessionId.length > 0;
+      typeof searchState.sessionId === "string" &&
+      searchState.sessionId.length > 0;
 
     appendConversationMessage({
       role: "user",
@@ -6278,8 +6272,8 @@ const initializeDashboardSearch = () => {
         "Continuing the current conversation.";
     } else {
       void showSearchFeedback(null);
-      currentSearchQuery = query;
-      lastAppliedFilterSignature =
+      searchState.query = query;
+      searchState.filterSignature =
         buildFilterSignature(
           buildActiveSearchFilters()
         );
@@ -6303,14 +6297,14 @@ const initializeDashboardSearch = () => {
       if (isFollowUp) {
         const continuationResponse =
           await continueSearchConversation(
-            activeSearchSessionId,
+            searchState.sessionId,
             query,
             {
               signal: controller.signal,
             }
           );
 
-        if (requestId !== latestSearchRequestId) {
+        if (requestId !== searchState.requestId) {
           return;
         }
 
@@ -6339,26 +6333,26 @@ const initializeDashboardSearch = () => {
         filters: buildActiveSearchFilters(),
       });
 
-      if (requestId !== latestSearchRequestId) {
+      if (requestId !== searchState.requestId) {
         return;
       }
 
-      activeSearchSessionId =
+      searchState.sessionId =
         typeof searchResponse.search_id === "string"
           ? searchResponse.search_id
           : null;
 
-      currentFilterStatus =
+      searchState.filterStatus =
         normalizeFilterStatus(
           searchResponse.filter_status
         );
 
       if (searchResponse.results.length === 0) {
         const emptyFilterStatus =
-          currentFilterStatus;
+          searchState.filterStatus;
 
         clearSearchResults();
-        currentFilterStatus =
+        searchState.filterStatus =
           emptyFilterStatus;
 
         updateConversationMessage(
@@ -6369,10 +6363,10 @@ const initializeDashboardSearch = () => {
 
         showResultsState({
           title:
-            currentFilterStatus?.title ||
+            searchState.filterStatus?.title ||
             "No matching places found",
           message:
-            currentFilterStatus?.message ||
+            searchState.filterStatus?.message ||
             (
               "Try changing your wording, increasing " +
               "the distance, or removing one preference."
@@ -6389,11 +6383,11 @@ const initializeDashboardSearch = () => {
         `Search complete. Found ` +
         `${searchResponse.result_count} results.`;
 
-      currentSearchPlaces = [
+      searchState.places = [
         ...searchResponse.results,
       ];
 
-      currentFilterStatus =
+      searchState.filterStatus =
         normalizeFilterStatus(
           searchResponse.filter_status
         );
@@ -6419,7 +6413,7 @@ const initializeDashboardSearch = () => {
         searchResponse
       );
     } catch (error) {
-      if (requestId !== latestSearchRequestId) {
+      if (requestId !== searchState.requestId) {
         return;
       }
 
@@ -6434,7 +6428,7 @@ const initializeDashboardSearch = () => {
         error instanceof Error &&
         error.status === 404
       ) {
-        activeSearchSessionId = null;
+        searchState.sessionId = null;
       }
 
       const requestTimedOut =
@@ -6476,12 +6470,12 @@ const initializeDashboardSearch = () => {
     } finally {
       window.clearTimeout(timeoutId);
 
-      if (requestId !== latestSearchRequestId) {
+      if (requestId !== searchState.requestId) {
         return;
       }
 
       if (!searchFailed) {
-        void showSearchFeedback(activeSearchSessionId);
+        void showSearchFeedback(searchState.sessionId);
       }
 
       if (!isFollowUp) {
@@ -6776,12 +6770,12 @@ const initializeNewChat = () => {
   button.addEventListener("click", () => {
     setDashboardView("explore");
 
-    activeSearchSessionId = null;
-    currentSearchQuery = null;
-    currentFilterStatus = null;
-    lastAppliedFilterSignature = "";
+    searchState.sessionId = null;
+    searchState.query = null;
+    searchState.filterStatus = null;
+    searchState.filterSignature = "";
     resetResultFilters();
-    latestSearchRequestId += 1;
+    searchState.requestId += 1;
 
     clearSearchResults();
     void showSearchFeedback(null);
@@ -6860,7 +6854,39 @@ const initializeProfileMenu = () => {
   });
 };
 
+// The parts do not know each other. What one means for another is here.
+const connectParts = () => {
+  whenViewOpens("saved", () => void renderSavedPlacesView());
+  whenViewOpens("categories", renderDiscoveryHub);
+  whenViewOpens("deals", () => void loadStudentDeals());
+  whenViewOpens("requests", () => void renderRequestsView());
+
+  whenLocationChanges(() => {
+    searchState.sessionId = null;
+    searchState.requestId += 1;
+    resetSearchComposer();
+    updateDiscoveryLocation();
+    resetDiscoveryCollections();
+
+    if (activeDashboardView === "categories") {
+      renderDiscoveryHub();
+    }
+
+    if (activeDashboardView === "saved") {
+      drawSavedPlaces();
+    }
+
+    if (activeDashboardView === "requests") {
+      void renderRequestsView();
+    }
+
+    void showSearchFeedback(null);
+    moveMapToSelectedLocation();
+  });
+};
+
 const initializeDashboard = () => {
+  connectParts();
   updateLocationLabels();
   initializeLocationSelector();
   initializeConversation();
@@ -6868,7 +6894,15 @@ const initializeDashboard = () => {
   setSearchProgressItemsState("ready");
   initializeFilterChips();
   initializeRecommendationCards();
-  initializeSavedPlaces();
+  initializeSavedPlacesView();
+  initializeSavedPlaces({
+    whenSaved: forgetSavedLists,
+    afterwards: () => {
+      if (activeDashboardView === "saved") {
+        void renderSavedPlacesView();
+      }
+    },
+  });
   initializeUsageCounts();
   initializeSearchTextSharing();
   initializeRequests();

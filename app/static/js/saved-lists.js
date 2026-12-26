@@ -5,6 +5,8 @@ const SAVED_LISTS_ENDPOINT = "/api/v1/saved-lists";
 
 let savedLists = [];
 let savedListsRequest = null;
+// Draws the page again. Set by the page itself.
+let redrawPlaces = () => {};
 
 const requestSavedLists = async (
   path = "",
@@ -55,9 +57,14 @@ const isInChosenList = (placeId) => {
 const countPlacesInList = (list) =>
   list.place_ids.filter((id) => savedPlaceIds.has(id)).length;
 
+// The server takes a removed place out of its lists.
+const forgetSavedLists = () => {
+  savedListsRequest = null;
+};
+
 const chooseSavedList = (listId) => {
   savedPlacesView.list = listId;
-  drawSavedPlaces();
+  redrawPlaces();
   document
     .querySelector('[data-saved-list][aria-pressed="true"]')
     ?.focus();
@@ -298,7 +305,9 @@ const createListPickerButton = (place) => {
   return button;
 };
 
-const initializeSavedLists = () => {
+const initializeSavedLists = (redraw) => {
+  redrawPlaces = redraw;
+
   const getDialog = (name) =>
     document.querySelector(`[data-saved-list-dialog="${name}"]`);
 
@@ -335,7 +344,7 @@ const initializeSavedLists = () => {
     .addEventListener("submit", submitListWithPlace);
   picker?.addEventListener("close", () => {
     // Drawn after closing, so the page does not move behind it.
-    drawSavedPlaces();
+    redrawPlaces();
     (
       document.querySelector(
         `[data-saved-list-picker="${picker.dataset.placeId}"]`

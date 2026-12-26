@@ -164,9 +164,9 @@ def test_dashboard_javascript_implements_result_filters(
     assert "const renderFilteredSearchResults" in javascript
     assert "const resetResultFilters" in javascript
     assert "No places match these filters" in javascript
-    assert "let currentFilterStatus = null" in javascript
+    assert "const searchState = {" in javascript
     assert "const normalizeFilterStatus" in javascript
-    assert 'currentFilterStatus?.mode === "fallback"' in javascript
+    assert 'searchState.filterStatus?.mode === "fallback"' in javascript
     assert "searchResponse.filter_status" in javascript
     assert "Showing relevant alternatives" in javascript
     assert "const formatPriceLevel" in javascript
@@ -209,7 +209,7 @@ def test_dashboard_javascript_synchronizes_filter_responses_with_chat(
 
     javascript = response.get_data(as_text=True)
 
-    assert "lastAppliedFilterSignature" in javascript
+    assert "searchState.filterSignature" in javascript
     assert "buildFilterSignature" in javascript
     assert "searchResponse.assistant_response" in javascript
     assert "appendConversationMessage" in javascript
@@ -473,7 +473,7 @@ def test_dashboard_routes_followups_through_active_session(client, app):
         as_text=True
     )
 
-    assert "activeSearchSessionId" in javascript
+    assert "searchState.sessionId" in javascript
 
     assert (
         "searchResponse.search_id"
@@ -501,7 +501,7 @@ def test_dashboard_routes_followups_through_active_session(client, app):
     )
 
     assert (
-        "latestSearchRequestId += 1"
+        "searchState.requestId += 1"
         in javascript
     )
 
