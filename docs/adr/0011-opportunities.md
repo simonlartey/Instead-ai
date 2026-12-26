@@ -66,7 +66,7 @@ The score is made only from numbers of people that are rounded down already, and
 
 ## Consequences
 - `flask opportunities find` scores the newest decisions again. A second run replaces the first.
-- `flask daily` runs the steps of a day in the right order: group sentences, decide about gaps, score them. It can run again at any time. Nothing runs it by itself yet.
+- `flask daily` runs the steps of a day in the right order: group sentences, decide about gaps, score them. It can run again at any time. The [daily worker](0026-daily-work.md) runs it each night.
 - Groups of sentences ([ADR 10](0010-groups.md)) with the same category and needs are listed with an opportunity. They are a detail to read and never change its score.
 - An opportunity is deleted together with its decision. So after `flask gaps find` this has to run again.
 - The rows are made again each day, but the same need in the same area keeps its `need_id`, so a link to it goes on working.

@@ -185,16 +185,22 @@ class UsageService:
             self._last_cleanup = today
 
         try:
-            self.delete_expired(today)
-            delete_expired_demand()
-            delete_old_interest()
-            delete_old_claims()
-            delete_old_messages()
+            self.delete_everything_expired()
         except SQLAlchemyError:
             db.session.rollback()
             current_app.logger.exception(
                 "Expired data could not be deleted."
             )
+
+    @classmethod
+    def delete_everything_expired(cls) -> None:
+        """Delete what belongs to people and is old enough."""
+
+        cls.delete_expired(local_today())
+        delete_expired_demand()
+        delete_old_interest()
+        delete_old_claims()
+        delete_old_messages()
 
     @staticmethod
     def delete_expired(today: date) -> None:

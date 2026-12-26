@@ -19,6 +19,7 @@ from app.demand.models import (
     ProcessingReceipt,
 )
 from app.gaps.models import GapDecision
+from app.models.daily_run import DailyRun
 from app.models.deployment_mark import DeploymentMark
 from app.models.place_tip import PlaceTip, TipStatus
 from app.models.saved_list import SavedList, SavedListPlace
@@ -62,6 +63,7 @@ __all__ = [
     "Community",
     "ConsentRecord",
     "ConsumerRequest",
+    "DailyRun",
     "DailyUsage",
     "DealCategory",
     "DealSource",

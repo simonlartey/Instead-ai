@@ -29,6 +29,7 @@ The log has a line for each request, but no totals. Nobody can see that a page g
 | `instead_work_waiting` | Pieces of work that wait |
 | `instead_work_oldest_seconds` | How long the oldest one has waited |
 | `instead_work_failed` | Pieces that were given up, until somebody tries again |
+| `instead_daily_last_done_timestamp_seconds` | When a part of the [daily work](0026-daily-work.md) was last finished |
 
 The label `work` is `stream` (events for the Go relay), `totals` (events for the worker), `messages` (jobs for the messenger) or `sentences` (invented sentences for the reader). The numbers are read from PostgreSQL when somebody asks. If that takes more than 2 seconds or fails, they are left out and not shown as 0, which would look good.
 

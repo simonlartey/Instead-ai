@@ -51,6 +51,7 @@ python_version = "3.11"
 files = [
     "app/businesses",
     "app/catalog",
+    "app/daily_worker.py",
     "app/demand",
     "app/gaps",
     "app/models/stated_time.py",

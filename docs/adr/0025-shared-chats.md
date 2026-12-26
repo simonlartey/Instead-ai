@@ -28,4 +28,4 @@ A chat about a search lived in the memory of one process. A restart ended all ch
 - The places can differ a little, if Google answers differently the second time.
 - After another process took over, the assistant sees what the person wrote and the places, but not its own earlier words.
 - Two follow-ups for one chat at the same moment: the last one wins, as before.
-- Redis appends to a file on its disk, so a deleted chat is in this file until Redis writes it anew.
+- Redis appends to a file on its disk, so a deleted chat is in this file until Redis writes it anew. The [daily worker](0026-daily-work.md) asks for that each night.

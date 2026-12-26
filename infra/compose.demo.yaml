@@ -116,7 +116,7 @@ services:
       retries: 12
     mem_limit: 512m
 
-  # The web app works without these four.
+  # The web app works without these five.
   events:
     <<: *events
     command: [serve]
@@ -140,6 +140,15 @@ services:
     extends:
       file: compose.yaml
       service: messenger
+    profiles: !reset []
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  daily:
+    extends:
+      file: compose.yaml
+      service: daily
     profiles: !reset []
     depends_on:
       migrate:
