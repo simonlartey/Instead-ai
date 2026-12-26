@@ -12,6 +12,7 @@ from flask import Blueprint, g, jsonify, request
 from app.authentication import api_login_required
 from app.businesses.catalog_schemas import CatalogValidationError
 from app.businesses.models import BusinessRequest
+from app.businesses.request_review import WrongCodeError, enter_code
 from app.businesses.requests import (
     RequestConflictError,
     RequestNotFoundError,
@@ -71,6 +72,11 @@ def handle_errors(blueprint: Blueprint) -> None:
 
 
 handle_errors(business_requests_api_bp)
+
+
+@business_requests_api_bp.errorhandler(WrongCodeError)
+def handle_wrong_code(error):
+    return error_response("wrong_code", str(error), 400)
 
 
 def describe_request(item: BusinessRequest) -> dict:
@@ -162,6 +168,21 @@ def create_request():
     return (
         jsonify({"request": describe_request(item)}),
         201 if is_new else 200,
+    )
+
+
+@business_requests_api_bp.post("/<int:number>/code")
+@api_login_required
+@limiter.limit("10 per minute")
+def confirm_request(number):
+    code = read_text(read_body(), "code", 20)
+
+    return jsonify(
+        {
+            "request": describe_request(
+                enter_code(g.current_user.id, check_number(number), code)
+            )
+        }
     )
 
 

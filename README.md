@@ -915,7 +915,8 @@ Owners, managers and staff of a business sign in like everybody else. What each 
 A person can ask to become the owner of a business, or to add a new one. An admin (`ADMIN_EMAILS`) checks that they can be reached there before approving. [ADR 30](docs/adr/0030-business-requests.md) explains how, and what the check can’t show.
 
 - `GET` and `POST /api/v1/me/business-requests` list the person’s own requests and send one. `GET .../matches` finds businesses of an area by name.
-- `POST /api/v1/me/business-requests/<id>/withdraw` takes the request back.
+- `POST /api/v1/me/business-requests/<id>/code` enters the code that the business was given, and `POST .../<id>/withdraw` takes the request back.
+- `GET /api/v1/admin/business-requests` lists the open ones. `POST .../<id>/code` makes the code, and `POST .../<id>/approve` or `.../<id>/reject` decides.
 
 Commands do the same without a request. Add a business with one location to an area. Then add a person who has signed in before, change the role by adding them again, or remove them:
 
