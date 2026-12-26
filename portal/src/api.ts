@@ -14,6 +14,14 @@ export interface MyBusiness extends Business {
   permissions: string[];
 }
 
+/** Who is signed in, and where they were last. */
+export interface Me {
+  businesses: MyBusiness[];
+  // Empty if they were in none, or can't open it any more.
+  last_business_id: number | null;
+  account: { name: string; email: string };
+}
+
 export interface Need {
   category: string;
   category_label: string;
@@ -309,15 +317,13 @@ async function readReason(response: Response): Promise<string | undefined> {
   }
 }
 
-export async function loadBusinesses(
-  signal: AbortSignal,
-): Promise<MyBusiness[]> {
-  const answer = await load<{ businesses: MyBusiness[] }>(
-    "/me/businesses",
-    signal,
-  );
+export function loadMe(signal: AbortSignal): Promise<Me> {
+  return load("/me/businesses", signal);
+}
 
-  return answer.businesses;
+/** The next sign-in starts in this business. */
+export function rememberBusiness(businessId: number): Promise<void> {
+  return send("PUT", "/me/workspace", { business_id: businessId });
 }
 
 export function loadOpportunities(

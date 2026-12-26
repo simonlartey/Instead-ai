@@ -2,7 +2,7 @@
 
 import AxeBuilder from "@axe-core/playwright";
 
-import { expect, openView, test } from "./people.js";
+import { expect, isPhone, openMenu, openView, test } from "./people.js";
 
 const RULES = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
@@ -94,13 +94,24 @@ test("the page to check businesses", async ({ as }) => {
   await look(page);
 });
 
+test("the dashboard of somebody with a business", async ({ as }) => {
+  const page = await as("Ada");
+
+  await page.goto("/dashboard");
+
+  if (isPhone(page)) {
+    await openMenu(page);
+  }
+
+  await expect(page.getByRole("link", { name: "Personal" })).toBeVisible();
+  await look(page);
+});
+
 test("the portal", async ({ as }) => {
   const page = await as("Ada");
 
-  await page.goto("/business");
+  await page.goto("/business/1/opportunities");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  await look(page);
-  await page.getByRole("link", { name: /Invented Noodle Bar/ }).click();
 
   for (const name of [
     "What people can’t find",
@@ -108,10 +119,14 @@ test("the portal", async ({ as }) => {
     "Limited offers",
     "Team",
   ]) {
+    if (isPhone(page)) {
+      await openMenu(page);
+      await look(page);
+    }
+
     await page
-      .getByRole("navigation")
+      .getByRole("navigation", { name: "Business portal" })
       .getByRole("link", { name })
-      .first()
       .click();
     await page.waitForLoadState("networkidle");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();

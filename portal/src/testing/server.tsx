@@ -5,6 +5,7 @@ import { vi } from "vitest";
 import type {
   CatalogPage,
   EvidencePage,
+  Me,
   MyBusiness,
   OffersPage,
   OpportunityPage,
@@ -54,6 +55,18 @@ export const COFFEE: MyBusiness = {
   ],
 };
 
+/** What the portal is told about the person who is signed in. */
+export function me(
+  businesses: MyBusiness[],
+  last_business_id: number | null = null,
+): Me {
+  return {
+    businesses,
+    last_business_id,
+    account: { name: "Ada Example", email: "ada.example@demo.invalid" },
+  };
+}
+
 /** An error with the reason that the server gives. */
 interface Refusal {
   status: number;
@@ -62,7 +75,7 @@ interface Refusal {
 
 /** An answer, or the status of an error. */
 type Answer =
-  | { businesses: MyBusiness[] }
+  | Me
   | CatalogPage
   | EvidencePage
   | OffersPage
@@ -79,19 +92,23 @@ interface Change {
   body: unknown;
 }
 
+export const remembered: unknown[] = [];
+
 /**
  * Answer each path from `answers`, and return the list of requests.
  *
  * A path is read, unless it starts with a method, as in "PUT /x". What is
- * sent with those is added to `changes`.
+ * sent with those is added to `changes`. The last business is only a memory
+ * beside all that, so it is kept in `remembered`.
  */
 export function serve(
   answers: Record<string, Answer | Refusal | (() => Answer | Refusal)>,
   changes: Change[] = [],
 ) {
   const asked: string[] = [];
+  remembered.length = 0;
   const all: typeof answers = {
-    "/me/businesses": { businesses: [NOODLE_BAR] },
+    "/me/businesses": me([NOODLE_BAR]),
     ...answers,
   };
 
@@ -99,6 +116,13 @@ export function serve(
     const address = url.replace("/api/v1", "");
     const { method, body } = options;
     const path = method === undefined ? address : `${method} ${address}`;
+
+    if (address === "/me/workspace") {
+      remembered.push(JSON.parse(body as string));
+
+      return Promise.resolve(new Response(null, { status: 204 }));
+    }
+
     asked.push(path);
 
     if (method !== undefined) {

@@ -208,7 +208,8 @@ test("a business without an address", async () => {
   await openCatalog();
 
   expect(screen.getByText(/has no address yet/)).toBeDefined();
-  expect(screen.queryByRole("button")).toBeNull();
+  const main = within(screen.getByRole("main"));
+  expect(main.queryByRole("button")).toBeNull();
 });
 
 test("the page and its form are accessible", async () => {

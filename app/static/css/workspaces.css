@@ -1,0 +1,77 @@
+/* The switch between the workspaces, in the dashboard and in the portal. */
+
+.workspaces {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  flex: 0 0 auto;
+  gap: 4px;
+  margin-bottom: 18px;
+  padding: 4px;
+  background: #03090d;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 14px;
+}
+
+.workspaces a {
+  display: flex;
+  min-width: 0;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: #b4bfc3;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  font-size: 0.92rem;
+  font-weight: 650;
+  text-decoration: none;
+  transition:
+    color 160ms ease,
+    background-color 160ms ease;
+}
+
+.workspaces a:hover {
+  color: #fff;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.workspaces a[aria-current] {
+  color: #fff;
+  background: rgba(201, 137, 43, 0.2);
+  border-color: rgba(201, 137, 43, 0.65);
+}
+
+.workspaces a:focus-visible {
+  outline: 2px solid #dbb056;
+  outline-offset: 2px;
+}
+
+.workspaces svg {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+}
+
+/* The narrow sidebar of the dashboard shows only the icons. */
+@media (min-width: 761px) {
+  .dashboard-shell--sidebar-collapsed .workspaces {
+    width: 56px;
+    grid-template-columns: 1fr;
+    align-self: center;
+  }
+
+  /* Hidden for the eye, but a screen reader still reads the name. */
+  .dashboard-shell--sidebar-collapsed .workspaces-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workspaces a {
+    transition: none;
+  }
+}

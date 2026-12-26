@@ -379,7 +379,7 @@ docker compose -f infra/compose.demo.yaml exec web flask --app run.py demand che
 docker compose -f infra/compose.demo.yaml exec web flask --app run.py daily
 ```
 
-Then continue as Ada Example and open "Business portal" in the profile menu. Ada owns one invented business and manages another. Ben is staff and can only take codes there. Cleo has no business, so there is no link. Dana is the admin, and checks who asks for a business (see [Businesses](#businesses)).
+Then continue as Ada Example and you are in the business workspace. The switch at the top of the sidebar leads to the personal one and back, and the next sign-in starts where you were last (see [ADR 31](docs/adr/0031-workspaces.md)). Ada owns one invented business and manages another. Ben is staff and can only take codes there. Cleo has no business, so there is no switch. Dana is the admin, and checks who asks for a business (see [Businesses](#businesses)).
 
 [From a need to the counter](docs/walkthrough-offers.md) goes through a whole offer with the three of them. This does it by itself and checks each step:
 

@@ -2,7 +2,15 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, test } from "vitest";
 
-import { CATALOG, COFFEE, NOODLE_BAR, open, PAGE, serve } from "./testing/server";
+import {
+  CATALOG,
+  COFFEE,
+  me,
+  NOODLE_BAR,
+  open,
+  PAGE,
+  serve,
+} from "./testing/server";
 
 const LIST = "/businesses/1/opportunities";
 
@@ -11,13 +19,14 @@ test("somebody with one business sees its list at once", async () => {
   open("/");
 
   await screen.findByRole("heading", { name: /What people can’t find in/ });
-  expect(screen.getByText("Invented Noodle Bar")).toBeDefined();
+  // In the sidebar, and beside the menu of a phone.
+  expect(screen.getAllByText("Invented Noodle Bar")).toHaveLength(2);
   expect(screen.queryByRole("combobox", { name: "Business" })).toBeNull();
 });
 
 test("somebody with two businesses chooses, and can change", async () => {
   const asked = serve({
-    "/me/businesses": { businesses: [COFFEE, NOODLE_BAR] },
+    "/me/businesses": me([COFFEE, NOODLE_BAR]),
     [LIST]: PAGE,
     "/businesses/3/opportunities": { ...PAGE, total: 5 },
   });
@@ -38,9 +47,7 @@ test("somebody with two businesses chooses, and can change", async () => {
 
 test("a role without the permission sees no business", async () => {
   serve({
-    "/me/businesses": {
-      businesses: [{ ...NOODLE_BAR, role: "staff", permissions: [] }],
-    },
+    "/me/businesses": me([{ ...NOODLE_BAR, role: "staff", permissions: [] }]),
   });
   open("/");
 
@@ -68,7 +75,7 @@ test("somebody who is signed out can sign in", async () => {
 
 test("the parts of the portal are one click away", async () => {
   const asked = serve({
-    "/me/businesses": { businesses: [COFFEE, NOODLE_BAR] },
+    "/me/businesses": me([COFFEE, NOODLE_BAR]),
     [LIST]: PAGE,
     "/businesses/1/catalog": CATALOG,
     "/businesses/3/catalog": CATALOG,
@@ -97,9 +104,9 @@ test("the parts of the portal are one click away", async () => {
 
 test("a part without the permission has no link", async () => {
   serve({
-    "/me/businesses": {
-      businesses: [{ ...NOODLE_BAR, permissions: ["see_opportunities"] }],
-    },
+    "/me/businesses": me([
+      { ...NOODLE_BAR, permissions: ["see_opportunities"] },
+    ]),
     [LIST]: PAGE,
   });
   open("/1/opportunities");
@@ -121,7 +128,7 @@ test("an error can be tried again", async () => {
 
 test("invented data is named on each page", async () => {
   serve({
-    "/me/businesses": { businesses: [COFFEE, NOODLE_BAR] },
+    "/me/businesses": me([COFFEE, NOODLE_BAR]),
     [LIST]: PAGE,
   });
 

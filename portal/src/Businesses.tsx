@@ -1,13 +1,7 @@
 import { Link } from "react-router";
 
 import type { MyBusiness } from "./api";
-import { findHome } from "./parts";
-
-const ROLES: Record<MyBusiness["role"], string> = {
-  owner: "Owner",
-  manager: "Manager",
-  staff: "Staff",
-};
+import { findHome, ROLES } from "./parts";
 
 /** Where somebody with more than one business chooses one. */
 export function Businesses({ businesses }: { businesses: MyBusiness[] }) {

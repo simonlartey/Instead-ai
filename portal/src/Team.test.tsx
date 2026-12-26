@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
 import { expect, test } from "vitest";
 
-import { NOODLE_BAR, open, PAGE, serve, TEAM } from "./testing/server";
+import { me, NOODLE_BAR, open, PAGE, serve, TEAM } from "./testing/server";
 
 const PATH = "/businesses/1/members";
 const ADA = "ada.example@demo.invalid";
@@ -91,7 +91,7 @@ test("the last owner is told why they can't leave", async () => {
 test("an owner who becomes a manager goes on without the team", async () => {
   let permissions = NOODLE_BAR.permissions;
   serve({
-    "/me/businesses": () => ({ businesses: [{ ...NOODLE_BAR, permissions }] }),
+    "/me/businesses": () => me([{ ...NOODLE_BAR, permissions }]),
     "/businesses/1/opportunities": PAGE,
     [PATH]: TEAM,
     [`PUT ${PATH}/1`]: () => {

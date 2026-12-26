@@ -129,7 +129,8 @@ test("a step asks first", async () => {
 
   await screen.findByText("The offer has ended.");
   await waitFor(() => {
-    expect(screen.queryByRole("button")).toBeNull();
+    const main = within(screen.getByRole("main"));
+    expect(main.queryByRole("button")).toBeNull();
   });
   expect(changes[0]?.body).toEqual({ action: "end", version: 3 });
 });

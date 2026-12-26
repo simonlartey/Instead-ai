@@ -55,6 +55,7 @@ import {
   initializeDashboardNavigation,
   whenViewOpens,
 } from "./views.js";
+import { initializeWorkspace } from "./workspace.js";
 
 // The parts do not know each other. What one means for another is here.
 const connectParts = () => {
@@ -93,6 +94,7 @@ const initializeDashboard = () => {
   initializeLocationSelector();
   initializeConversation();
   initializeProfileMenu();
+  initializeWorkspace();
   initializeAccountDeletion();
   setSearchProgressItemsState("ready");
   initializeFilterChips();
