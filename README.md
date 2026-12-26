@@ -375,7 +375,7 @@ docker compose -f infra/compose.demo.yaml exec web flask --app run.py demand che
 docker compose -f infra/compose.demo.yaml exec web flask --app run.py daily
 ```
 
-Then continue as Ada Example and open "Business portal" in the profile menu. Ada owns one invented business and manages another. Ben is staff and can only take codes there. Cleo has no business, so there is no link.
+Then continue as Ada Example and open "Business portal" in the profile menu. Ada owns one invented business and manages another. Ben is staff and can only take codes there. Cleo has no business, so there is no link. Dana is the admin, and checks who asks for a business (see [Businesses](#businesses)).
 
 [From a need to the counter](docs/walkthrough-offers.md) goes through a whole offer with the three of them. This does it by itself and checks each step:
 
@@ -917,6 +917,8 @@ A person can ask to become the owner of a business, or to add a new one. An admi
 - `GET` and `POST /api/v1/me/business-requests` list the person’s own requests and send one. `GET .../matches` finds businesses of an area by name.
 - `POST /api/v1/me/business-requests/<id>/code` enters the code that the business was given, and `POST .../<id>/withdraw` takes the request back.
 - `GET /api/v1/admin/business-requests` lists the open ones. `POST .../<id>/code` makes the code, and `POST .../<id>/approve` or `.../<id>/reject` decides.
+
+The pages are `/register-business`, "Add your business" in the profile menu, and `/admin/businesses` for admins.
 
 Commands do the same without a request. Add a business with one location to an area. Then add a person who has signed in before, change the role by adding them again, or remove them:
 

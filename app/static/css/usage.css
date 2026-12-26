@@ -151,7 +151,8 @@ tbody tr {
   border-radius: 10px;
 }
 
-.offer h2 {
+.offer h2,
+.offer h3 {
   margin-top: 0;
 }
 
@@ -182,4 +183,14 @@ tbody tr {
 .problem {
   margin: 0;
   color: #9b1c1c;
+}
+
+.offer h3 {
+  margin-bottom: 8px;
+  font-size: 1.1rem;
+}
+
+[data-code] strong {
+  font-size: 1.25rem;
+  letter-spacing: 0.08em;
 }

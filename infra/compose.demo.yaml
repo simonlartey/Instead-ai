@@ -15,6 +15,8 @@ x-app: &app
     APP_ENV: demo
     DEMO_SIGN_IN: "1"
     DEMO_OVER_HTTP: "1"
+    # Checks who asks for a business. Only an invented person.
+    ADMIN_EMAILS: dana.admin@demo.invalid
     # For this computer only. Never use it anywhere else.
     SECRET_KEY: local-demo-only-not-a-secret
     DEMAND_CODE_KEY: local-demo-only-another-value

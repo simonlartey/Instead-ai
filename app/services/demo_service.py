@@ -18,6 +18,8 @@ DEMO_PEOPLE = (
     ("ada.example@demo.invalid", "Ada Example"),
     ("ben.sample@demo.invalid", "Ben Sample"),
     ("cleo.demo@demo.invalid", "Cleo Demo"),
+    # The admin of the demo, see infra/compose.demo.yaml.
+    ("dana.admin@demo.invalid", "Dana Admin"),
 )
 
 # Who works where. Ada is in two businesses.

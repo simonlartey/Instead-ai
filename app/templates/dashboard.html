@@ -287,6 +287,13 @@
             </a>
             {% endif %}
 
+            <a
+              class="profile-menu-link"
+              href="{{ url_for('main.register_business') }}"
+            >
+              Add your business
+            </a>
+
             {% if can_view_usage %}
             <a
               class="profile-menu-link"
@@ -302,6 +309,12 @@
               href="{{ url_for('main.offers') }}"
             >
               Offers to check
+            </a>
+            <a
+              class="profile-menu-link"
+              href="{{ url_for('main.business_requests') }}"
+            >
+              Businesses to check
             </a>
             {% endif %}
 
