@@ -23,6 +23,39 @@ Half of the people are owners who open the pages of the business portal. The oth
 
 The table shows the round in the middle for each number, and next to it the worst p95. The goal counts as met only if the worst round meets it: **p95 of the portal below 500 ms with 20 people**. There is no goal for 50 and 100 people. They show where the limit is.
 
+## Results
+Measured on 25 December 2026 on an Intel i5-7360U laptop, with 2 CPUs and 3.9 GB for Docker. No request failed in any run. The files are in `docs/results/`: `load-before`, `load-before-quiet`, `load-after`, `load-after-quiet`, `load-1-process` and `load-2-processes`, in the order of the tables.
+
+**The goal is met with two web processes, in the one run there is, and missed with one.** Portal pages, 20 people, p95 of each round:
+
+| Version | Processes | Round 1 | Round 2 | Round 3 | Goal: all below 500 ms |
+| --- | --- | --- | --- | --- | --- |
+| Before "read less" (`f0a13b2`) | 1 | 565 ms | 1,508 ms | 707 ms | missed |
+| The same, second run | 1 | 563 ms | 649 ms | 794 ms | missed |
+| After "read less" (`4c7c74f`) | 1 | 511 ms | 583 ms | 462 ms | missed |
+| The same, second run | 1 | 94 ms | 206 ms | 1,966 ms | missed |
+| Shared chats (`c59b9db`), also searches | 1 | 331 ms | 1,161 ms | 538 ms | missed |
+| The same version | 2 | 218 ms | 201 ms | 379 ms | **met** |
+
+All pages together, middle round:
+
+| Version | Processes | 50 people | 100 people |
+| --- | --- | --- | --- |
+| Before | 1 | 52 a second, p95 1,474 ms | 97 a second, p95 1,408 ms |
+| Before, second run | 1 | 40 a second, p95 1,647 ms | 40 a second, p95 3,286 ms |
+| After | 1 | 53 a second, p95 1,564 ms | 51 a second, p95 2,594 ms |
+| After, second run | 1 | 53 a second, p95 2,251 ms | 65 a second, p95 1,877 ms |
+| Shared chats | 1 | 51 a second, p95 1,408 ms | 47 a second, p95 2,818 ms |
+| Shared chats | 2 | 63 a second, p95 1,431 ms | 57 a second, p95 2,476 ms |
+
+**What gets full first is probably the CPU of the web app.** With 50 and 100 people it mostly used 80 to 109% of one CPU, and PostgreSQL 19 to 28% (first runs). The web app used about 145 MB with one process and 255 MB with two.
+
+**How far to trust this:**
+- The laptop was in use, and rounds of the same test differ by up to 16 times. So small differences mean nothing here.
+- "Read less" probably helps, but this does not prove it. With 100 people it was slower in the first comparison and faster in the second. In the second one, the version before it started on a busier computer.
+- A second process helps most with 20 people. With 50 and 100, two processes and everything else share two CPUs.
+- Two processes were measured once.
+
 ## What it does not tell
 - **Everything runs on one computer,** also k6, which plays the people. They share its CPUs, so a server of its own would be faster.
 - **There is no real network.** A real page also needs time to travel.

@@ -51,6 +51,8 @@ The platform is designed around two core product areas:
 1. **Personalized local discovery** — search for places using natural language, structured filters, location, and follow-up conversation.
 2. **Student deals** — allow businesses to submit student offers and support moderation workflows before publication.
 
+Behind both is a platform that finds what people look for and can’t get, shows it to local businesses, and lets them answer with an offer for a limited number of people. [What was tested](docs/evidence.md) has every result with its command and its limits, and [the threat model](docs/threat-model.md) says what is protected.
+
 The codebase uses a modular Flask architecture with separate models, providers, repositories, schemas, services, routes, templates, and static assets.
 
 ## Key Features
@@ -308,6 +310,8 @@ instead-ai/
 │   ├── extensions.py
 │   └── __init__.py              # Flask application factory
 ├── docs/
+│   ├── evidence.md              # Every result, its command, and what does not work
+│   ├── threat-model.md          # What is protected, from whom, and where that ends
 │   ├── evaluation.md            # What the invented data can and can't show
 │   ├── adr/                     # Architecture decisions
 │   ├── audit.md                 # What existed before the platform work
