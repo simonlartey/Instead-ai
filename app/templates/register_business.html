@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Add your business — Instead</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/usage.css') }}" />
+  <script src="{{ url_for('static', filename='js/register-business.js') }}" defer></script>
+</head>
+<body>
+  <main data-portal="{{ url_for('portal.show_portal') }}">
+    <header>
+      <h1>Add your business</h1>
+      <a href="{{ url_for('main.dashboard') }}">Back to Instead</a>
+    </header>
+    <p class="note">
+      Owners see what people near them are looking for, and can make offers.
+      To keep others from taking your business, we contact it with a phone
+      number or address that we look up ourselves, and leave a code there.
+      You enter the code here, and then we decide.
+      <a href="{{ url_for('main.privacy') }}#business-requests">What we store</a>
+    </p>
+
+    <p class="note" role="status" data-news></p>
+    <section data-own hidden>
+      <h2>Your requests</h2>
+      <div data-requests></div>
+    </section>
+
+    <h2>Find your business</h2>
+    {% if areas %}
+    <form class="choices" data-find>
+      <label>
+        Area
+        <select name="community_id">
+          {% for area in areas %}
+          <option value="{{ area.id }}">{{ area.name }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>
+        Name of the business
+        <input name="name" maxlength="120" required autocomplete="organization" />
+      </label>
+      <button type="submit">Find it</button>
+    </form>
+    <p class="problem" role="alert" data-find-problem></p>
+    <p class="note" role="status" data-found></p>
+    <div data-matches></div>
+
+    <form class="offer" data-new hidden>
+      <h2>Is it not in the list? Add it</h2>
+      <div class="choices">
+        <label>
+          Address
+          <input name="address" maxlength="200" required autocomplete="street-address" />
+        </label>
+        <label>
+          Anything that helps us (optional)
+          <input name="message" maxlength="500" autocomplete="off" />
+        </label>
+        <button type="submit">Ask to add it</button>
+      </div>
+      <p class="problem" role="alert"></p>
+    </form>
+    {% else %}
+    <p class="note">There is no area yet where businesses can join.</p>
+    {% endif %}
+  </main>
+</body>
+</html>

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Businesses to check — Instead</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/usage.css') }}" />
+  <script src="{{ url_for('static', filename='js/business-requests.js') }}" defer></script>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Businesses to check</h1>
+      <a href="{{ url_for('main.dashboard') }}">Back to Instead</a>
+    </header>
+    <p class="note">
+      Look up the phone number or address of the business yourself. Don’t use
+      one that the person gave you. Ask for the owner, and tell the code only
+      to them. The person enters it, and then you can approve.
+    </p>
+
+    {% for request, email, area, has_owner in waiting %}
+    {% set is_own = request.user_id == g.current_user.id %}
+    <article class="offer" data-request="{{ request.id }}" data-version="{{ request.version }}">
+      <h2>{{ request.name }}</h2>
+      <dl>
+        <div><dt>Asks for</dt><dd>{% if request.is_new %}A new business{% else %}A business that is on Instead{% endif %}</dd></div>
+        <div><dt>Area</dt><dd>{{ area }}</dd></div>
+        {% if request.address %}
+        <div><dt>Address</dt><dd>{{ request.address }}</dd></div>
+        {% endif %}
+        <div><dt>Person</dt><dd>{{ email }}</dd></div>
+        {% if request.message %}
+        <div><dt>Message</dt><dd>{{ request.message }}</dd></div>
+        {% endif %}
+        <div><dt>Status</dt><dd data-state>{% if request.state == "waiting" %}Not checked yet{% elif request.state == "checking" %}The business has a code{% else %}The code was right{% endif %}</dd></div>
+      </dl>
+      {% if is_own %}
+      <p class="note">This is your own request. Another admin has to check it.</p>
+      {% else %}
+      {% if has_owner %}
+      <p class="note">This business has an owner by now, so you can only reject this.</p>
+      {% elif request.state == "confirmed" %}
+      <form class="choices" data-step="approve">
+        {% if request.is_new %}
+        <label>
+          Latitude
+          <input name="latitude" type="number" step="any" min="-90" max="90" required />
+        </label>
+        <label>
+          Longitude
+          <input name="longitude" type="number" step="any" min="-180" max="180" required />
+        </label>
+        {% endif %}
+        <button type="submit">Approve as owner</button>
+      </form>
+      {% else %}
+      <form class="choices" data-step="code">
+        <label>
+          How do you reach them?
+          <select name="method">
+            {% for value, label in methods.items() %}
+            <option value="{{ value }}"{% if value == request.method %} selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <button type="submit">{% if request.state == "checking" %}Make a new code{% else %}Make a code{% endif %}</button>
+      </form>
+      <p role="status" data-code></p>
+      {% endif %}
+      <form class="choices" data-step="reject">
+        <label>
+          If you reject it, why? The person reads this.
+          <input name="reason" maxlength="300" required autocomplete="off" />
+        </label>
+        <button type="submit" class="second">Reject</button>
+      </form>
+      {% endif %}
+      <p class="problem" role="alert"></p>
+    </article>
+    {% else %}
+    <p class="note">Nothing waits for you.</p>
+    {% endfor %}
+  </main>
+</body>
+</html>

@@ -1,7 +1,7 @@
 import { expect, test as base } from "@playwright/test";
 
-// Ada owns the Invented Noodle Bar, Ben works there, and Cleo is a guest.
-export const PEOPLE = ["Ada", "Ben", "Cleo"];
+// Ada owns the Invented Noodle Bar, Ben works there, Cleo is a guest, and Dana is the admin.
+export const PEOPLE = ["Ada", "Ben", "Cleo", "Dana"];
 
 export const cookiesOf = (name) => `results/people/${name}.json`;
 

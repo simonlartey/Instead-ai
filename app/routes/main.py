@@ -3,12 +3,16 @@ from flask import (
     abort,
     current_app,
     g,
+    make_response,
     render_template,
     request,
 )
 
 from app.authentication import is_admin, login_required
 from app.businesses.members import can_open_portal
+from app.businesses.models import CheckMethod
+from app.businesses.request_review import list_open
+from app.businesses.requests import list_areas
 from app.demand.choices import CATEGORY_LABELS, FORM_CHOICES
 from app.demand.consent import find_consent
 from app.demand.report import (
@@ -28,6 +32,12 @@ from app.services.place_tip_service import can_submit_tips
 from app.services.usage_service import can_view_usage
 
 main_bp = Blueprint("main", __name__)
+
+METHOD_LABELS = {
+    CheckMethod.PHONE: "I call them",
+    CheckMethod.VISIT: "I go there",
+    CheckMethod.LETTER: "I write a letter",
+}
 
 
 @main_bp.get("/")
@@ -85,6 +95,35 @@ def usage():
             "usage_service"
         ].build_report(),
     )
+
+
+@main_bp.get("/register-business")
+@login_required
+def register_business():
+    """The page holds no requests. They come from the API."""
+
+    return render_template(
+        "register_business.html", areas=list_areas(g.current_user)
+    )
+
+
+@main_bp.get("/admin/businesses")
+@login_required
+def business_requests():
+    if not is_admin(g.current_user):
+        abort(404)
+
+    page = make_response(
+        render_template(
+            "business_requests.html",
+            waiting=list_open(),
+            methods=METHOD_LABELS,
+        )
+    )
+    # It shows the emails of people who asked.
+    page.headers["Cache-Control"] = "private, no-store"
+
+    return page
 
 
 @main_bp.get("/admin/offers")

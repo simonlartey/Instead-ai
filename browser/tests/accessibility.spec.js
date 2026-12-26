@@ -77,6 +77,23 @@ test("the dashboard with results", async ({ as, guest }) => {
   await look(page);
 });
 
+test("the page to ask for a business", async ({ as }) => {
+  const page = await as("Ada");
+
+  await page.goto("/register-business");
+  await page.getByLabel("Name of the business").fill("Noodle");
+  await page.getByRole("button", { name: "Find it" }).click();
+  await expect(page.getByLabel("Address")).toBeVisible();
+  await look(page);
+});
+
+test("the page to check businesses", async ({ as }) => {
+  const page = await as("Dana");
+
+  await page.goto("/admin/businesses");
+  await look(page);
+});
+
 test("the portal", async ({ as }) => {
   const page = await as("Ada");
 

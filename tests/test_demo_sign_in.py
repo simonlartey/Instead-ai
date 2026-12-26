@@ -30,7 +30,7 @@ def build(environment, turned_on=True, marked=False):
 def demo_app(database):
     app = build("development")
     result = app.test_cli_runner().invoke(args=["demo", "seed"])
-    assert result.output.startswith("Demo people added: 3.\n")
+    assert result.output.startswith("Demo people added: 4.\n")
 
     yield app
 
