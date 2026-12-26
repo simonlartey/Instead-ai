@@ -30,6 +30,10 @@ class SearchSession:
     session_id: str = field(
         default_factory=lambda: str(uuid4())
     )
+    # Not if it comes from another process. Then they are looked up again.
+    has_places: bool = True
+    # Changes with each save.
+    version: str = ""
 
     def add_message(
         self,

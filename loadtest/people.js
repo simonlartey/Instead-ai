@@ -27,6 +27,14 @@ const GUEST = [
   ["my_offers", () => "/api/v1/me/offers"],
   ["claim", (me) => `/api/v1/me/offers/${me.offer}/claims`],
   ["my_messages", () => "/api/v1/me/messages"],
+  ["dashboard", () => "/dashboard"],
+  ["my_needs", () => "/api/v1/me/needs"],
+  ["my_offers", () => "/api/v1/me/offers"],
+  ["claim", (me) => `/api/v1/me/offers/${me.offer}/claims`],
+  ["my_messages", () => "/api/v1/me/messages"],
+  // The app allows 10 a minute. The places are invented and Google is not
+  // asked, so this measures only our part of a search.
+  ["search", () => "/api/v1/search"],
 ];
 
 const run = (phase, startTime, duration) => ({
@@ -82,6 +90,8 @@ export default function () {
   if (page === "claim") {
     // The first one takes a place. The others get the same place again.
     http.post(URL + path(me), JSON.stringify({ request_id: crypto.randomUUID() }), params);
+  } else if (page === "search") {
+    http.post(URL + path(me), JSON.stringify({ query: "a quiet cafe with wifi" }), params);
   } else {
     http.get(URL + path(me), params);
   }

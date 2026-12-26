@@ -20,6 +20,7 @@ x-app: &app
     DEMAND_CODE_KEY: local-demo-only-another-value
     DATABASE_URL: postgresql://instead:local-only@postgres:5432/instead
     REDIS_URL: redis://redis:6379/0
+    WEB_CONCURRENCY: ${WEB_CONCURRENCY:-2}
     EVENTS_SERVICE_URL: http://events:8080
     EVENTS_SERVICE_SECRET: local-demo-only-events-secret-0123456789
     METRICS_TOKEN: local-demo-only-metrics-token-0123456789

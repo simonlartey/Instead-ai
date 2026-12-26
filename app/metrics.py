@@ -5,6 +5,7 @@ the code, and the status. What people type, and who they are, never gets
 here. See docs/adr/0023-metrics.md.
 """
 
+import os
 import time
 from hmac import compare_digest
 
@@ -17,6 +18,7 @@ from prometheus_client import (
     Histogram,
     generate_latest,
 )
+from prometheus_client.multiprocess import MultiProcessCollector
 from sqlalchemy import event
 
 from app.extensions import db
@@ -58,6 +60,7 @@ class Metrics:
         self.open_requests = Gauge(
             "instead_http_requests_open",
             "Requests that are being answered now.",
+            multiprocess_mode="livesum",
             registry=self.registry,
         )
         self.query_seconds = Histogram(
@@ -69,6 +72,7 @@ class Metrics:
         self.connections = Gauge(
             "instead_database_connections_used",
             "Database connections that are in use now.",
+            multiprocess_mode="livesum",
             registry=self.registry,
         )
 
@@ -77,7 +81,6 @@ def set_up_metrics(app: Flask) -> None:
     """Count requests and queries. This has to run before other checks."""
 
     metrics = Metrics()
-    metrics.registry.register(WaitingWork(app))
     app.extensions["metrics"] = metrics
 
     app.before_request(_start_request)
@@ -155,10 +158,22 @@ def show_metrics() -> Response:
     ):
         abort(404)
 
-    metrics: Metrics = current_app.extensions["metrics"]
-    response = Response(
-        generate_latest(metrics.registry), content_type=CONTENT_TYPE_LATEST
-    )
+    response = Response(_write_numbers(), content_type=CONTENT_TYPE_LATEST)
     response.headers["Cache-Control"] = "no-store"
 
     return response
+
+
+def _write_numbers() -> bytes:
+    app = current_app._get_current_object()
+    waiting = CollectorRegistry()
+    waiting.register(WaitingWork(app))
+
+    if "PROMETHEUS_MULTIPROC_DIR" in os.environ:
+        # Of all processes. See gunicorn.conf.py.
+        counted = CollectorRegistry()
+        MultiProcessCollector(counted)
+    else:
+        counted = app.extensions["metrics"].registry
+
+    return generate_latest(counted) + generate_latest(waiting)

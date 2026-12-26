@@ -125,7 +125,7 @@ An active search session stores:
 - conversation history;
 - session identifier and creation time.
 
-Sessions are kept in memory. Those unused for two hours are removed the next time a session is saved or opened.
+Sessions that were unused for two hours are removed. With `REDIS_URL` they are kept in Redis, so they survive a restart and work in every process. What came from Google is never saved there; a process that does not have the places looks them up again. Without `REDIS_URL` they are kept in memory.
 
 This enables multi-step conversations without forcing the user to restart the search.
 
@@ -477,7 +477,7 @@ Configuration is loaded from environment variables through `config.py`. Never co
 | `SECRET_KEY` | Production and demo | Development fallback | Signs Flask session data. Use a strong random value in production, where the app does not start without one. |
 | `DEMAND_CODE_KEY` | Production and demo | Development fallback | Makes the codes that stand for people in demand events. Use a strong random value that differs from `SECRET_KEY`. If it changes, events saved earlier can't be found when someone stops sharing, and stay until they are 30 days old. |
 | `DATABASE_URL` | Yes | None | PostgreSQL connection string. The app does not start without one. |
-| `REDIS_URL` | No | None | Redis connection string. Needed for more than one process. Holds the counts of the request limits ([ADR 24](docs/adr/0024-shared-limits.md)). Without it, they are in memory. |
+| `REDIS_URL` | No | None | Redis connection string. Needed for more than one process. Holds the counts of the request limits ([ADR 24](docs/adr/0024-shared-limits.md)) and the open chats ([ADR 25](docs/adr/0025-shared-chats.md)). Without it, both are in memory. |
 | `WEB_CONCURRENCY` | No | `1` | How many processes gunicorn starts. The app reads it too, to share the limits fairly when Redis stops. |
 | `EVENTS_SERVICE_URL` | No | None | Address of the [events service](services/events/README.md). Without it, finished searches are not counted. |
 | `EVENTS_SERVICE_SECRET` | With `EVENTS_SERVICE_URL` | None | Shared with that service. At least 32 random characters that differ from the other keys. |
@@ -960,10 +960,10 @@ The included `Procfile` is compatible with Heroku-style deployments:
 
 ```procfile
 release: flask --app run.py db upgrade
-web: gunicorn run:app --workers 1 --threads 8 --timeout 60
+web: gunicorn run:app --threads 8 --timeout 60
 ```
 
-Run one worker process. Search sessions and rate-limit counts are held in process memory, so a second worker would not see them.
+It runs one process. For more, set `WEB_CONCURRENCY` and `REDIS_URL`, so that they share the request limits and chats ([ADR 25](docs/adr/0025-shared-chats.md)).
 
 The release process applies database migrations before the web process starts.
 

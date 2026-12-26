@@ -41,5 +41,5 @@ The Go service writes its few counters by hand. Histograms and labels need corre
 
 ## What is not covered
 - **Nothing collects the numbers yet.** No Prometheus server or dashboard runs beside the app, because it would need memory and care that a single computer doesn't need. Any collector that knows the format can read the page.
-- **The numbers belong to one process** and start at zero when it starts. Gunicorn runs one worker today. With more than one, each needs its own address, or the library's mode for several processes.
+- **The numbers start at zero** when the app starts. With several processes, the page adds them up (`gunicorn.conf.py`).
 - **The time ends when the answer is ready,** not when the last byte has reached the browser. Time in the queue before a thread is free is not in it either; the load tests measure that from outside.

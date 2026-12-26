@@ -1,6 +1,7 @@
 from typing import Any
 
 from app.models.conversation_message import MessageRole
+from app.models.search_execution_result import SearchExecutionResult
 from app.models.search_intent import SearchIntent
 from app.models.search_session import SearchSession
 from app.repositories.search_session import SearchSessionRepository
@@ -62,6 +63,26 @@ class ConversationManager:
     ) -> SearchSession | None:
         return self.session_repository.get(session_id, owner_id)
 
+    def add_places(
+        self,
+        session: SearchSession,
+        execution: SearchExecutionResult,
+    ) -> None:
+        """Complete a session that came from another process."""
+
+        session.intent = execution.intent
+        session.places = execution.places
+        session.ranked_places = execution.ranked_places
+        session.has_places = True
+
+        if execution.assistant_response:
+            session.add_message(
+                role=MessageRole.ASSISTANT,
+                content=execution.assistant_response,
+            )
+
+        self.session_repository.keep_places(session)
+
     def continue_session(
         self,
         session_id: str,
@@ -111,6 +132,7 @@ class ConversationManager:
         session.intent = intent
         session.places = places
         session.ranked_places = ranked_places
+        session.has_places = True
 
         if filters is not None:
             session.filters = filters

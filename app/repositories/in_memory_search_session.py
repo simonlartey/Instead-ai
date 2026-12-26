@@ -51,6 +51,9 @@ class InMemorySearchSessionRepository(SearchSessionRepository):
 
             return session
 
+    def keep_places(self, session: SearchSession) -> None:
+        self.save(session)
+
     def _store(self, session: SearchSession) -> None:
         self._sessions.pop(session.session_id, None)
         self._sessions[session.session_id] = (

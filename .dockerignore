@@ -4,6 +4,7 @@
 !migrations
 !portal
 !config.py
+!gunicorn.conf.py
 !requirements.txt
 !requirements-needs.txt
 !run.py

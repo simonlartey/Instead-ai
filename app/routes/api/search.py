@@ -88,6 +88,50 @@ search_api_bp = Blueprint(
 )
 
 
+def _complete(session):
+    """Look places up again if needed. Return an error, or None."""
+
+    if session is None:
+        return jsonify(
+            {
+                "error": {
+                    "code": "search_session_not_found",
+                    "message": (
+                        "The requested search session does not exist."
+                    ),
+                }
+            }
+        ), 404
+
+    if session.has_places:
+        return None
+
+    try:
+        SearchService(
+            places_provider=current_app.extensions["places_provider"],
+            conversation_manager=current_app.extensions[
+                "conversation_manager"
+            ],
+        ).look_up_again(session)
+    except PlacesProviderError:
+        current_app.logger.exception(
+            "Places provider failed while a chat was opened again."
+        )
+
+        return jsonify(
+            {
+                "error": {
+                    "code": "places_provider_unavailable",
+                    "message": (
+                        "Local recommendations are temporarily unavailable."
+                    ),
+                }
+            }
+        ), 503
+
+    return None
+
+
 @search_api_bp.post("/search")
 @api_login_required
 @search_limit
@@ -179,22 +223,17 @@ def get_search_session(session_id: str):
         "conversation_manager"
     ]
 
+    error = _complete(
+        conversation_manager.get_session(session_id, g.current_user.id)
+    )
+
+    if error is not None:
+        return error
+
     session = conversation_manager.get_session_details(
         session_id,
         g.current_user.id,
     )
-
-    if session is None:
-        return jsonify(
-            {
-                "error": {
-                    "code": "search_session_not_found",
-                    "message": (
-                        "The requested search session does not exist."
-                    ),
-                }
-            }
-        ), 404
 
     return jsonify(session), 200
 
@@ -257,15 +296,10 @@ def continue_search(session_id: str):
         g.current_user.id,
     )
 
-    if session is None:
-        return jsonify(
-            {
-                "error": {
-                    "code": "search_session_not_found",
-                    "message": "Session does not exist.",
-                }
-            }
-        ), 404
+    error = _complete(session)
+
+    if error is not None:
+        return error
 
     try:
         decision = conversation_orchestrator.decide(
