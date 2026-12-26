@@ -21,6 +21,7 @@ from app.models import (
     AccountDeletion,
     BusinessChange,
     BusinessRequest,
+    WorkspaceChoice,
     Community,
     ConsentRecord,
     ConsumerRequest,
@@ -145,6 +146,11 @@ def add_rows(user, offer, now):
         [
             asked,
             checked,
+            WorkspaceChoice(
+                user_id=user.id,
+                is_personal=False,
+                business_id=offer.business_id,
+            ),
             ConsumerRequest(
                 user_id=user.id, community_id=town.id, created_at=now, **WISH
             ),

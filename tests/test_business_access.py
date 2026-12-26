@@ -150,7 +150,7 @@ def test_a_removed_member_loses_access_at_once(app, places):  # noqa: F811
 
     remove_member(places["one"], "owner@demo.invalid")
     assert client.get(path).status_code == 404
-    assert client.get("/api/v1/me/businesses").json == {"businesses": []}
+    assert client.get("/api/v1/me/businesses").json["businesses"] == []
 
 
 def test_a_new_role_counts_at_once(app, places):  # noqa: F811
@@ -183,7 +183,7 @@ def test_a_closed_business_can_not_be_opened(app, places):  # noqa: F811
 
     path = f"{ROUTES}{places['one']}/opportunities"
     assert client.get(path).status_code == 404
-    assert client.get("/api/v1/me/businesses").json == {"businesses": []}
+    assert client.get("/api/v1/me/businesses").json["businesses"] == []
 
 
 def test_a_route_without_a_permission_is_denied(app, places, monkeypatch):  # noqa: F811

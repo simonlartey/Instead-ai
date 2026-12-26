@@ -53,10 +53,17 @@ try:
     )
     check(
         "an invented person can sign in",
-        address.endswith("/dashboard") and "@demo.invalid" in page,
+        "/login" not in address,
+    )
+    # The first person owns a business and has not chosen a workspace yet.
+    check(
+        "an owner starts in the business portal",
+        address.endswith("/business"),
     )
 
-    check("the menu links to the business portal", "/business" in page)
+    _, page = load("/dashboard")
+    check("the dashboard names the person", "@demo.invalid" in page)
+    check("the dashboard links to the business portal", "/business" in page)
 
     _, portal = load("/business")
     script = re.search(r'src="(/static/portal/[^"]+)"', portal)

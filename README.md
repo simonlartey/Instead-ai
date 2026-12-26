@@ -929,7 +929,8 @@ python -m flask --app run.py business add-member 1 owner@example.com --role owne
 python -m flask --app run.py business remove-member 1 owner@example.com
 ```
 
-- `GET /api/v1/me/businesses` returns the person's businesses with role and permissions.
+- `GET /api/v1/me/businesses` returns the person's businesses with role and permissions, and the one they used last.
+- `PUT /api/v1/me/workspace` with a `business_id`, or `null` for the personal workspace, remembers where the person is. Sign-in leads there. [ADR 31](docs/adr/0031-workspaces.md) explains who starts where.
 - `GET /api/v1/businesses/<id>/opportunities` returns what is missing in the area, for owners and managers. Choose with `category` and `time_window`, and page with `limit` (at most 50) and `cursor`.
 - `GET /api/v1/businesses/<id>/opportunities/<opportunity id>` adds the offers that were compared, the weeks and related groups.
 - `GET /api/v1/businesses/<id>/catalog` returns the own locations with hours and offers.

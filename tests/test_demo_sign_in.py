@@ -94,7 +94,8 @@ def test_someone_can_sign_in_as_an_invented_person(demo_app):
     person_id = find_id(demo_app, DEMO_PEOPLE[0][0])
     response = client.post("/demo/sign-in", data={"person": person_id})
 
-    assert response.headers["Location"] == "/dashboard"
+    # Where people of a business start is in test_workspaces.py.
+    assert response.headers["Location"] in ("/dashboard", "/business")
     assert DEMO_PEOPLE[0][1] in client.get("/dashboard").text
 
     with client.session_transaction() as session:
