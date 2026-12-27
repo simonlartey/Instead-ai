@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
 import { expect, test } from "vitest";
 
-import { me, NOODLE_BAR, open, serve } from "./testing/server";
+import { me, NOODLE_BAR, open, serve } from "../testing/server";
 
 const PATH = "POST /businesses/1/redemptions";
 const STAFF = me([
@@ -28,7 +28,7 @@ test("staff start here, and have no other part", async () => {
   serve({ "/me/businesses": STAFF });
   open("/");
 
-  await screen.findByRole("heading", { name: "Take a code" });
+  await screen.findByRole("heading", { name: "Enter the customer’s code" });
   const parts = within(
     screen.getByRole("navigation", { name: "Business" }),
   );
@@ -45,9 +45,36 @@ test("a good code says what to hand out", async () => {
   expect(shown.textContent).toContain("Late noodles");
   expect(shown.textContent).toContain("$10");
   expect(document.activeElement).toBe(shown);
-  expect(changes[0]?.body).toMatchObject({ code: "k7qf-29mx" });
+  expect(changes[0]?.body).toMatchObject({ code: "K7QF-29MX" });
   // Ready for the next person.
   expect(screen.getByLabelText<HTMLInputElement>("Code").value).toBe("");
+});
+
+test("what was taken stays on the page, and the code only in part", async () => {
+  serve({ [PATH]: NOODLES });
+  open("/1/redeem");
+  screen.getByRole("status");
+  await screen.findByText(/appear here until you leave/);
+  await take("K7QF29MX");
+  await screen.findByRole("region", { name: "Hand this out" });
+  await take("ABCD2345");
+
+  const details = within(
+    screen.getByRole("complementary", { name: "Details" }),
+  );
+  await details.findByText(/ending in 2345/);
+  details.getByText(/ending in 29MX/);
+  expect(details.queryByText(/K7QF/)).toBeNull();
+});
+
+test("half a code is not sent", async () => {
+  const changes: Parameters<typeof serve>[1] = [];
+  serve({ [PATH]: NOODLES }, changes);
+  open("/1/redeem");
+  await take("k7q");
+
+  expect(screen.getByLabelText<HTMLInputElement>("Code").value).toBe("K7Q");
+  expect(changes).toEqual([]);
 });
 
 test("a used code hands out nothing", async () => {
