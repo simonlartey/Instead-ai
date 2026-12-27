@@ -168,6 +168,15 @@
   border-top: 1px solid var(--line);
 }
 
+.new-offer {
+  justify-content: flex-start;
+  margin-top: 16px;
+}
+
+.new-offer .icon {
+  color: var(--gold-text);
+}
+
 .parts {
   display: grid;
   gap: 4px;
@@ -347,6 +356,11 @@
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
+  }
+
+  .sidebar .new-offer {
+    justify-content: center;
+    padding: 0;
   }
 
   .sidebar .parts a {

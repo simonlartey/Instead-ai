@@ -8,10 +8,11 @@ import {
   type ResultsPage,
 } from "../api";
 import { useBusinessData } from "../BusinessData";
-import { describeWish, nameNeed, WEEK_PARTS } from "../market/needs";
+import { describeTerms, nameNeed } from "../market/needs";
 import { Problem } from "../Problem";
 import { useLoad } from "../useLoad";
 import { describeAtLeast, describeDay, describeExactPrice } from "../words";
+import { Checks } from "./Checks";
 import { StepBar } from "./Comparison";
 import {
   countDays,
@@ -88,6 +89,17 @@ export function OfferPanel({ offer, page }: Props) {
         )
       )}
       <AnsweredNeed offer={offer} />
+      {(state === "draft" || state === "ready") && (
+        <section className="section">
+          <h2>Does it fit?</h2>
+          <Checks
+            need={offer.need}
+            opportunityId={offer.opportunity_id}
+            price={offer.price_cents}
+            places={offer.capacity}
+          />
+        </section>
+      )}
     </>
   );
 }
@@ -265,9 +277,7 @@ function AnsweredNeed({ offer }: { offer: OwnOffer }) {
           ) : (
             <strong>{nameNeed(need)}</strong>
           )}
-          <p className="muted">
-            {WEEK_PARTS[need.week_part]}. {describeWish(need)}
-          </p>
+          <p className="muted">{describeTerms(need)}</p>
         </div>
         {found && (
           <p className="missing-count">

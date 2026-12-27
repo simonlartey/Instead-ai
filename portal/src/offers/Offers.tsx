@@ -13,6 +13,7 @@ import { describeExactPrice } from "../words";
 import { Comparison } from "./Comparison";
 import {
   countDays,
+  countPlaces,
   describeEnd,
   describeState,
   isPublished,
@@ -33,6 +34,11 @@ export function Offers() {
   const { business, offers: page } = useBusinessData();
   const isBeside = !useIsNarrow();
   const path = `/${business.id}/offers`;
+  const add = (
+    <Link className="button small aside" to={`${path}/new`}>
+      New offer
+    </Link>
+  );
 
   if (page === null) {
     return <NotFound />;
@@ -64,7 +70,7 @@ export function Offers() {
             </p>
             <Link
               className="button primary"
-              to={`/${business.id}/opportunities`}
+              to={`${path}/new`}
             >
               Choose a need
             </Link>
@@ -79,6 +85,7 @@ export function Offers() {
   return (
     <Page
       title="Offers"
+      top={add}
       details={{
         title: describeState(shown, page.time_zone)[0],
         // A newer version starts again, without an old question or error.
@@ -199,9 +206,7 @@ function Progress({ offer, smallest }: { offer: OwnOffer; smallest: number }) {
           (offer.interested_at_least === null
             ? `fewer than ${smallest} so far`
             : `${offer.interested_at_least}+ so far`)
-        : capacity === 1
-          ? "1 place"
-          : `${capacity} places`}
+        : countPlaces(capacity)}
     </span>
   );
 }

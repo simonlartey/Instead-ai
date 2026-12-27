@@ -38,7 +38,7 @@ export function OfferResults({ page }: { page: OffersPage }) {
             None is published yet. An offer answers one need, and the people
             who asked for it are told about it.
           </p>
-          <Link className="button small" to={`/${business.id}/opportunities`}>
+          <Link className="button small" to={`${path}/new`}>
             Choose a need
           </Link>
         </div>

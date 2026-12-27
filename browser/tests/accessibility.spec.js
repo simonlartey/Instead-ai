@@ -119,6 +119,7 @@ const PORTAL = [
   "opportunities",
   "opportunities/demand",
   "offers",
+  "offers/new",
   "redeem",
   "catalog",
   "team",
