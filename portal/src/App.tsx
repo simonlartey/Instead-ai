@@ -4,7 +4,6 @@ import { loadMe } from "./api";
 import { WithBusinessData } from "./BusinessData";
 import { Businesses } from "./Businesses";
 import { Catalog } from "./catalog/Catalog";
-import { Catalog as CatalogForms } from "./Catalog";
 import { Home } from "./home/Home";
 import { Layout } from "./Layout";
 import { Demand } from "./market/Demand";
@@ -102,10 +101,6 @@ export function App() {
         </Route>
         <Route path=":businessId/redeem" element={<Redeem />} />
         <Route element={<PreviousPage />}>
-          <Route
-            path=":businessId/catalog/hours/:id"
-            element={<CatalogForms />}
-          />
           <Route
             path=":businessId/team"
             element={<Team reloadBusinesses={retry} />}

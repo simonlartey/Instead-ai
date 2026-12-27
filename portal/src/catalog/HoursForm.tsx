@@ -1,9 +1,11 @@
-import { type SubmitEvent, useId, useState } from "react";
+import { type SubmitEvent, useState } from "react";
+import { Link } from "react-router";
 
-import { type CatalogLocation, changeHours, type Span } from "./api";
-import { SaveProblem } from "./SaveProblem";
-import { useSave } from "./useSave";
-import { WEEKDAYS } from "./words";
+import { type CatalogLocation, changeHours, type Span } from "../api";
+import { useBusinessData } from "../BusinessData";
+import { SaveProblem } from "../SaveProblem";
+import { useSave } from "../useSave";
+import { WEEKDAYS } from "../words";
 
 // As on the server.
 const MOST_SPANS = 4;
@@ -17,22 +19,21 @@ interface SpecialDay {
 }
 
 interface Props {
-  businessId: string;
   location: CatalogLocation;
   today: string;
-  cancel: () => void;
-  done: () => void;
+  cancel: string;
+  done: (message: string) => void;
   reload: () => void;
 }
 
 export function HoursForm(props: Props) {
-  const { businessId, location, today, cancel, done, reload } = props;
+  const { location, today, cancel, done, reload } = props;
+  const { business } = useBusinessData();
   const [week, setWeek] = useState(location.hours.week);
   const [days, setDays] = useState<SpecialDay[]>(() =>
     location.hours.days.map((item, key) => ({ ...item, key })),
   );
   const [save, isSaving, error] = useSave();
-  const id = useId();
   const monday = week[0] ?? null;
 
   function submit(event: SubmitEvent<HTMLFormElement>) {
@@ -40,11 +41,13 @@ export function HoursForm(props: Props) {
     event.preventDefault();
     save(
       () =>
-        changeHours(businessId, location, {
+        changeHours(String(business.id), location, {
           week,
           days: days.map(({ day, hours }) => ({ day, hours: hours ?? [] })),
         }),
-      done,
+      () => {
+        done("The opening hours were saved.");
+      },
     );
   }
 
@@ -55,20 +58,22 @@ export function HoursForm(props: Props) {
   }
 
   return (
-    <form className="edit" onSubmit={submit} aria-labelledby={`${id}title`}>
-      <h3 id={`${id}title`}>When are you open?</h3>
-      <p className="details">
+    <form
+      className="section panel-form"
+      onSubmit={submit}
+      aria-label="Edit opening hours"
+    >
+      <p className="muted">
         If you close after midnight, write the time of the next morning. From
         midnight to midnight means open all day.
       </p>
       {WEEKDAYS.map((name, weekday) => (
-        <fieldset className="day" key={name}>
+        <fieldset className="day-form" key={name}>
           <legend>{name}</legend>
           <Times
             name={name}
             hours={week[weekday] ?? null}
             canBeUnknown
-            isFirst={weekday === 0}
             change={(hours) => {
               setWeek(week.map((old, i) => (i === weekday ? hours : old)));
             }}
@@ -76,6 +81,7 @@ export function HoursForm(props: Props) {
           {weekday === 0 && monday !== null && (
             <button
               type="button"
+              className="button small"
               onClick={() => {
                 setWeek(week.map(() => monday));
               }}
@@ -85,13 +91,15 @@ export function HoursForm(props: Props) {
           )}
         </fieldset>
       ))}
-      <h4>Special days</h4>
-      <p className="details">Days that differ from the week, like holidays.</p>
+      <div>
+        <h3>Special days</h3>
+        <p className="muted">Days that differ from the week, like holidays.</p>
+      </div>
       {days.map(({ key, day, hours }, index) => {
         const name = `Special day ${index + 1}`;
 
         return (
-          <fieldset className="day" key={key}>
+          <fieldset className="day-form" key={key}>
             <legend>{name}</legend>
             <label>
               Date
@@ -114,6 +122,7 @@ export function HoursForm(props: Props) {
             />
             <button
               type="button"
+              className="link"
               aria-label={`Remove ${name.toLowerCase()}`}
               onClick={() => {
                 setDays(days.filter((item) => item.key !== key));
@@ -127,6 +136,7 @@ export function HoursForm(props: Props) {
       <p>
         <button
           type="button"
+          className="button small"
           onClick={() => {
             const key = Math.max(-1, ...days.map((item) => item.key)) + 1;
             setDays([...days, { key, day: "", hours: [] }]);
@@ -137,12 +147,12 @@ export function HoursForm(props: Props) {
       </p>
       <SaveProblem error={error} reload={reload} />
       <div className="actions">
-        <button type="submit" className="main" disabled={isSaving}>
-          {isSaving ? "Saving…" : "Save"}
+        <button type="submit" className="button primary" disabled={isSaving}>
+          {isSaving ? "Saving…" : "Save hours"}
         </button>
-        <button type="button" onClick={cancel}>
+        <Link className="button" to={cancel}>
           Cancel
-        </button>
+        </Link>
       </div>
     </form>
   );
@@ -153,11 +163,10 @@ interface TimesProps {
   hours: Span[] | null;
   change: (hours: Span[] | null) => void;
   canBeUnknown?: boolean;
-  isFirst?: boolean;
 }
 
 function Times(props: TimesProps) {
-  const { name, hours, change, canBeUnknown, isFirst } = props;
+  const { name, hours, change, canBeUnknown } = props;
   const spans = hours ?? [];
 
   function changeSpan(index: number, part: Partial<Span>) {
@@ -170,7 +179,6 @@ function Times(props: TimesProps) {
     <>
       <select
         aria-label={`${name}: open or closed`}
-        autoFocus={isFirst}
         value={hours === null ? "" : spans.length === 0 ? "closed" : "open"}
         onChange={({ target }) => {
           change(
@@ -213,6 +221,7 @@ function Times(props: TimesProps) {
           {spans.length > 1 && (
             <button
               type="button"
+              className="link"
               aria-label={`${name}: remove time ${index + 1}`}
               onClick={() => {
                 change(spans.filter((_, i) => i !== index));
@@ -226,6 +235,7 @@ function Times(props: TimesProps) {
       {spans.length > 0 && spans.length < MOST_SPANS && (
         <button
           type="button"
+          className="link"
           aria-label={`${name}: add another time`}
           onClick={() => {
             change([...spans, EMPTY]);
