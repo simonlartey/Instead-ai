@@ -95,12 +95,15 @@ export function App() {
             path=":businessId/offers/new/:opportunityId?"
             element={<NewOffer />}
           />
-          <Route path=":businessId/catalog" element={<Catalog />} />
+          <Route
+            path=":businessId/catalog/:form?/:id?"
+            element={<Catalog />}
+          />
         </Route>
         <Route path=":businessId/redeem" element={<Redeem />} />
         <Route element={<PreviousPage />}>
           <Route
-            path=":businessId/catalog/:form/:id"
+            path=":businessId/catalog/hours/:id"
             element={<CatalogForms />}
           />
           <Route

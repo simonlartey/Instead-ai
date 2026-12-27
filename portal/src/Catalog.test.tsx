@@ -18,7 +18,7 @@ function withOffers(...offers: CatalogOffer[]) {
 }
 
 async function openCatalog() {
-  open("/1/catalog/items/7");
+  open("/1/catalog/hours/5");
   await screen.findByRole("heading", { name: "What Invented Noodle Bar offers" });
 }
 

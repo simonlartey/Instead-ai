@@ -1,16 +1,27 @@
+import { Link, useNavigate, useParams } from "react-router";
+
+import type { CatalogLocation, CatalogOffer } from "../api";
 import { useBusinessData } from "../BusinessData";
 import { countMissing, SORTS } from "../market/needs";
 import { NotFound } from "../NotFound";
 import { listOwnCategories } from "../own";
 import { Page } from "../ui/Page";
 import { Pane } from "../ui/Pane";
+import { useIsNarrow } from "../ui/useMedia";
+import { useNotify } from "../ui/useNotify";
 import { DemandFit } from "./DemandFit";
 import { Hours } from "./Hours";
+import { ItemForm } from "./ItemForm";
 import { Items } from "./Items";
 
 /** What the business sells and when it is open, beside what people miss. */
 export function Catalog() {
-  const { needs, catalog } = useBusinessData();
+  const { form, id } = useParams();
+  const { business, needs, catalog, reload } = useBusinessData();
+  const isNarrow = useIsNarrow();
+  const navigate = useNavigate();
+  const notify = useNotify();
+  const path = `/${business.id}/catalog`;
 
   if (catalog === null) {
     return <NotFound />;
@@ -22,6 +33,20 @@ export function Catalog() {
   const missed = needs.opportunities
     .filter((item) => sold.has(item.need.category) && countMissing(item) > 0)
     .sort(SORTS.people.compare)[0];
+  const shared = {
+    cancel: path,
+    reload,
+    done: (text: string) => {
+      reload();
+      void navigate(path);
+      notify(text);
+    },
+  };
+  const opened = form === undefined ? undefined : findForm(locations, form, id);
+
+  if (form !== undefined && opened === undefined) {
+    return <NotFound />;
+  }
 
   /** Which one of several locations it is about. */
   function nameLocation(index: number): string {
@@ -36,10 +61,33 @@ export function Catalog() {
           What you confirm counts for {catalog.fresh_days} days
         </p>
       }
-      details={{
-        title: "How you meet demand",
-        children: <DemandFit missed={missed} catalog={catalog} />,
-      }}
+      details={
+        opened === undefined
+          ? {
+              title: "How you meet demand",
+              children: <DemandFit missed={missed} catalog={catalog} />,
+            }
+          : {
+              title: opened.item ? "Edit item" : "Add an item",
+              // A narrow screen has the way back instead.
+              action: !isNarrow && (
+                <Link className="button small" to={path}>
+                  Close
+                </Link>
+              ),
+              children: (
+                <ItemForm
+                  key={`${opened.item?.id} ${opened.item?.version}`}
+                  locationId={opened.location.id}
+                  choices={catalog.choices}
+                  offer={opened.item}
+                  {...shared}
+                />
+              ),
+              isOpen: true,
+              back: { to: path, label: "Catalog" },
+            }
+      }
     >
       {locations.length === 0 && (
         <Pane className="narrow">
@@ -57,6 +105,7 @@ export function Catalog() {
           key={location.id}
           title={`What you sell${nameLocation(index)}`}
           location={location}
+          shown={opened?.item?.id}
         />
       ))}
       {locations.map((location, index) => (
@@ -69,4 +118,28 @@ export function Catalog() {
       ))}
     </Page>
   );
+}
+
+interface Opened {
+  location: CatalogLocation;
+  item?: CatalogOffer | undefined;
+}
+
+/** The address is /add/LOCATION or /items/ITEM. */
+function findForm(
+  locations: CatalogLocation[],
+  form: string,
+  id: string | undefined,
+): Opened | undefined {
+  if (form === "items") {
+    return locations
+      .flatMap((location) =>
+        location.offers.map((item): Opened => ({ location, item })),
+      )
+      .find(({ item }) => String(item?.id) === id);
+  }
+
+  const location = locations.find((place) => String(place.id) === id);
+
+  return location === undefined || form !== "add" ? undefined : { location };
 }
