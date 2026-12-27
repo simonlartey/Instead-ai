@@ -6,7 +6,7 @@ is empty, and looks the same as nobody.
 """
 
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
 from zoneinfo import ZoneInfo
@@ -220,19 +220,30 @@ def _describe_weeks(
     weeks = read_weeks(community, item.made_at)[
         Category(item.decision.category)
     ][-SHOWN_WEEKS:]
-    day = item.made_at.astimezone(ZoneInfo(community.time_zone)).date()
-    this_monday = day - timedelta(days=day.weekday())
 
     return [
         {
-            "monday": (this_monday - back * WEEK).isoformat(),
+            "monday": monday.isoformat(),
             # Signs of demand, and not people.
             "signs_at_least": signs or None,
         }
-        for back, signs in zip(
-            range(len(weeks), 0, -1), weeks, strict=True
+        for monday, signs in zip(
+            list_mondays(community, item.made_at, len(weeks)),
+            weeks,
+            strict=True,
         )
     ]
+
+
+def list_mondays(
+    community: Community, now: datetime, count: int
+) -> list[date]:
+    """Return the Mondays of the last whole weeks, the newest last."""
+
+    day = now.astimezone(ZoneInfo(community.time_zone)).date()
+    this_monday = day - timedelta(days=day.weekday())
+
+    return [this_monday - back * WEEK for back in range(count, 0, -1)]
 
 
 def _describe_offers(

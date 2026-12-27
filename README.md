@@ -937,6 +937,7 @@ python -m flask --app run.py business remove-member 1 owner@example.com
 - `PUT /api/v1/me/workspace` with a `business_id`, or `null` for the personal workspace, remembers where the person is. Sign-in leads there. [ADR 31](docs/adr/0031-workspaces.md) explains who starts where.
 - `GET /api/v1/businesses/<id>/opportunities` returns what is missing in the area, for owners and managers. Choose with `category` and `time_window`, and page with `limit` (at most 50) and `cursor`.
 - `GET /api/v1/businesses/<id>/opportunities/<opportunity id>` adds the offers that were compared, the weeks and related groups.
+- `GET /api/v1/businesses/<id>/demand` returns the weekly demand of each category in the area, and how well the known offers cover it on weekdays and weekends. [ADR 32](docs/adr/0032-area-demand.md) says what each number means.
 - `GET /api/v1/businesses/<id>/catalog` returns the own locations with hours and offers.
 - `POST .../catalog/offers`, and `PUT` or `DELETE .../catalog/offers/<offer id>`, change the offers. `PUT .../catalog/locations/<location id>/hours` replaces the hours of a week and of special days. [ADR 14](docs/adr/0014-catalog-changes.md) explains versions and repeated requests.
 - `GET` and `POST .../members`, and `PUT` or `DELETE .../members/<user id>`, manage the team, for owners only. [ADR 15](docs/adr/0015-business-team.md) explains why an owner always stays.

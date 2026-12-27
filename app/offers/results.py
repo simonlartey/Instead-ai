@@ -5,6 +5,7 @@ is what happened, and no proof that the offer changed it. See
 docs/adr/0021-results.md.
 """
 
+from collections.abc import Sequence
 from datetime import date, datetime, timedelta, timezone
 from typing import Any, NamedTuple
 from zoneinfo import ZoneInfo
@@ -64,11 +65,13 @@ def read_results(business: Business, offer_id: int) -> Results:
     ).date()
     # The day of the start belongs to neither, as it has some of both.
     whole = start + PERIOD
-    claimed, came = _count_claims(offer)
+    claimed, came = count_claims([offer.id])[offer.id]
 
     return Results(
         offer=offer,
-        told_at_least=_count_told(offer, community.minimum_group_size),
+        told_at_least=count_told(
+            [offer.id], community.minimum_group_size
+        )[offer.id],
         claimed=claimed,
         came=came,
         before=_find_need(
@@ -96,33 +99,60 @@ def is_too_early(results: Results, now: datetime | None = None) -> bool:
     return today.date() < results.after_ready_on
 
 
-def _count_told(offer: LimitedOffer, minimum: int) -> int | None:
-    """Without those who turned messages off since. Theirs are deleted."""
+def count_told(
+    offer_ids: Sequence[int], minimum: int
+) -> dict[int, int | None]:
+    """
+    Count who was told of each offer, rounded down.
 
-    people = db.session.scalar(
-        select(func.count()).where(
-            OfferMessage.offer_id == offer.id,
-            OfferMessage.kind == MessageKind.PUBLISHED,
+    Without those who turned messages off since. Theirs are deleted.
+    """
+
+    people = dict(
+        db.session.execute(
+            select(OfferMessage.offer_id, func.count())
+            .where(
+                OfferMessage.offer_id.in_(offer_ids),
+                OfferMessage.kind == MessageKind.PUBLISHED,
+            )
+            .group_by(OfferMessage.offer_id)
         )
+        .tuples()
+        .all()
     )
 
-    return (people or 0) // minimum * minimum or None
+    return {
+        offer_id: people.get(offer_id, 0) // minimum * minimum or None
+        for offer_id in offer_ids
+    }
 
 
-def _count_claims(offer: LimitedOffer) -> tuple[int, int]:
-    """Count people, as somebody can claim again after giving back."""
+def count_claims(offer_ids: Sequence[int]) -> dict[int, tuple[int, int]]:
+    """
+    Count who claimed a place of each offer, and who came.
 
-    claimed, came = db.session.execute(
-        select(
-            # A used place without a person was somebody of their own.
-            func.count(
-                func.coalesce(OfferClaim.user_id, -OfferClaim.id).distinct()
-            ),
-            func.count().filter(OfferClaim.state == ClaimState.REDEEMED),
-        ).where(OfferClaim.offer_id == offer.id)
-    ).one()
+    These are people, as somebody can claim again after giving back.
+    """
 
-    return claimed, came
+    rows = {
+        offer_id: (claimed, came)
+        for offer_id, claimed, came in db.session.execute(
+            select(
+                OfferClaim.offer_id,
+                # A used place without a person was somebody of their own.
+                func.count(
+                    func.coalesce(
+                        OfferClaim.user_id, -OfferClaim.id
+                    ).distinct()
+                ),
+                func.count().filter(OfferClaim.state == ClaimState.REDEEMED),
+            )
+            .where(OfferClaim.offer_id.in_(offer_ids))
+            .group_by(OfferClaim.offer_id)
+        )
+    }
+
+    return {offer_id: rows.get(offer_id, (0, 0)) for offer_id in offer_ids}
 
 
 def _find_need(

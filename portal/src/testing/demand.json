@@ -1,0 +1,130 @@
+{
+  "business": {
+    "id": 1,
+    "is_synthetic": true,
+    "name": "Invented Noodle Bar",
+    "role": "owner"
+  },
+  "community": {
+    "is_synthetic": true,
+    "minimum_group_size": 5,
+    "name": "Waterville, ME (invented data)"
+  },
+  "status": "ok",
+  "last_day": "2026-12-23",
+  "is_old": false,
+  "mondays": [
+    "2026-10-26",
+    "2026-11-02",
+    "2026-11-09",
+    "2026-11-16",
+    "2026-11-23",
+    "2026-11-30",
+    "2026-12-07",
+    "2026-12-14"
+  ],
+  "categories": [
+    {
+      "category": "meals",
+      "category_label": "Food and meals",
+      "signs_at_least": [
+        505,
+        520,
+        495,
+        540,
+        530,
+        550,
+        585,
+        575
+      ],
+      "trend": {
+        "direction": "steady",
+        "change_percent": 4
+      },
+      "covers": {
+        "weekdays": {
+          "full": 0,
+          "some_days": 0,
+          "far_away": 0,
+          "none": 0,
+          "unknown": 1
+        },
+        "weekend": {
+          "full": 0,
+          "some_days": 0,
+          "far_away": 0,
+          "none": 0,
+          "unknown": 1
+        }
+      }
+    },
+    {
+      "category": "coffee",
+      "category_label": "Coffee and tea",
+      "signs_at_least": [
+        250,
+        235,
+        245,
+        250,
+        240,
+        250,
+        220,
+        240
+      ],
+      "trend": {
+        "direction": "steady",
+        "change_percent": 1
+      },
+      "covers": {
+        "weekdays": {
+          "full": 1,
+          "some_days": 0,
+          "far_away": 0,
+          "none": 0,
+          "unknown": 0
+        },
+        "weekend": {
+          "full": 1,
+          "some_days": 0,
+          "far_away": 0,
+          "none": 0,
+          "unknown": 0
+        }
+      }
+    },
+    {
+      "category": "study_space",
+      "category_label": "Place to study or work",
+      "signs_at_least": [
+        210,
+        225,
+        240,
+        230,
+        255,
+        250,
+        260,
+        315
+      ],
+      "trend": {
+        "direction": "up",
+        "change_percent": 24
+      },
+      "covers": {
+        "weekdays": {
+          "full": 1,
+          "some_days": 0,
+          "far_away": 0,
+          "none": 0,
+          "unknown": 0
+        },
+        "weekend": {
+          "full": 0,
+          "some_days": 0,
+          "far_away": 0,
+          "none": 1,
+          "unknown": 0
+        }
+      }
+    }
+  ]
+}

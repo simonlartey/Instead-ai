@@ -81,7 +81,7 @@ def test_a_new_draft(owner, path, add, body):
     response = owner.put(f"{path}/{offer['id']}", json=changed)
     offer = response.json["offer"]
     assert (offer["title"], offer["version"]) == ("Late menu", 2)
-    assert owner.get(path).json["offers"] == [offer]
+    assert owner.get(path).json["offers"] == [{**offer, "people": None}]
 
     # Somebody else still has the first version.
     response = owner.put(f"{path}/{offer['id']}", json=changed)

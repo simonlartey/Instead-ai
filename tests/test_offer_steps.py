@@ -63,7 +63,8 @@ def test_an_offer_from_start_to_end(owner, path, add, body):
     offer = step(owner, path, offer, "end").json["offer"]
     assert (offer["state"], offer["actions"]) == ("ended", [])
 
-    assert owner.get(path).json["offers"] == [offer]
+    nobody = {"told_at_least": None, "claimed": 0, "came": 0}
+    assert owner.get(path).json["offers"] == [{**offer, "people": nobody}]
     assert read_steps() == [
         ("draft", "ready"), ("ready", "published"), ("published", "ended")
     ]

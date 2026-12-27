@@ -11,7 +11,12 @@ from app.extensions import db
 from app.offers.claims import count_taken
 from app.offers.interest import describe_interest
 from app.offers.models import LimitedOffer
-from app.offers.results import is_too_early, read_results
+from app.offers.results import (
+    count_claims,
+    count_told,
+    is_too_early,
+    read_results,
+)
 from app.offers.schemas import (
     OfferValidationError,
     parse_facts,
@@ -96,6 +101,33 @@ def _describe(offer: LimitedOffer) -> dict:
     }
 
 
+def _add_results(offers: list[LimitedOffer], minimum: int) -> list[dict]:
+    """Put the people of each published offer beside it."""
+
+    ids = [offer.id for offer in offers if offer.published_at is not None]
+    told = count_told(ids, minimum)
+    claims = count_claims(ids)
+
+    return [
+        {
+            **described,
+            # As on the page of its results. Empty if nobody could claim yet.
+            "people": (
+                {
+                    "told_at_least": told[offer.id],
+                    "claimed": claims[offer.id][0],
+                    "came": claims[offer.id][1],
+                }
+                if offer.id in claims
+                else None
+            ),
+        }
+        for offer, described in zip(
+            offers, describe_offers(offers), strict=True
+        )
+    ]
+
+
 def _find_community() -> Community:
     return db.session.get_one(
         Community, current_membership().business.community_id
@@ -119,7 +151,9 @@ def show_offers(business_id):
             "smallest_goal": community.minimum_group_size,
             # The town's midnight ends an offer, wherever the reader is.
             "time_zone": community.time_zone,
-            "offers": describe_offers(list_offers(membership.business)),
+            "offers": _add_results(
+                list_offers(membership.business), community.minimum_group_size
+            ),
         }
     )
 

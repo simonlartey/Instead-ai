@@ -3,6 +3,7 @@ from app.routes.api.admin import admin_api_bp
 # Adds its routes to the blueprint of the businesses.
 from app.routes.api import (  # noqa: F401
     business_catalog,
+    business_demand,
     business_offers,
     business_team,
     redemptions,
