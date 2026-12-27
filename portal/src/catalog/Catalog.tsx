@@ -11,6 +11,7 @@ import { useIsNarrow } from "../ui/useMedia";
 import { useNotify } from "../ui/useNotify";
 import { DemandFit } from "./DemandFit";
 import { Hours } from "./Hours";
+import { HoursForm } from "./HoursForm";
 import { ItemForm } from "./ItemForm";
 import { Items } from "./Items";
 
@@ -68,22 +69,36 @@ export function Catalog() {
               children: <DemandFit missed={missed} catalog={catalog} />,
             }
           : {
-              title: opened.item ? "Edit item" : "Add an item",
+              title:
+                opened.form === "hours"
+                  ? "Edit opening hours"
+                  : opened.item
+                    ? "Edit item"
+                    : "Add an item",
               // A narrow screen has the way back instead.
               action: !isNarrow && (
                 <Link className="button small" to={path}>
                   Close
                 </Link>
               ),
-              children: (
-                <ItemForm
-                  key={`${opened.item?.id} ${opened.item?.version}`}
-                  locationId={opened.location.id}
-                  choices={catalog.choices}
-                  offer={opened.item}
-                  {...shared}
-                />
-              ),
+              children:
+                opened.form === "hours" ? (
+                  <HoursForm
+                    // A newer version starts again from what was saved.
+                    key={opened.location.hours.version}
+                    location={opened.location}
+                    today={catalog.today}
+                    {...shared}
+                  />
+                ) : (
+                  <ItemForm
+                    key={`${opened.item?.id} ${opened.item?.version}`}
+                    locationId={opened.location.id}
+                    choices={catalog.choices}
+                    offer={opened.item}
+                    {...shared}
+                  />
+                ),
               isOpen: true,
               back: { to: path, label: "Catalog" },
             }
@@ -121,11 +136,12 @@ export function Catalog() {
 }
 
 interface Opened {
+  form: "hours" | "items";
   location: CatalogLocation;
   item?: CatalogOffer | undefined;
 }
 
-/** The address is /add/LOCATION or /items/ITEM. */
+/** The address is /hours/LOCATION, /add/LOCATION or /items/ITEM. */
 function findForm(
   locations: CatalogLocation[],
   form: string,
@@ -134,12 +150,18 @@ function findForm(
   if (form === "items") {
     return locations
       .flatMap((location) =>
-        location.offers.map((item): Opened => ({ location, item })),
+        location.offers.map((item): Opened => ({
+          form: "items",
+          location,
+          item,
+        })),
       )
       .find(({ item }) => String(item?.id) === id);
   }
 
   const location = locations.find((place) => String(place.id) === id);
 
-  return location === undefined || form !== "add" ? undefined : { location };
+  return location === undefined || (form !== "hours" && form !== "add")
+    ? undefined
+    : { form: form === "hours" ? "hours" : "items", location };
 }
