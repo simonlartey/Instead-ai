@@ -4,7 +4,7 @@ const HALF = 4;
 const LENGTH = 2 * HALF;
 
 /** Letters and digits in two halves, however they were typed. */
-export function formatCode(typed: string): string {
+function formatCode(typed: string): string {
   const code = typed.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, LENGTH);
 
   return code.length > HALF
