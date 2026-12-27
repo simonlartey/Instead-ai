@@ -226,6 +226,23 @@ test("somebody else was faster", async () => {
   });
 });
 
+test("removing asks first", async () => {
+  const changes: Parameters<typeof serve>[1] = [];
+  serve({ [PATH]: withOffers(MEAL), [`DELETE ${PATH}/offers/7?version=3`]: 204 }, changes);
+  await openCatalog();
+
+  await follow("Edit Food and meals");
+  await press("Remove this item");
+  expect(document.activeElement?.textContent).toBe("Keep it");
+  await press("Keep it");
+  expect(changes).toEqual([]);
+
+  await press("Remove this item");
+  await press("Remove it");
+  await screen.findByText("The item was removed.");
+  expect(changes).toHaveLength(1);
+});
+
 test("somebody who lost the role is told", async () => {
   serve({ [PATH]: withOffers(MEAL), [`PUT ${PATH}/offers/7`]: 404 });
   await openCatalog();

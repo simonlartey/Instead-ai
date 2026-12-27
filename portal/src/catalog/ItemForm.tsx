@@ -8,11 +8,13 @@ import {
   type CatalogPage,
   changeOffer,
   type OfferFacts,
+  removeOffer,
 } from "../api";
 import { useBusinessData } from "../BusinessData";
 import { countMissing, nameTime } from "../market/needs";
 import { SaveProblem } from "../SaveProblem";
 import { Field } from "../ui/Field";
+import { Question } from "../ui/Question";
 import { useSave } from "../useSave";
 import { AVAILABILITY, readPrice, writePrice } from "../words";
 
@@ -77,104 +79,107 @@ export function ItemForm(props: Props) {
   }
 
   return (
-    <form
-      className="section panel-form"
-      onSubmit={submit}
-      aria-label={offer === undefined ? "Add an item" : "Edit item"}
-    >
-      <Field label="What is it?">
-        {(control) => (
-          <select
-            {...control}
-            required
-            value={category}
-            onChange={(event) => {
-              setCategory(event.target.value);
-            }}
-          >
-            <option value="">Choose one</option>
-            {choices.categories.map(({ value, label }) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-        )}
-      </Field>
-      <Field
-        label="Lowest price"
-        prefix="$"
-        hint={<PriceNote category={category} price={readPrice(price)} />}
-        problem={
-          isPriceWrong
-            ? "Write a price such as 12 or 12.50, up to 100000."
-            : undefined
-        }
+    <>
+      <form
+        className="section panel-form"
+        onSubmit={submit}
+        aria-label={offer === undefined ? "Add an item" : "Edit item"}
       >
-        {(control) => (
-          <input
-            {...control}
-            name="price"
-            inputMode="decimal"
-            autoComplete="off"
-            value={price}
-            onChange={(event) => {
-              setPrice(event.target.value);
-            }}
-          />
-        )}
-      </Field>
-      <Field label="Can people get it now?">
-        {(control) => (
-          <select
-            {...control}
-            name="availability"
-            defaultValue={offer?.availability ?? "available"}
-          >
-            {Object.entries(AVAILABILITY).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-        )}
-      </Field>
-      <fieldset className="questions">
-        <legend>What it has</legend>
-        {choices.needs.map(({ value, label }) => (
-          <label key={value}>
-            {label}
+        <Field label="What is it?">
+          {(control) => (
             <select
-              name={`need ${value}`}
-              defaultValue={
-                offer?.needs_met.includes(value)
-                  ? "yes"
-                  : offer?.needs_not_met.includes(value)
-                    ? "no"
-                    : ""
-              }
+              {...control}
+              required
+              value={category}
+              onChange={(event) => {
+                setCategory(event.target.value);
+              }}
             >
-              <option value="">Not known</option>
-              <option value="yes">Yes</option>
-              <option value="no">No</option>
+              <option value="">Choose one</option>
+              {choices.categories.map(({ value, label }) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
             </select>
-          </label>
-        ))}
-      </fieldset>
-      <SaveProblem error={error} reload={reload} />
-      <div className="actions">
-        <button type="submit" className="button primary" disabled={isSaving}>
-          {isSaving
-            ? "Saving…"
-            : offer === undefined
-              ? "Add this item"
-              : "Save and confirm"}
-        </button>
-        <Link className="button" to={cancel}>
-          Cancel
-        </Link>
-      </div>
-    </form>
+          )}
+        </Field>
+        <Field
+          label="Lowest price"
+          prefix="$"
+          hint={<PriceNote category={category} price={readPrice(price)} />}
+          problem={
+            isPriceWrong
+              ? "Write a price such as 12 or 12.50, up to 100000."
+              : undefined
+          }
+        >
+          {(control) => (
+            <input
+              {...control}
+              name="price"
+              inputMode="decimal"
+              autoComplete="off"
+              value={price}
+              onChange={(event) => {
+                setPrice(event.target.value);
+              }}
+            />
+          )}
+        </Field>
+        <Field label="Can people get it now?">
+          {(control) => (
+            <select
+              {...control}
+              name="availability"
+              defaultValue={offer?.availability ?? "available"}
+            >
+              {Object.entries(AVAILABILITY).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          )}
+        </Field>
+        <fieldset className="questions">
+          <legend>What it has</legend>
+          {choices.needs.map(({ value, label }) => (
+            <label key={value}>
+              {label}
+              <select
+                name={`need ${value}`}
+                defaultValue={
+                  offer?.needs_met.includes(value)
+                    ? "yes"
+                    : offer?.needs_not_met.includes(value)
+                      ? "no"
+                      : ""
+                }
+              >
+                <option value="">Not known</option>
+                <option value="yes">Yes</option>
+                <option value="no">No</option>
+              </select>
+            </label>
+          ))}
+        </fieldset>
+        <SaveProblem error={error} reload={reload} />
+        <div className="actions">
+          <button type="submit" className="button primary" disabled={isSaving}>
+            {isSaving
+              ? "Saving…"
+              : offer === undefined
+                ? "Add this item"
+                : "Save and confirm"}
+          </button>
+          <Link className="button" to={cancel}>
+            Cancel
+          </Link>
+        </div>
+      </form>
+      {offer && <Remove offer={offer} done={done} reload={reload} />}
+    </>
   );
 }
 
@@ -207,5 +212,54 @@ function PriceNote({ category, price }: NoteProps) {
     </span>
   ) : (
     `This fits. ${who} pay up to $${writePrice(limit)}.`
+  );
+}
+
+interface RemoveProps {
+  offer: CatalogOffer;
+  done: (message: string) => void;
+  reload: () => void;
+}
+
+function Remove({ offer, done, reload }: RemoveProps) {
+  const { business } = useBusinessData();
+  const [isAsking, setIsAsking] = useState(false);
+  const [save, isSaving, error] = useSave();
+
+  return (
+    <section className="section">
+      <button
+        type="button"
+        className="button small"
+        onClick={() => {
+          setIsAsking(true);
+        }}
+      >
+        Remove this item
+      </button>
+      {isAsking && (
+        <Question
+          title="Remove this item?"
+          confirm="Remove it"
+          keep="Keep it"
+          isSaving={isSaving}
+          error={error}
+          reload={reload}
+          no={() => {
+            setIsAsking(false);
+          }}
+          yes={() => {
+            save(
+              () => removeOffer(String(business.id), offer),
+              () => {
+                done("The item was removed.");
+              },
+            );
+          }}
+        >
+          Your business then no longer counts for it. You can’t undo this.
+        </Question>
+      )}
+    </section>
   );
 }
