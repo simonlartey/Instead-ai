@@ -14,6 +14,13 @@ export const ROLES: Record<MyBusiness["role"], string> = {
  */
 export const PARTS = [
   {
+    path: "home",
+    name: "Home",
+    icon: "home",
+    permission: "see_opportunities",
+    isSetting: false,
+  },
+  {
     path: "opportunities",
     name: "Market",
     icon: "market",

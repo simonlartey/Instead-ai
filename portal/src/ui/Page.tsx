@@ -21,6 +21,7 @@ interface Props {
   top?: ReactNode;
   children: ReactNode;
   details?: Details | undefined;
+  className?: string;
 }
 
 /**
@@ -29,7 +30,7 @@ interface Props {
  * On a narrow screen, details that can be opened replace the page, and
  * others follow below it.
  */
-export function Page({ title, top, children, details }: Props) {
+export function Page({ title, top, children, details, className }: Props) {
   const isNarrow = useIsNarrow();
   const isOpened = isNarrow && details?.isOpen === true;
   const main = useRef<HTMLElement>(null);
@@ -92,6 +93,7 @@ export function Page({ title, top, children, details }: Props) {
   const isBeside = panel !== undefined && !(isNarrow && details?.back);
   const names = [
     "page",
+    className,
     isBeside && "has-details",
     isBeside && !details?.back && "is-stacked",
   ];

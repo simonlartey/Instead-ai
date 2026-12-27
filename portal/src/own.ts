@@ -35,6 +35,14 @@ export function findOwnItem(
     )[0];
 }
 
+export function listOwnCategories(catalog: CatalogPage | null): Set<string> {
+  return new Set(
+    catalog?.locations.flatMap(({ offers }) =>
+      offers.map(({ category }) => category),
+    ),
+  );
+}
+
 /** The hours for the whole business. Null if they are not known. */
 export function findOwnWeek(
   catalog: CatalogPage | null,
