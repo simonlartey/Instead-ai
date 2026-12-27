@@ -90,6 +90,8 @@ def describe_request(item: BusinessRequest) -> dict:
         "state": item.state,
         "can_enter_code": can_enter_code(item, datetime.now(timezone.utc)),
         "reason": item.reason,
+        # Where the portal opens. Until then there is nothing to open.
+        "business_id": item.business_id if item.state == "approved" else None,
         "created_at": item.created_at.isoformat(),
     }
 

@@ -104,8 +104,10 @@ def test_only_the_person_sees_a_request(app, ada, ben, town):
         "state",
         "can_enter_code",
         "reason",
+        "business_id",
         "created_at",
     }
+    assert item["business_id"] is None
     assert ben.get(MINE).json["requests"] == []
 
     for path in (number, 999, 2**31, 2**80):

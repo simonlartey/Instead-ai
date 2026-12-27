@@ -1,15 +1,22 @@
 // The personal and the business workspace, and the way between them.
 
-import { expect, isPhone, openMenu, test } from "./people.js";
+import { expect, isPhone, openBusinesses, openMenu, test } from "./people.js";
 
 const workspaces = (page) =>
   page.getByRole("navigation", { name: "Workspace" });
 
+/** On a phone, the switch is behind the menu, or the name of the business. */
+const showSwitch = async (page) => {
+  if (isPhone(page)) {
+    await (page.url().includes("/business/")
+      ? openBusinesses(page)
+      : openMenu(page));
+  }
+};
+
 /** Go to the other workspace, as a person does. */
 const switchTo = async (page, name) => {
-  if (isPhone(page)) {
-    await openMenu(page);
-  }
+  await showSwitch(page);
 
   await workspaces(page).getByRole("link", { name }).click();
   await expect(page).toHaveURL(
@@ -68,9 +75,7 @@ test("the next sign-in starts where Ada was last", async ({ page }) => {
     await page.goto(address);
     await known;
 
-    if (isPhone(page)) {
-      await openMenu(page);
-    }
+    await showSwitch(page);
 
     if (address === "/dashboard") {
       await page.locator("[data-profile-menu-trigger]").click();
@@ -91,19 +96,11 @@ test("Ada changes between two businesses", async ({ as }) => {
 
   await ada.goto("/business/1/catalog");
 
-  if (isPhone(ada)) {
-    await openMenu(ada);
-  }
-
-  const selector = ada.getByRole("combobox", { name: "Business" });
-  const names = await selector.locator("option").allInnerTexts();
-  const other = names.find((name) => name !== "Invented Noodle Bar");
-
-  expect(names.length).toBeGreaterThan(1);
-  await selector.selectOption(other);
+  await openBusinesses(ada);
+  await ada.getByRole("link", { name: /^Invented (?!Noodle Bar)/ }).click();
   await expect(ada).toHaveURL(/\/business\/(?!1\/)\d+\/catalog$/);
   await expect(
-    ada.getByRole("heading", { name: `What ${other} offers` }),
+    ada.getByRole("button", { name: /^Invented (?!Noodle Bar)/ }),
   ).toBeVisible();
 });
 
@@ -120,20 +117,19 @@ test("Dana has no second workspace", async ({ as, problems }) => {
   expect(problems.splice(0)).toHaveLength(1);
 });
 
-test("the menu of the portal keeps the page behind it out of reach", async ({
-  as,
-}) => {
+test("the menu of the portal gives the focus back", async ({ as }) => {
   const ada = await as("Ada");
 
   await ada.goto("/business/1/offers");
   await expect(ada.getByRole("heading", { level: 1 })).toBeVisible();
-  test.skip(!isPhone(ada), "The sidebar of a laptop is always open.");
 
-  await expect(workspaces(ada)).toBeHidden();
-  await openMenu(ada);
+  if (isPhone(ada)) {
+    await expect(workspaces(ada)).toBeHidden();
+  }
+
+  await openBusinesses(ada);
   await expect(workspaces(ada)).toBeVisible();
-  await expect(ada.locator("[inert]").getByRole("main")).toBeAttached();
   await ada.keyboard.press("Escape");
-  await expect(workspaces(ada)).toBeHidden();
-  await expect(ada.getByRole("button", { name: "Open menu" })).toBeFocused();
+  await expect(ada.getByRole("link", { name: "Add a business" })).toBeHidden();
+  await expect(ada.getByRole("button", { name: /^Invented/ })).toBeFocused();
 });

@@ -1,0 +1,63 @@
+/* Colors, type and sizes. The first group is that of the dashboard. */
+
+:root {
+  color-scheme: dark;
+
+  --ground: #03090d;
+  --surface: #071117;
+  --raised: #0b171e;
+  --soft: #101c23;
+  --gold: #c9892b;
+  --gold-hover: #d99a3c;
+  /* Light enough for text on each of the dark colors. */
+  --gold-text: #e3b160;
+  --gold-soft: rgba(201, 137, 43, 0.32);
+  --on-gold: #140d02;
+  --focus: #dbb056;
+
+  --pane: #0a151c;
+  --pane-strong: #101f28;
+  --line: rgba(255, 255, 255, 0.08);
+  --line-strong: rgba(255, 255, 255, 0.16);
+  /* The edge of a field needs a contrast of 3. */
+  --line-field: rgba(255, 255, 255, 0.34);
+
+  --text: #f7fbf9;
+  --text-soft: #d4dcda;
+  --text-muted: #94a1a7;
+  --bad: #f0b2a8;
+
+  /* Ordinary data. Gold is only for what is missing. */
+  --steel: #86a8b8;
+  --steel-soft: rgba(134, 168, 184, 0.42);
+  --steel-faint: rgba(134, 168, 184, 0.17);
+
+  --size-small: 13px;
+  --size-medium: 14px;
+  --size-body: 15px;
+  --size-large: 17px;
+  --size-title: 22px;
+  --size-number: 30px;
+
+  --sidebar: 284px;
+  --details: 468px;
+  --top: 60px;
+  --space: 20px;
+  --gap: 14px;
+}
+
+@media (max-width: 1240px) {
+  :root {
+    --sidebar: 84px;
+    --details: 400px;
+    --space: 16px;
+  }
+}
+
+@media (max-width: 700px) {
+  :root {
+    --top: 52px;
+    --space: 12px;
+    --gap: 12px;
+  }
+}

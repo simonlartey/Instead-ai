@@ -76,12 +76,8 @@ export const isPhone = (page) => page.viewportSize().width < 700;
 export const menuButton = (page) =>
   page.locator("[data-mobile-sidebar-toggle]");
 
-/** Open the menu of a phone, in the dashboard or in the portal. */
-export const openMenu = (page) =>
-  menuButton(page)
-    .or(page.getByRole("button", { name: "Open menu" }))
-    .first()
-    .click();
+/** Open the menu of a phone in the dashboard. */
+export const openMenu = (page) => menuButton(page).click();
 
 /** Open a view of the dashboard, on a phone through the menu. */
 export const openView = async (page, name) => {
@@ -99,4 +95,12 @@ export const openView = async (page, name) => {
     await page.touchscreen.tap(page.viewportSize().width - 10, 400);
     await expect(menuButton(page)).toHaveAttribute("aria-expanded", "false");
   }
+};
+
+/** Open the list of businesses in the portal, with the way out of it. */
+export const openBusinesses = async (page) => {
+  await page.getByRole("button", { name: /^Invented/ }).click();
+  await expect(
+    page.getByRole("link", { name: "Add a business" }),
+  ).toBeVisible();
 };

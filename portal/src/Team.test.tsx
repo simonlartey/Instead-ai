@@ -104,8 +104,8 @@ test("an owner who becomes a manager goes on without the team", async () => {
   await userEvent.click(person(ADA).getByRole("button", { name: /Save/ }));
 
   await screen.findByText("2 needs");
-  expect(screen.getByRole("link", { name: "What you offer" })).toBeDefined();
-  expect(screen.queryByRole("link", { name: "Your team" })).toBeNull();
+  expect(screen.getByRole("link", { name: "Catalog" })).toBeDefined();
+  expect(screen.queryByRole("link", { name: "Team" })).toBeNull();
 });
 
 test("the page is accessible", async () => {

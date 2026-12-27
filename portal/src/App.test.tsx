@@ -4,6 +4,7 @@ import { expect, test } from "vitest";
 
 import {
   CATALOG,
+  changeBusiness,
   COFFEE,
   me,
   NOODLE_BAR,
@@ -19,9 +20,9 @@ test("somebody with one business sees its list at once", async () => {
   open("/");
 
   await screen.findByRole("heading", { name: /What people can’t find in/ });
-  // In the sidebar, and beside the menu of a phone.
-  expect(screen.getAllByText("Invented Noodle Bar")).toHaveLength(2);
-  expect(screen.queryByRole("combobox", { name: "Business" })).toBeNull();
+  expect(
+    screen.getByRole("button", { name: /^Invented Noodle Bar/ }),
+  ).toBeDefined();
 });
 
 test("somebody with two businesses chooses, and can change", async () => {
@@ -33,16 +34,23 @@ test("somebody with two businesses chooses, and can change", async () => {
   open("/");
 
   await userEvent.click(
-    await screen.findByRole("link", { name: "Invented Noodle Bar" }),
+    await screen.findByRole("link", { name: /^Invented Noodle Bar/ }),
   );
   await screen.findByText("2 needs");
 
-  await userEvent.selectOptions(
-    screen.getByRole("combobox", { name: "Business" }),
-    "Invented Corner Coffee",
-  );
+  await changeBusiness(/^Invented Noodle Bar/, /^Invented Corner Coffee/);
   await screen.findByText("5 needs");
   expect(asked).toEqual(["/me/businesses", LIST, LIST.replace("1", "3")]);
+});
+
+test("the address of a business opens its first page", async () => {
+  serve({ "/me/businesses": me([COFFEE, NOODLE_BAR], NOODLE_BAR.id) });
+  open("/3");
+
+  await screen.findByRole("link", { current: "page" });
+  expect(
+    screen.getByRole("button", { name: /^Invented Corner Coffee/ }),
+  ).toBeDefined();
 });
 
 test("a role without the permission sees no business", async () => {
@@ -83,20 +91,17 @@ test("the parts of the portal are one click away", async () => {
   open("/1/opportunities");
 
   await userEvent.click(
-    await screen.findByRole("link", { name: "What you offer" }),
+    await screen.findByRole("link", { name: "Catalog" }),
   );
   await screen.findByRole("heading", { name: /What .* offers/ });
   expect(
     screen
-      .getByRole("link", { name: "What you offer" })
+      .getByRole("link", { name: "Catalog" })
       .getAttribute("aria-current"),
   ).toBe("page");
 
   // Changing the business stays in the same part.
-  await userEvent.selectOptions(
-    screen.getByRole("combobox", { name: "Business" }),
-    "Invented Corner Coffee",
-  );
+  await changeBusiness(/^Invented Noodle Bar/, /^Invented Corner Coffee/);
   await waitFor(() => {
     expect(asked.at(-1)).toBe("/businesses/3/catalog");
   });
@@ -112,7 +117,7 @@ test("a part without the permission has no link", async () => {
   open("/1/opportunities");
 
   await screen.findByText("2 needs");
-  expect(screen.queryByRole("link", { name: "What you offer" })).toBeNull();
+  expect(screen.queryByRole("link", { name: "Catalog" })).toBeNull();
 });
 
 test("an error can be tried again", async () => {

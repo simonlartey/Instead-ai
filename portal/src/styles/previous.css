@@ -1,0 +1,501 @@
+/* The pages that do not have the new design yet. */
+
+.previous {
+  padding: 28px;
+
+  > div {
+    max-width: 1080px;
+  }
+
+  a {
+    color: var(--gold-text);
+    text-decoration: underline;
+  }
+
+  h1 {
+    max-width: 32ch;
+    margin: 0 0 12px;
+    font-size: clamp(1.6rem, 1.2rem + 1.8vw, 2.4rem);
+    font-weight: 650;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  p {
+    max-width: 68ch;
+    margin: 0 0 16px;
+  }
+
+  select,
+  button {
+    min-height: 44px;
+    padding: 8px 14px;
+    color: inherit;
+    font: inherit;
+    background: var(--pane);
+    border: 1px solid var(--line-field);
+    border-radius: 6px;
+  }
+
+  select {
+    max-width: 100%;
+  }
+
+  button {
+    cursor: pointer;
+    font-weight: 600;
+  }
+
+  button:hover {
+    border-color: var(--text);
+  }
+
+  .old {
+    max-width: none;
+    background: var(--pane-strong);
+  }
+
+  .old {
+    padding: 12px 16px;
+    border-left: 4px solid var(--gold);
+  }
+
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 12px 16px;
+    margin: 24px 0 12px;
+  }
+
+  .filters label {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+    font-weight: 600;
+  }
+
+  .filters select {
+    font-weight: 400;
+  }
+
+  .filters p {
+    margin: 0 0 10px auto;
+  }
+
+  .note,
+  .details {
+    color: var(--text-muted);
+  }
+
+  .note {
+    margin-top: 20px;
+  }
+
+  .details {
+    display: block;
+    font-weight: 400;
+  }
+
+  table {
+    width: 100%;
+    margin-bottom: 16px;
+    background: var(--pane);
+    border: 1px solid var(--line);
+    border-collapse: collapse;
+  }
+
+  th,
+  td {
+    padding: 14px 12px;
+    text-align: left;
+    vertical-align: top;
+    font-variant-numeric: tabular-nums;
+  }
+
+  thead th {
+    color: var(--text-muted);
+    font-size: 0.875rem;
+    font-weight: 600;
+    vertical-align: bottom;
+  }
+
+  tbody tr {
+    border-top: 1px solid var(--line);
+  }
+
+  td {
+    white-space: nowrap;
+  }
+
+  .kind th {
+    padding-block: 10px;
+    background: var(--pane-strong);
+  }
+
+  .score {
+    font-size: 1.25rem;
+    font-weight: 650;
+    line-height: 1.2;
+    text-align: right;
+  }
+
+  thead th:last-child {
+    text-align: right;
+  }
+
+  .sureness {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .sureness svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .sureness .filled {
+    fill: var(--gold);
+  }
+
+  .sureness .open {
+    fill: rgba(255, 255, 255, 0.2);
+  }
+
+  h2 {
+    margin: 0 0 8px;
+    font-size: 1.25rem;
+    line-height: 1.3;
+  }
+
+  section {
+    margin-top: 40px;
+  }
+
+  section ul {
+    max-width: 68ch;
+    margin: 0 0 16px;
+    padding-left: 1.2em;
+  }
+
+  .wish {
+    margin-top: -6px;
+    font-size: 1.125rem;
+  }
+
+  .lead {
+    font-size: 1.25rem;
+    line-height: 1.45;
+  }
+
+  .facts {
+    width: auto;
+    min-width: min(100%, 640px);
+  }
+
+  .facts thead th:last-child {
+    text-align: left;
+  }
+
+  .facts td {
+    white-space: normal;
+  }
+
+  .facts td ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  h3 {
+    margin: 0 0 8px;
+    font-size: 1.0625rem;
+  }
+
+  input {
+    min-width: 0;
+    max-width: 100%;
+    min-height: 44px;
+    padding: 8px 14px;
+    color: inherit;
+    font: inherit;
+    background: var(--pane);
+    border: 1px solid var(--line-field);
+    border-radius: 6px;
+  }
+
+  .offers {
+    max-width: 760px;
+    padding: 0;
+    list-style: none;
+  }
+
+  .offers:empty {
+    display: none;
+  }
+
+  .offers > li,
+  .card {
+    padding: 20px;
+    background: var(--pane);
+    border: 1px solid var(--line);
+  }
+
+  .offers > li + li {
+    border-top: 0;
+  }
+
+  dl {
+    margin: 0 0 16px;
+  }
+
+  dl div {
+    display: grid;
+    grid-template-columns: 8.5em 1fr;
+    gap: 8px;
+    padding: 3px 0;
+  }
+
+  dt {
+    color: var(--text-muted);
+  }
+
+  dd {
+    margin: 0;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+  }
+
+  .actions p {
+    flex-basis: 100%;
+    margin: 0;
+  }
+
+  .button {
+    display: inline-block;
+    padding: 10px 16px;
+    font-weight: 600;
+    text-decoration: none;
+    border-radius: 6px;
+  }
+
+  a.main {
+    color: var(--on-gold);
+  }
+
+  .main {
+    color: var(--on-gold);
+    background: var(--gold);
+  }
+
+  .edit > label + .actions {
+    margin-top: 16px;
+  }
+
+  .members select {
+    min-width: 8em;
+  }
+
+  .edit label {
+    display: grid;
+    justify-items: start;
+    gap: 4px;
+    margin-top: 16px;
+    font-weight: 600;
+  }
+
+  .edit label > * {
+    font-weight: 400;
+  }
+
+  .edit fieldset {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    gap: 0 16px;
+    margin: 24px 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .edit legend {
+    padding: 0;
+    font-weight: 600;
+  }
+
+  .edit fieldset label {
+    margin-top: 12px;
+    font-weight: 400;
+  }
+
+  .edit .details,
+  .wrong {
+    margin: 4px 0 0;
+  }
+
+  .wrong {
+    color: var(--bad);
+  }
+
+  .edit .day {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 8px 12px;
+    margin: 0;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .edit .day legend {
+    float: left;
+    width: 100%;
+  }
+
+  .edit .day label {
+    margin: 0;
+  }
+
+  .day .span {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 8px 12px;
+  }
+
+  .edit h4 + .details {
+    margin-bottom: 8px;
+  }
+
+  .day + p {
+    margin-top: 16px;
+  }
+
+  section > * + h2 {
+    margin-top: 40px;
+  }
+
+  .card {
+    max-width: 760px;
+  }
+
+  .edit h4 {
+    margin: 24px 0 4px;
+    font-size: inherit;
+  }
+
+  .edit textarea {
+    width: 100%;
+    max-width: 100%;
+    padding: 10px 14px;
+    font: inherit;
+    font-weight: 400;
+    border: 1px solid var(--line-field);
+    border-radius: 6px;
+  }
+
+  .preview {
+    margin: 24px 0;
+    padding: 12px 16px;
+    border: 1px dashed var(--line-field);
+    overflow-wrap: anywhere;
+  }
+
+  .preview > :first-child {
+    margin-top: 0;
+  }
+
+  .preview h2 {
+    margin-top: 0;
+  }
+
+  .redeem,
+  .redeemed {
+    max-width: 460px;
+  }
+
+  .redeem input {
+    font-size: 1.375rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .redeem input::placeholder {
+    color: var(--text-muted);
+    opacity: 0.6;
+  }
+
+  .redeemed {
+    margin-top: 20px;
+    border-left: 4px solid var(--gold);
+  }
+
+  .redeemed h2 {
+    margin-top: 0;
+  }
+
+  .saved:empty {
+    margin: 0;
+  }
+
+  @media (max-width: 860px) {
+    thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
+    table,
+    tbody,
+    tr,
+    tbody th,
+    td {
+      display: block;
+    }
+
+    tbody tr {
+      padding: 14px 16px;
+    }
+
+    tbody tr:first-child {
+      border-top: 0;
+    }
+
+    tbody th {
+      padding: 0 0 6px;
+    }
+
+    td {
+      display: grid;
+      grid-template-columns: 8.5em 1fr;
+      gap: 8px;
+      padding: 4px 0;
+    }
+
+    td::before {
+      color: var(--text-muted);
+      content: attr(data-label);
+    }
+
+    tbody .kind {
+      padding: 0;
+    }
+
+    .kind th {
+      padding: 10px 16px;
+    }
+
+    .score {
+      font-size: inherit;
+      text-align: left;
+    }
+  }
+}

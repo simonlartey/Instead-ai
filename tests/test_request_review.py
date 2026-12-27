@@ -99,7 +99,9 @@ def test_a_claim_from_start_to_team(ada, admin, town):
     }
     assert roles(town["free"]) == {"ada": "owner"}
     assert admin.get(REVIEW).json["requests"] == []
-    assert ada.get(MINE).json["requests"][0]["state"] == "approved"
+    [own] = ada.get(MINE).json["requests"]
+    assert own["state"] == "approved"
+    assert own["business_id"] == town["free"]
 
     # The owner runs the team of this business, and of no other.
     added = ada.post(
@@ -215,6 +217,7 @@ def test_the_person_never_sees_the_code(ada, admin, town):
         "state",
         "can_enter_code",
         "reason",
+        "business_id",
         "created_at",
     }
     # Not saved either, so the admin can't look it up later.

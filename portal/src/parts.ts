@@ -6,41 +6,53 @@ export const ROLES: Record<MyBusiness["role"], string> = {
   staff: "Staff",
 };
 
-/** Each part of the portal, and the permission that it needs. */
+/**
+ * Each part of the portal, and the permission that it needs.
+ *
+ * The first ones are for each day, and are always in reach on a phone. The
+ * settings are about the business itself.
+ */
 export const PARTS = [
   {
     path: "opportunities",
-    name: "What people can’t find",
-    icon: "search",
+    name: "Market",
+    icon: "market",
     permission: "see_opportunities",
+    isSetting: false,
   },
   {
     path: "offers",
-    name: "Limited offers",
+    name: "Offers",
     icon: "percent",
     permission: "manage_offers",
+    isSetting: false,
   },
   {
     path: "redeem",
-    name: "Take a code",
+    name: "Redeem",
     icon: "scan",
     permission: "redeem_offers",
+    isSetting: false,
   },
   {
     path: "catalog",
-    name: "What you offer",
+    name: "Catalog",
     icon: "list",
     permission: "edit_catalog",
+    isSetting: true,
   },
   {
     path: "team",
-    name: "Your team",
+    name: "Team",
     icon: "people",
     permission: "manage_team",
+    isSetting: true,
   },
 ] as const;
 
-export function listParts(business: MyBusiness | undefined) {
+export type Part = (typeof PARTS)[number];
+
+export function listParts(business: MyBusiness | undefined): Part[] {
   return PARTS.filter(({ permission }) =>
     business?.permissions.includes(permission),
   );
@@ -49,4 +61,12 @@ export function listParts(business: MyBusiness | undefined) {
 /** The first page that this role may open. */
 export function findHome(business: MyBusiness): string {
   return `/${business.id}/${listParts(business)[0]?.path ?? ""}`;
+}
+
+/** The same part in another business, if the role there allows it. */
+export function findSame(business: MyBusiness, pathname: string): string {
+  const [, , path] = pathname.split("/");
+  const part = listParts(business).find((item) => item.path === path);
+
+  return part ? `/${business.id}/${part.path}` : findHome(business);
 }
