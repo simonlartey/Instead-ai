@@ -15,9 +15,11 @@ import { Confirm } from "./Confirm";
 interface Props {
   title: string;
   location: CatalogLocation;
+  /** The item in the form beside the list. */
+  shown: number | undefined;
 }
 
-export function Items({ title, location }: Props) {
+export function Items({ title, location, shown }: Props) {
   const { business } = useBusinessData();
   const add = (
     <Link
@@ -40,7 +42,7 @@ export function Items({ title, location }: Props) {
           {location.offers.map((item) => (
             // A newer version starts again, without an old error.
             <li key={`${item.id} ${item.version}`}>
-              <Item item={item} />
+              <Item item={item} isShown={item.id === shown} />
             </li>
           ))}
         </ul>
@@ -49,7 +51,7 @@ export function Items({ title, location }: Props) {
   );
 }
 
-function Item({ item }: { item: CatalogOffer }) {
+function Item({ item, isShown }: { item: CatalogOffer; isShown: boolean }) {
   const { business, catalog } = useBusinessData();
   const { categories = [], needs = [] } = catalog?.choices ?? {};
   const name =
@@ -62,7 +64,7 @@ function Item({ item }: { item: CatalogOffer }) {
   );
 
   return (
-    <article className="item" aria-label={name}>
+    <article className={isShown ? "item is-shown" : "item"} aria-label={name}>
       <header className="between">
         <div>
           <h3>{name}</h3>
