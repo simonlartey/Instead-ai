@@ -28,4 +28,6 @@ npm test
 
 - The browser decides nothing about access. `/api/v1/businesses` checks each request.
 - `src/api.ts` describes the answers. The tests use the examples in `src/testing`, and `tests/test_portal.py` compares them with real answers.
+- `src/BusinessData.tsx` loads the needs, demand, catalog and offers of a business once, and its pages share them.
+- `src/styles/tokens.css` holds the colors, sizes and spaces. They are those of the dashboard, so both look like one product.
 - Versions are exact in `package.json`, and `package-lock.json` holds a checksum for each package.
