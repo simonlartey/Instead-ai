@@ -67,7 +67,7 @@ To do it by hand, open http://localhost:8000/login and use a private window for 
 | Each person has one message, although the messenger was killed while it wrote them | The messages and the end of the job are one transaction |
 | A deleted person does not come back when 500 old events are sent again | An event that is gone has nothing to be counted |
 
-## Questions an interviewer may ask
+## Common questions
 
 **Why a lock and not a counter?** A counter has to be right after each claim, cancel, expiry and deleted account. Counting the rows is always right, and an offer has at most 1,000. The price is that claims of one offer happen one after the other.
 

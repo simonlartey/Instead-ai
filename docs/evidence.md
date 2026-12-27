@@ -14,7 +14,8 @@ Everything needs Docker, or the setup of [the README](../README.md#getting-start
 | --- | --- | --- |
 | 100 people ask for 10 places at once: exactly 10 get one | `pytest tests/test_offer_claims.py` | [ADR 19](adr/0019-claims.md) |
 | One code, sent 8 times at once by two of the staff, is taken once | `pytest tests/test_offer_redemption.py` | [ADR 20](adr/0020-redemption.md) |
-| 5,000 events, while each part is killed or wiped: none lost, none counted twice | `python3 infra/crash_demo.py` | [ADR 3](adr/0003-outbox-and-redis-streams.md) |
+| 1,634 valid events, while the relay and the worker are killed and Redis is wiped: 0 of 122 totals differ from a direct count | `python3 infra/crash_demo.py` | [ADR 3](adr/0003-outbox-and-redis-streams.md) |
+| 5,000 events, while the relay is killed five times: each is sent at least once | `go test -run TestKilledRelaysLoseNothing .` in `services/events` | [Events service](../services/events/README.md#tests) |
 | The messenger and PostgreSQL killed in the middle of messages and claims: each person has one message, and nobody has two places | `python3 infra/crash_offers.py` | [Offers](walkthrough-offers.md) |
 | Two web processes share one limit and one chat | `pytest tests/test_shared_limits.py tests/test_shared_chats.py` | [ADR 24](adr/0024-shared-limits.md), [ADR 25](adr/0025-shared-chats.md) |
 
@@ -46,11 +47,11 @@ Everything needs Docker, or the setup of [the README](../README.md#getting-start
 
 ## How fast it is
 
-With 20 people at once, 95% of the portal pages were ready within 379 ms in the slowest of three rounds, with two web processes. The goal was 500 ms. **With one process, which is the default, the goal was missed** in all five runs. With 50 and 100 people, p95 was 1.4 to 3.3 seconds. No request failed. `python3 -m loadtest` measures it, and [the load tests](load-tests.md#results) have every round, what gets full first, and how far to trust it.
+With 20 concurrent simulated users, 95% of the portal's API requests were answered within 379 ms in the slowest of three rounds, with two web processes. The goal was 500 ms. **With one process, which is the default, the goal was missed** in all five runs. With 50 and 100 simulated users, p95 over all requests was 1.4 to 3.3 seconds in the middle round of each run, and up to 15.6 seconds for the portal in the slowest single round. No request failed. `python3 -m loadtest` measures it, and [the load tests](load-tests.md#results) have every round, what gets full first, and how far to trust it.
 
 ## It works for a person
 
-`npm test` in `browser/` takes an offer from the need to the counter with three people in a real browser, uses every page of the dashboard, and checks each page for WCAG 2.2 AA, on a laptop and a phone.
+`npm test` in `browser/` takes an offer from the need to the counter with three people in a real browser, uses every page of the dashboard, and checks the pages with axe for the rules of WCAG 2.2 A and AA, on a laptop and a phone. axe finds only some of the barriers, so this does not prove full compliance.
 
 ## How good the guesses are
 

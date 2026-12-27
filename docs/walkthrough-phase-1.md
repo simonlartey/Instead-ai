@@ -36,7 +36,7 @@ See it happen, in a separate copy with invented people:
 python3 infra/crash_demo.py
 ```
 
-## Questions an interviewer may ask
+## Common questions
 
 **Is this exactly once?** No. Events are delivered at least once, and the receipt makes each one count once.
 

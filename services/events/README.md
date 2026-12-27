@@ -13,7 +13,7 @@ The IDs in the stream are read by the [worker](#the-worker), which is part of th
 
 ## Run it for development
 
-The normal start command does not start this service. After the steps in the [main README](../../README.md#develop):
+The normal start command does not start this service. After the steps in the [development guide](../../docs/development.md#set-up):
 
 1. Give the service and the worker their own database roles. They can only do what their SQL needs, and they can't read who a person is.
 
