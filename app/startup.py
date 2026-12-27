@@ -80,7 +80,7 @@ def _require_postgresql(config) -> None:
     if not url.startswith(("postgresql://", "postgresql+")):
         raise StartupError(
             "DATABASE_URL must be a PostgreSQL address. "
-            "To copy an SQLite file into it, see README.md."
+            "To copy an SQLite file into it, see docs/development.md."
         )
 
 
