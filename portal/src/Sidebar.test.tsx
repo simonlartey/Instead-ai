@@ -5,6 +5,7 @@ import { expect, test } from "vitest";
 
 import { showOn } from "./testing/screen";
 import {
+  LIST,
   CATALOG,
   changeBusiness,
   COFFEE,
@@ -18,8 +19,8 @@ import {
 
 const BOTH = [COFFEE, NOODLE_BAR];
 const LISTS = {
-  "/businesses/1/opportunities": PAGE,
-  "/businesses/3/opportunities": PAGE,
+  [LIST]: PAGE,
+  [LIST.replace("1", "3")]: PAGE,
 };
 
 test("the personal workspace is one link away", async () => {
@@ -41,7 +42,7 @@ test("the portal opens in the last business", async () => {
   serve({ "/me/businesses": me(BOTH, 3), ...LISTS });
   open("/");
 
-  await screen.findByText("2 needs");
+  await screen.findByText("2 unmet needs");
   expect(
     screen.getByRole("button", { name: /^Invented Corner Coffee/ }),
   ).toBeDefined();
@@ -80,7 +81,7 @@ test("a part that the role can't open leads to one that it can", async () => {
 });
 
 test("somebody can see who is signed in, and sign out", async () => {
-  serve({ "/businesses/1/opportunities": PAGE });
+  serve({ [LIST]: PAGE });
   open("/");
 
   await screen.findByText("ada.example@demo.invalid");
@@ -193,7 +194,7 @@ test("staff need no bar for one part", async () => {
 test("the sidebar has no accessibility faults", async () => {
   serve({ "/me/businesses": me(BOTH), ...LISTS });
   const { container } = open("/1/opportunities");
-  await screen.findByText("2 needs");
+  await screen.findByText("2 unmet needs");
 
   const { violations } = await axe.run(container, {
     // Colors need a real browser. See browser/tests.

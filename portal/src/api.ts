@@ -48,13 +48,13 @@ export type Doubt =
   | "days_matter"
   | "few_answers";
 
-// Empty means fewer people than the smallest group, or nobody.
-export type AtLeast = number | null;
-
 export interface Trend {
   direction: Direction;
   change_percent: number | null;
 }
+
+// Empty means fewer people than the smallest group, or nobody.
+export type AtLeast = number | null;
 
 export interface Opportunity {
   id: string;
@@ -134,6 +134,22 @@ export interface State {
 export interface Choice {
   value: string;
   label: string;
+}
+
+/** The weekly demand of one category in the area. */
+export interface CategoryDemand {
+  category: string;
+  category_label: string;
+  // Signs of demand and not people, for each of the mondays.
+  signs_at_least: AtLeast[];
+  trend: Trend;
+  // How many of its needs the known offers cover, and how.
+  covers: Record<WeekPart, Record<Cover, number>>;
+}
+
+export interface DemandPage extends State {
+  mondays: string[];
+  categories: CategoryDemand[];
 }
 
 export interface OpportunityPage extends State {
@@ -263,12 +279,24 @@ export interface LimitedOffer extends LimitedFacts {
   ends_at: string | null;
 }
 
+/** The people of an offer, from the moment that it is published. */
+export interface OfferPeople {
+  told_at_least: AtLeast;
+  claimed: number;
+  came: number;
+}
+
+export interface OwnOffer extends LimitedOffer {
+  // Empty if it was never published.
+  people: OfferPeople | null;
+}
+
 export interface OffersPage {
   business: Business;
   location_ids: number[];
   smallest_goal: number;
   time_zone: string;
-  offers: LimitedOffer[];
+  offers: OwnOffer[];
 }
 
 export class ApiError extends Error {
@@ -334,14 +362,44 @@ export function rememberBusiness(businessId: number): Promise<void> {
   return send("PUT", "/me/workspace", { business_id: businessId });
 }
 
-export function loadOpportunities(
+function loadOpportunities(
   businessId: string,
   query: string,
-  signal?: AbortSignal,
+  signal: AbortSignal,
 ): Promise<OpportunityPage> {
-  const path = `/businesses/${encodeURIComponent(businessId)}/opportunities`;
+  return load(
+    `/businesses/${encodeURIComponent(businessId)}/opportunities?${query}`,
+    signal,
+  );
+}
 
-  return load(query === "" ? path : `${path}?${query}`, signal);
+/** The whole list. It is loaded in parts, as the server answers at most 50. */
+export async function loadAllOpportunities(
+  businessId: string,
+  signal: AbortSignal,
+): Promise<OpportunityPage> {
+  const first = await loadOpportunities(businessId, "limit=50", signal);
+  const opportunities = [...first.opportunities];
+  let cursor = first.next_cursor;
+
+  while (cursor !== null) {
+    const next = await loadOpportunities(
+      businessId,
+      new URLSearchParams({ limit: "50", cursor }).toString(),
+      signal,
+    );
+    opportunities.push(...next.opportunities);
+    cursor = next.next_cursor;
+  }
+
+  return { ...first, opportunities, next_cursor: null };
+}
+
+export function loadDemand(
+  businessId: string,
+  signal: AbortSignal,
+): Promise<DemandPage> {
+  return load(`/businesses/${encodeURIComponent(businessId)}/demand`, signal);
 }
 
 export function loadEvidence(

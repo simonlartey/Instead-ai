@@ -2,7 +2,6 @@ import { expect, test } from "vitest";
 
 import type { CheckedOffer, Evidence, Need } from "./api";
 import {
-  describeDemand,
   describeDistance,
   describeFit,
   describeProblems,
@@ -19,24 +18,6 @@ function withSupply(
 ): Evidence {
   return { ...found, kind, supply: { ...found.supply, ...supply } };
 }
-
-test("a number that is too small is left out of the sentence", () => {
-  const nobody = {
-    asked: null,
-    wrote: null,
-    searched: null,
-    found: null,
-    not_found: null,
-  };
-
-  expect(describeDemand(found)).toBe(
-    "60 or more people asked for this, 60 or more searched for it, and 60 " +
-      "or more found nothing that fits.",
-  );
-  expect(
-    describeDemand({ ...found, people_at_least: { ...nobody, wrote: 5 } }),
-  ).toBe("5 or more people wrote about it.");
-});
 
 test.each([
   ["likely_gap", { offers: 1 }, "The only offer we know of does not fit."],

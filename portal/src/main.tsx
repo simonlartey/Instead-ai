@@ -7,6 +7,8 @@ import "./styles/tokens.css";
 import "./styles/base.css";
 import "./styles/shell.css";
 import "./styles/page.css";
+import "./styles/charts.css";
+import "./styles/market.css";
 import "./styles/previous.css";
 
 const root = document.getElementById("root");

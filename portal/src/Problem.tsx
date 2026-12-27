@@ -1,5 +1,3 @@
-import { Link } from "react-router";
-
 import { ApiError } from "./api";
 
 interface Props {
@@ -32,20 +30,6 @@ export function Problem({ error, retry }: Props) {
         <p>
           It does not exist, or your role in the business doesn’t include it.
           An owner can tell you who has access.
-        </p>
-      </div>
-    );
-  }
-
-  if (status === 400) {
-    return (
-      <div className="message" role="alert">
-        <h2>This filter doesn’t exist</h2>
-        <p>
-          The address of the page has a category or time that is not known.{" "}
-          <Link className="link" to="?">
-            Show all needs
-          </Link>
         </p>
       </div>
     );

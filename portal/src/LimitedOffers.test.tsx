@@ -3,16 +3,16 @@ import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
 import { expect, test } from "vitest";
 
-import type { LimitedOffer, OffersPage } from "./api";
+import type { OwnOffer, OffersPage } from "./api";
 import { ACTIONS, describeState } from "./offers";
 import { EVIDENCE, OFFERS, open, serve } from "./testing/server";
 
 const PATH = "/businesses/1/offers";
 const NEED = EVIDENCE.opportunity.id;
 const EVIDENCE_PATH = `/businesses/1/opportunities/${NEED}`;
-const [DRAFT, RUNNING] = OFFERS.offers as [LimitedOffer, LimitedOffer];
+const [DRAFT, RUNNING] = OFFERS.offers as [OwnOffer, OwnOffer];
 
-function withOffers(...offers: LimitedOffer[]): OffersPage {
+function withOffers(...offers: OwnOffer[]): OffersPage {
   return { ...OFFERS, offers };
 }
 
@@ -38,7 +38,7 @@ test("an opportunity leads to a filled-in draft", async () => {
   );
   open(`/1/opportunities/${NEED}`);
   await userEvent.click(
-    await screen.findByRole("link", { name: "Write an offer for this" }),
+    await screen.findByRole("link", { name: "Write an offer" }),
   );
 
   const title = await screen.findByLabelText<HTMLInputElement>("Title");

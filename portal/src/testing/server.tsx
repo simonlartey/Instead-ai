@@ -5,6 +5,7 @@ import { vi } from "vitest";
 
 import type {
   CatalogPage,
+  DemandPage,
   EvidencePage,
   Me,
   MyBusiness,
@@ -16,6 +17,7 @@ import type {
 } from "../api";
 import { App } from "../App";
 import catalog from "./catalog.json";
+import demand from "./demand.json";
 import evidence from "./evidence.json";
 import offers from "./offers.json";
 import example from "./page.json";
@@ -26,9 +28,13 @@ export const PAGE = example as OpportunityPage;
 export const EVIDENCE = evidence as EvidencePage;
 
 export const CATALOG = catalog as CatalogPage;
+export const DEMAND = demand as DemandPage;
 export const OFFERS = offers as OffersPage;
 export const RESULTS = results as ResultsPage;
 export const TEAM = team as TeamPage;
+
+/** The first part of the needs, and the only one here. */
+export const LIST = "/businesses/1/opportunities?limit=50";
 
 export const NOODLE_BAR: MyBusiness = {
   id: 1,
@@ -78,6 +84,7 @@ interface Refusal {
 type Answer =
   | Me
   | CatalogPage
+  | DemandPage
   | EvidencePage
   | OffersPage
   | OpportunityPage
@@ -108,8 +115,17 @@ export function serve(
 ) {
   const asked: string[] = [];
   remembered.length = 0;
+  // The pages share the data of a business, so each test has all of it.
   const all: typeof answers = {
     "/me/businesses": me([NOODLE_BAR]),
+    ...Object.fromEntries(
+      [1, 3].flatMap((id): [string, Answer][] => [
+        [LIST.replace("1", String(id)), PAGE],
+        [`/businesses/${id}/demand`, DEMAND],
+        [`/businesses/${id}/catalog`, CATALOG],
+        [`/businesses/${id}/offers`, OFFERS],
+      ]),
+    ),
     ...answers,
   };
 
@@ -130,7 +146,8 @@ export function serve(
       changes.push({
         method,
         path: address,
-        body: typeof body === "string" ? JSON.parse(body) : undefined,
+        body:
+          typeof body === "string" ? (JSON.parse(body) as unknown) : undefined,
       });
     }
 

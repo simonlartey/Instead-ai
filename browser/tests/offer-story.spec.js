@@ -40,14 +40,8 @@ test("a need becomes an offer, a place and a visit", async ({ as }) => {
   await test.step("Ada writes an offer for it and publishes it", async () => {
     // Without the number, it would be the business where Ada was last.
     await ada.goto("/business/1/opportunities");
-    await ada
-      .getByRole("row")
-      .filter({ hasText: /meal/i })
-      .filter({ hasText: /late/i })
-      .getByRole("link")
-      .first()
-      .click();
-    await ada.getByRole("link", { name: "Write an offer for this" }).click();
+    await ada.getByRole("link", { name: /^Food and meals.*late/i }).click();
+    await ada.getByRole("link", { name: "Write an offer" }).click();
     await ada.getByLabel("Title").fill(title);
     await ada.getByLabel("What do people get?").fill("Soup and a hot tea.");
     await ada.getByLabel(/What one person pays/).fill("9.50");

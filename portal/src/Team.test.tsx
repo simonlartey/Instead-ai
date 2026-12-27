@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
 import { expect, test } from "vitest";
 
-import { me, NOODLE_BAR, open, PAGE, serve, TEAM } from "./testing/server";
+import { LIST, me, NOODLE_BAR, open, PAGE, serve, TEAM } from "./testing/server";
 
 const PATH = "/businesses/1/members";
 const ADA = "ada.example@demo.invalid";
@@ -92,7 +92,7 @@ test("an owner who becomes a manager goes on without the team", async () => {
   let permissions = NOODLE_BAR.permissions;
   serve({
     "/me/businesses": () => me([{ ...NOODLE_BAR, permissions }]),
-    "/businesses/1/opportunities": PAGE,
+    [LIST]: PAGE,
     [PATH]: TEAM,
     [`PUT ${PATH}/1`]: () => {
       permissions = ["edit_catalog", "see_opportunities"];
@@ -103,7 +103,7 @@ test("an owner who becomes a manager goes on without the team", async () => {
   await userEvent.selectOptions(person(ADA).getByRole("combobox"), "Manager");
   await userEvent.click(person(ADA).getByRole("button", { name: /Save/ }));
 
-  await screen.findByText("2 needs");
+  await screen.findByText("2 unmet needs");
   expect(screen.getByRole("link", { name: "Catalog" })).toBeDefined();
   expect(screen.queryByRole("link", { name: "Team" })).toBeNull();
 });
