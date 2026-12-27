@@ -14,6 +14,11 @@ const PATHS = {
   plus: "M12 5v14M5 12h14",
   down: "m6 9 6 6 6-6",
   back: "m15 18-6-6 6-6",
+  ok: "m5 12.5 4.5 4.5L19 7.5",
+  no: "M18 6 6 18M6 6l12 12",
+  ask: "M9 9a3 3 0 1 1 4.5 2.6c-1 .6-1.5 1.2-1.5 2.4M12 18h.01",
+  up: "M7 17 17 7M9 7h8v8",
+  down_right: "M7 7l10 10M17 9v8H9",
 };
 
 /** A picture beside a name. It says nothing by itself. */
