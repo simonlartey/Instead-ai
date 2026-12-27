@@ -4,11 +4,13 @@ import { useNavigate, useParams } from "react-router";
 import { loadEvidence, loadOffers } from "./api";
 import { LimitedOfferForm } from "./LimitedOfferForm";
 import { Problem } from "./Problem";
+import { useNotify } from "./ui/useNotify";
 import { useLoad } from "./useLoad";
 
 export function NewOffer() {
   const { businessId = "", opportunityId = "" } = useParams();
   const navigate = useNavigate();
+  const notify = useNotify();
   const load = useCallback(
     (signal: AbortSignal) =>
       Promise.all([
@@ -49,7 +51,8 @@ export function NewOffer() {
               void navigate(`/${businessId}/opportunities/${opportunityId}`);
             }}
             done={() => {
-              void navigate(`/${businessId}/offers`, { state: "saved" });
+              void navigate(`/${businessId}/offers`);
+              notify("The draft was saved.");
             }}
             reload={reload}
           />

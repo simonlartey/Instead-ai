@@ -7,7 +7,7 @@ import {
   type Need,
   type OffersPage,
 } from "./api";
-import { countDays, suggestTitle } from "./offers";
+import { countDays, suggestTitle } from "./offers/describe";
 import { SaveProblem } from "./SaveProblem";
 import { useSave } from "./useSave";
 import {

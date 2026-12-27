@@ -22,7 +22,7 @@ import {
   DOUBTS,
   PARTS,
 } from "../evidence";
-import { describeState } from "../offers";
+import { NAMES_OF_STATES } from "../offers/describe";
 import { type Fit, findOwnItem } from "../own";
 import { Problem } from "../Problem";
 import { Fold } from "../ui/Fold";
@@ -88,17 +88,20 @@ export function EvidencePanel({ found, link }: Props) {
       </section>
       <People found={found} smallest={needs.community.minimum_group_size} />
       <Beside need={need} />
-      {own.length > 0 && offers && (
+      {own.length > 0 && (
         <section className="section">
           <h2>Your offers for it</h2>
           <ul className="facts">
             {own.slice(0, MOST_OFFERS).map((offer) => (
               <li key={offer.id} className="between">
-                <Link className="link" to={`/${business.id}/offers`}>
+                <Link
+                  className="link"
+                  to={`/${business.id}/offers/${offer.id}`}
+                >
                   {offer.title}
                 </Link>
                 <span className="muted">
-                  {describeState(offer, offers.time_zone)[0]}
+                  {NAMES_OF_STATES[offer.state]}
                 </span>
               </li>
             ))}

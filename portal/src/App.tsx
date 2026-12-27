@@ -4,18 +4,18 @@ import { loadMe } from "./api";
 import { WithBusinessData } from "./BusinessData";
 import { Businesses } from "./Businesses";
 import { Catalog } from "./Catalog";
+import { EditOffer } from "./EditOffer";
 import { Home } from "./home/Home";
 import { Layout } from "./Layout";
-import { LimitedOffers } from "./LimitedOffers";
 import { Demand } from "./market/Demand";
 import { Market } from "./market/Market";
 import { NewOffer } from "./NewOffer";
 import { NotFound } from "./NotFound";
 import { findHome, listParts } from "./parts";
+import { Offers } from "./offers/Offers";
 import { PreviousPage } from "./PreviousPage";
 import { Problem } from "./Problem";
 import { Redeem } from "./Redeem";
-import { Results } from "./Results";
 import { Team } from "./Team";
 import { useLoad } from "./useLoad";
 
@@ -81,16 +81,22 @@ export function App() {
             path=":businessId/opportunities/:opportunityId?"
             element={<Market />}
           />
+          <Route path=":businessId/offers/:offerId?" element={<Offers />} />
+          <Route
+            path=":businessId/offers/:offerId/results"
+            element={<Navigate to=".." relative="path" replace />}
+          />
+          <Route element={<PreviousPage />}>
+            <Route
+              path=":businessId/offers/:offerId/edit"
+              element={<EditOffer />}
+            />
+          </Route>
         </Route>
         <Route element={<PreviousPage />}>
-          <Route path=":businessId/offers" element={<LimitedOffers />} />
           <Route
             path=":businessId/offers/new/:opportunityId"
             element={<NewOffer />}
-          />
-          <Route
-            path=":businessId/offers/:offerId/results"
-            element={<Results />}
           />
           <Route path=":businessId/redeem" element={<Redeem />} />
           <Route path=":businessId/catalog" element={<Catalog />} />
