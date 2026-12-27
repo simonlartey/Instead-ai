@@ -4,6 +4,7 @@ import { loadMe } from "./api";
 import { WithBusinessData } from "./BusinessData";
 import { Businesses } from "./Businesses";
 import { Catalog } from "./Catalog";
+import { Home } from "./home/Home";
 import { Layout } from "./Layout";
 import { LimitedOffers } from "./LimitedOffers";
 import { Demand } from "./market/Demand";
@@ -71,6 +72,7 @@ export function App() {
           />
         ))}
         <Route element={<WithBusinessData />}>
+          <Route path=":businessId/home" element={<Home />} />
           <Route
             path=":businessId/opportunities/demand/:category?"
             element={<Demand />}

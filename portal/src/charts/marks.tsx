@@ -170,3 +170,21 @@ export function Change({ trend }: { trend: Trend }) {
     </span>
   );
 }
+
+interface PlacesProps {
+  places: number;
+  claimed: number;
+  came: number;
+}
+
+/** The places of an offer: claimed in steel, and used in white. */
+export function PlacesBar({ places, claimed, came }: PlacesProps) {
+  const share = (count: number) => `${Math.min(100, (100 * count) / places)}%`;
+
+  return (
+    <span className="places-bar" aria-hidden="true">
+      <i style={{ width: share(claimed) }} />
+      <i style={{ width: share(came) }} />
+    </span>
+  );
+}

@@ -18,8 +18,7 @@ test("somebody with one business sees its list at once", async () => {
   serve({ [LIST]: PAGE });
   open("/");
 
-  await screen.findByRole("heading", { level: 1, name: "Market" });
-  await screen.findByText("2 unmet needs");
+  await screen.findByRole("heading", { name: "Needs you" });
   expect(
     screen.getByRole("button", { name: /^Invented Noodle Bar/ }),
   ).toBeDefined();
@@ -39,10 +38,13 @@ test("somebody with two businesses chooses, and can change", async () => {
   await userEvent.click(
     await screen.findByRole("link", { name: /^Invented Noodle Bar/ }),
   );
-  await screen.findByText("2 unmet needs");
+  await screen.findByRole("link", { name: /^Personal care/ });
 
   await changeBusiness(/^Invented Noodle Bar/, /^Invented Corner Coffee/);
-  await screen.findByText("1 unmet need");
+  await waitFor(() => {
+    expect(screen.queryByRole("link", { name: /^Personal care/ })).toBeNull();
+  });
+  await screen.findByRole("link", { name: /^Food and meals/ });
   expect(asked.filter((path) => path.includes("opportunities?"))).toEqual([
     LIST,
     LIST.replace("1", "3"),

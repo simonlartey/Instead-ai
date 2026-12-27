@@ -3,7 +3,7 @@ import { Link, useParams, useSearchParams } from "react-router";
 import type { DemandPage, Opportunity } from "../api";
 import { useBusinessData } from "../BusinessData";
 import { OldData } from "../OldData";
-import { findOwnWeek } from "../own";
+import { findOwnWeek, listOwnCategories } from "../own";
 import { Page } from "../ui/Page";
 import { Pane } from "../ui/Pane";
 import { useIsNarrow } from "../ui/useMedia";
@@ -47,11 +47,7 @@ export function Market() {
     );
   }
 
-  const sold = new Set(
-    catalog?.locations.flatMap(({ offers }) =>
-      offers.map(({ category }) => category),
-    ),
-  );
+  const sold = listOwnCategories(catalog);
   const inScope = opportunities.filter(
     ({ need }) => !filters.isOwn || sold.has(need.category),
   );

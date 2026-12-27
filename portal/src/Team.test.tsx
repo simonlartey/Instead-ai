@@ -103,7 +103,7 @@ test("an owner who becomes a manager goes on without the team", async () => {
   await userEvent.selectOptions(person(ADA).getByRole("combobox"), "Manager");
   await userEvent.click(person(ADA).getByRole("button", { name: /Save/ }));
 
-  await screen.findByText("2 unmet needs");
+  await screen.findByRole("heading", { name: "Needs you" });
   expect(screen.getByRole("link", { name: "Catalog" })).toBeDefined();
   expect(screen.queryByRole("link", { name: "Team" })).toBeNull();
 });

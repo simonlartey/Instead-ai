@@ -88,10 +88,14 @@ const PHRASES: Record<TimeWindow, string> = {
   late_night: "late at night",
 };
 
+export function nameTime(window: TimeWindow): string {
+  return PHRASES[window];
+}
+
 export function nameNeed(need: Need): string {
   return need.time_window === null
     ? need.category_label
-    : `${need.category_label}, ${PHRASES[need.time_window]}`;
+    : `${need.category_label}, ${nameTime(need.time_window)}`;
 }
 
 /** All but the category and the days, for a row that has them already. */

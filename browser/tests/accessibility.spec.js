@@ -115,6 +115,7 @@ test("the dashboard of somebody with a business", async ({ as }) => {
 });
 
 const PORTAL = [
+  "home",
   "opportunities",
   "opportunities/demand",
   "offers",

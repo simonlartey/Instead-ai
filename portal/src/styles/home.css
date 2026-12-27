@@ -1,0 +1,264 @@
+/* The home page: the area on the left, and the business on the right. */
+
+.home .page-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 348px;
+  align-content: start;
+}
+
+.home .page-main > :not(.pane),
+.home.is-wide .local-demand {
+  grid-column: 1 / -1;
+}
+
+.home .pane {
+  display: flex;
+  flex-direction: column;
+}
+
+.home .need-row {
+  --name: 216px;
+}
+
+.home .need-name {
+  padding: 9px 0;
+}
+
+/* The rows share the height that the tasks beside them need. */
+.home .need-rows,
+.home .need-rows ul,
+.home .need-rows li {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.home .need-rows .row {
+  flex: 1;
+}
+
+.tasks ol {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.tasks li {
+  display: grid;
+  flex: 1;
+  align-content: center;
+  justify-items: start;
+  padding: 13px 20px 15px;
+  border-top: 1px solid var(--line);
+}
+
+.tasks h3 {
+  font-size: var(--size-body);
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.tasks p {
+  margin: 3px 0 11px;
+}
+
+.home .pane .message {
+  padding-top: 8px;
+}
+
+.home .unmet-needs .message {
+  padding-top: 26px;
+}
+
+.demand-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 360px;
+  gap: 16px;
+  padding: 0 10px 12px 20px;
+}
+
+.category-choice {
+  display: grid;
+  align-content: space-between;
+}
+
+.category-choice button {
+  display: grid;
+  min-height: 38px;
+  grid-template-columns: minmax(0, 1fr) 52px 100px;
+  gap: 8px;
+  align-items: center;
+  padding: 0 10px;
+  color: var(--text-soft);
+  font-size: var(--size-medium);
+  text-align: left;
+  background: none;
+  border: 0;
+  border-radius: 8px;
+}
+
+.category-choice b {
+  text-align: right;
+}
+
+.category-choice .change {
+  justify-content: flex-end;
+}
+
+.category-choice button:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.category-choice [aria-pressed="true"] {
+  color: var(--text);
+  font-weight: 600;
+  background: var(--pane-strong);
+}
+
+.totals {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-block: 1px solid var(--line);
+}
+
+.totals p {
+  padding: 11px 12px 12px 20px;
+  color: var(--text-muted);
+  font-size: var(--size-small);
+  line-height: 1.35;
+}
+
+.totals p + p {
+  padding-left: 14px;
+  border-left: 1px solid var(--line);
+}
+
+.totals b {
+  display: block;
+  color: var(--text);
+  font-size: 24px;
+  line-height: 1.2;
+  letter-spacing: -0.035em;
+}
+
+.offer-bars a {
+  display: block;
+  padding: 10px 20px;
+}
+
+.offer-bars a:hover {
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.offer-bars strong {
+  overflow: hidden;
+  font-size: var(--size-medium);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.afterwards {
+  margin-top: auto;
+  color: var(--text-soft);
+}
+
+@media (max-width: 1240px) {
+  .home .page-main {
+    grid-template-columns: minmax(0, 1fr) 300px;
+  }
+
+  .home .need-row {
+    --name: 178px;
+  }
+
+  .demand-columns {
+    grid-template-columns: minmax(0, 1fr) 296px;
+    gap: 10px;
+  }
+
+  .category-choice button {
+    grid-template-columns: minmax(0, 1fr) 46px 92px;
+    gap: 4px;
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 980px) {
+  .home .page-main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tasks li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 14px;
+    align-items: center;
+    padding: 13px 16px;
+  }
+
+  .tasks p {
+    grid-column: 1;
+    margin: 0;
+  }
+
+  .tasks .button {
+    min-height: 44px;
+    grid-row: 1 / 3;
+    grid-column: 2;
+  }
+
+  .tasks .message .button {
+    justify-self: start;
+  }
+}
+
+@media (max-width: 700px) {
+  .local-demand .pane-top .muted {
+    display: none;
+  }
+
+  .demand-columns {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 14px;
+    padding: 0 0 14px;
+  }
+
+  .demand-columns .chart {
+    margin: 0 16px;
+  }
+
+  /* One row that can be moved sideways. */
+  .category-choice {
+    display: flex;
+    gap: 8px;
+    padding: 2px 16px;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+  }
+
+  .category-choice button {
+    display: flex;
+    min-height: 44px;
+    flex: none;
+    padding: 0 14px;
+    border: 1px solid var(--line-strong);
+    border-radius: 10px;
+    scroll-snap-align: center;
+  }
+
+  .category-choice .change {
+    display: none;
+  }
+
+  .category-choice [aria-pressed="true"] {
+    border-color: var(--text);
+  }
+
+  .totals p:first-child,
+  .offer-bars a {
+    padding-left: 16px;
+  }
+}

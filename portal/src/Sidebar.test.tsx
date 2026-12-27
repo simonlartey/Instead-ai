@@ -42,7 +42,7 @@ test("the portal opens in the last business", async () => {
   serve({ "/me/businesses": me(BOTH, 3), ...LISTS });
   open("/");
 
-  await screen.findByText("2 unmet needs");
+  await screen.findByRole("heading", { name: "Needs you" });
   expect(
     screen.getByRole("button", { name: /^Invented Corner Coffee/ }),
   ).toBeDefined();
@@ -140,6 +140,7 @@ test("a phone has its parts at the bottom, and settings under More", async () =>
   );
 
   expect(parts.getAllByRole("link").map((link) => link.textContent)).toEqual([
+    "Home",
     "Market",
     "Offers",
     "Redeem",
