@@ -140,6 +140,10 @@ export function suggestTitle(need: Need): string {
     : `${need.category_label}, ${need.price_label.toLowerCase()}`;
 }
 
+export function countPlaces(places: number): string {
+  return places === 1 ? "1 place" : `${places} places`;
+}
+
 export function countDays(days: number): string {
   return days === 1 ? "1 day" : `${days} days`;
 }

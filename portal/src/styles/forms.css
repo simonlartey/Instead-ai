@@ -1,0 +1,302 @@
+/* Forms, and the preview of an offer. */
+
+.fields {
+  display: grid;
+  gap: 16px;
+  padding: 2px 20px 20px;
+}
+
+.fields.is-pair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+}
+
+.form-field {
+  display: grid;
+  gap: 7px;
+}
+
+.form-field label {
+  font-size: var(--size-medium);
+  font-weight: 600;
+}
+
+.form-field :is(input, select, textarea) {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 13px;
+  /* Smaller text makes a phone zoom in. */
+  font-size: 16px;
+  background: #050c11;
+  border: 1px solid var(--line-field);
+  border-radius: 10px;
+}
+
+.form-field textarea {
+  line-height: 1.45;
+  resize: vertical;
+}
+
+.form-field :is(input, select, textarea):focus {
+  border-color: transparent;
+  outline: 2px solid var(--focus);
+  outline-offset: 0;
+}
+
+.form-field [aria-invalid="true"] {
+  border-color: var(--bad);
+}
+
+.has-prefix {
+  position: relative;
+}
+
+.has-prefix > span {
+  position: absolute;
+  top: 50%;
+  left: 14px;
+  color: var(--text-muted);
+  transform: translateY(-50%);
+}
+
+.has-prefix input {
+  padding-left: 28px;
+}
+
+.wrong {
+  color: var(--bad);
+  font-size: var(--size-medium);
+}
+
+.draft-form {
+  display: grid;
+  width: min(100%, 720px);
+  gap: var(--gap);
+  margin-inline: auto;
+}
+
+.draft-form > .actions {
+  justify-content: flex-end;
+  padding-bottom: 20px;
+}
+
+.draft-form > .notice {
+  margin: 0;
+}
+
+.answered {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 16px 20px;
+  background: var(--pane-strong);
+}
+
+.answered > :first-child {
+  flex: 1;
+}
+
+.answered strong {
+  font-size: var(--size-large);
+  letter-spacing: -0.015em;
+}
+
+.answered .missing-count b {
+  font-size: 24px;
+  line-height: 1.15;
+}
+
+.need-choice {
+  display: grid;
+  min-height: 62px;
+  grid-template-columns: minmax(0, 1fr) 180px 92px;
+  align-items: center;
+  gap: 18px;
+  padding: 8px 20px;
+}
+
+.need-choice strong {
+  display: block;
+}
+
+/* An offer as somebody sees it who looks for one. */
+.seen {
+  padding: 18px;
+  background: var(--ground);
+  border: 1px solid var(--line-strong);
+  border-radius: 15px;
+}
+
+.seen-by {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  font-size: var(--size-medium);
+  line-height: 1.35;
+}
+
+.seen-by > span {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 700;
+  background: var(--pane-strong);
+  border-radius: 9px;
+}
+
+.seen-by strong,
+.seen .muted {
+  display: block;
+}
+
+.seen h3 {
+  font-size: 19px;
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+
+.seen h3,
+.seen h3 + p {
+  overflow-wrap: anywhere;
+}
+
+.seen h3 + p {
+  margin-top: 5px;
+  color: var(--text-soft);
+  font-size: var(--size-medium);
+  white-space: pre-line;
+}
+
+.seen-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.seen-foot b {
+  font-size: 20px;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.seen-button {
+  flex: none;
+  padding: 9px 15px;
+  color: var(--on-gold);
+  font-size: var(--size-medium);
+  font-weight: 700;
+  background: var(--gold);
+  border-radius: 10px;
+}
+
+.checks li {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: 10px;
+  padding: 14px 0;
+}
+
+.checks li:first-child {
+  padding-top: 0;
+}
+
+.checks li + li {
+  border-top: 1px solid var(--line);
+}
+
+.checks .icon {
+  width: 18px;
+  margin-top: 1px;
+  color: var(--gold-text);
+  stroke-width: 2.2;
+}
+
+.checks p {
+  margin-top: 2px;
+  color: var(--text-soft);
+  font-size: var(--size-medium);
+}
+
+.checks .is-fine .icon,
+.checks .is-fine p {
+  color: var(--text-muted);
+}
+
+.checks :is(.track, .price-scale) {
+  margin-top: 10px;
+}
+
+.checks .track {
+  height: 18px;
+  min-height: 0;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 3px;
+}
+
+.checks .price-scale .track {
+  margin-top: 0;
+}
+
+.checks .ticks {
+  margin-top: 4px;
+}
+
+@media (max-width: 700px) {
+  .fields {
+    padding: 2px 16px 18px;
+  }
+
+  .fields.is-pair {
+    gap: 12px;
+  }
+
+  .answered {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 10px;
+    padding: 14px 16px;
+  }
+
+  .answered > :first-child {
+    grid-column: 1 / -1;
+  }
+
+  .answered .missing-count {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+
+  /* In reach of the thumb for as long as the form is there. */
+  .draft-form > .actions {
+    position: sticky;
+    z-index: 6;
+    bottom: 0;
+    margin: 0 calc(-1 * var(--space));
+    padding: 10px 16px;
+    background: var(--surface);
+    border-top: 1px solid var(--line-strong);
+  }
+
+  .draft-form > .actions .primary {
+    flex: 1;
+  }
+
+  .need-choice {
+    grid-template-columns: minmax(0, 1fr) 88px;
+    padding-inline: 16px;
+  }
+
+  .need-choice .people-bar {
+    display: none;
+  }
+}

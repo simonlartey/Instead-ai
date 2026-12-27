@@ -189,3 +189,12 @@ function describeTime(time: string): string {
 
   return `${hour % 12 || 12}${minutes} ${hour < 12 ? "AM" : "PM"}`;
 }
+
+/** The first letters of the first two words, for a picture. */
+export function findInitials(name: string): string {
+  return name
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((word) => word.charAt(0).toUpperCase())
+    .join("");
+}

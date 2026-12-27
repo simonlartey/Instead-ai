@@ -29,7 +29,7 @@ import { Fold } from "../ui/Fold";
 import { useLoad } from "../useLoad";
 import { describeAtLeast, describeDay, lowerFirst } from "../words";
 import { Comparison } from "./Comparison";
-import { findGroup, nameNeed, WEEK_PARTS } from "./needs";
+import { describeTerms, findGroup, nameNeed, WEEK_PARTS } from "./needs";
 
 // The rest is on the page of the offers.
 const MOST_OFFERS = 4;
@@ -62,16 +62,7 @@ export function EvidencePanel({ found, link }: Props) {
     <>
       <section className="section first">
         <h3 className="lead">{nameNeed(need)}</h3>
-        <p className="muted">
-          {[
-            WEEK_PARTS[need.week_part],
-            lowerFirst(need.time_window_label),
-            lowerFirst(need.price_label),
-            ...need.need_labels,
-          ]
-            .filter((part) => part !== null)
-            .join(", ")}
-        </p>
+        <p className="muted">{describeTerms(need)}</p>
         {days.length > 1 && (
           <nav className="choices" aria-label="Days">
             {days.map((item) => (

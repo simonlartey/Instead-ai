@@ -1,9 +1,10 @@
-import { NavLink } from "react-router";
+import { Link, NavLink } from "react-router";
 
 import type { Me, MyBusiness } from "./api";
 import { BusinessMenu } from "./BusinessMenu";
 import { Icon } from "./Icon";
 import { listParts, type Part } from "./parts";
+import { findInitials } from "./words";
 
 export interface FrameProps {
   account: Me["account"];
@@ -20,6 +21,16 @@ export function Sidebar({ account, businesses, current }: FrameProps) {
       <Brand />
       <Workspaces />
       <BusinessMenu businesses={businesses} current={current} />
+      {current?.permissions.includes("manage_offers") && (
+        <Link
+          className="button new-offer"
+          to={`/${current.id}/offers/new`}
+          title="New offer"
+        >
+          <Icon name="plus" />
+          <span>New offer</span>
+        </Link>
+      )}
       <PartLinks
         label="Business"
         business={current}
@@ -94,16 +105,10 @@ export function PartLinks(props: PartLinksProps) {
 }
 
 export function Account({ account }: Pick<FrameProps, "account">) {
-  const letters = account.name
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((word) => word.charAt(0).toUpperCase())
-    .join("");
-
   return (
     <footer className="account">
       <span className="avatar" aria-hidden="true">
-        {letters}
+        {findInitials(account.name)}
       </span>
       <p>
         <strong>{account.name}</strong>

@@ -1,7 +1,7 @@
 // The needs of the area, as the market sorts and groups them.
 
 import type { Need, Opportunity, TimeWindow, WeekPart } from "../api";
-import { WINDOWS } from "../day";
+import { describeRange, WINDOWS } from "../day";
 import { lowerFirst } from "../words";
 
 export const WEEK_PARTS: Record<WeekPart, string> = {
@@ -102,6 +102,20 @@ export function nameNeed(need: Need): string {
 export function describeWish(need: Need): string {
   return [
     need.time_window === null ? "Any time" : WINDOWS[need.time_window].name,
+    lowerFirst(need.price_label),
+    ...need.need_labels,
+  ]
+    .filter((part) => part !== null)
+    .join(", ");
+}
+
+/** The days, the hours and all else that a name leaves out. */
+export function describeTerms(need: Need): string {
+  return [
+    WEEK_PARTS[need.week_part],
+    need.time_window === null
+      ? "any time"
+      : describeRange(WINDOWS[need.time_window].hours),
     lowerFirst(need.price_label),
     ...need.need_labels,
   ]

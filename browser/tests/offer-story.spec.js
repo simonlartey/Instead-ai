@@ -44,8 +44,8 @@ test("a need becomes an offer, a place and a visit", async ({ as }) => {
     await ada.getByRole("link", { name: "Write an offer" }).click();
     await ada.getByLabel("Title").fill(title);
     await ada.getByLabel("What do people get?").fill("Soup and a hot tea.");
-    await ada.getByLabel(/What one person pays/).fill("9.50");
-    await ada.getByLabel("For how many people?").fill("3");
+    await ada.getByLabel("Price").fill("9.50");
+    await ada.getByLabel("Places").fill("3");
     await expect(
       ada.getByRole("region", { name: "What people will see" }),
     ).toContainText("$9.50");
