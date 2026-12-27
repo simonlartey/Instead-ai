@@ -3,7 +3,8 @@ import { Navigate, Route, Routes } from "react-router";
 import { loadMe } from "./api";
 import { WithBusinessData } from "./BusinessData";
 import { Businesses } from "./Businesses";
-import { Catalog } from "./Catalog";
+import { Catalog } from "./catalog/Catalog";
+import { Catalog as CatalogForms } from "./Catalog";
 import { Home } from "./home/Home";
 import { Layout } from "./Layout";
 import { Demand } from "./market/Demand";
@@ -94,10 +95,14 @@ export function App() {
             path=":businessId/offers/new/:opportunityId?"
             element={<NewOffer />}
           />
+          <Route path=":businessId/catalog" element={<Catalog />} />
         </Route>
         <Route path=":businessId/redeem" element={<Redeem />} />
         <Route element={<PreviousPage />}>
-          <Route path=":businessId/catalog" element={<Catalog />} />
+          <Route
+            path=":businessId/catalog/:form/:id"
+            element={<CatalogForms />}
+          />
           <Route
             path=":businessId/team"
             element={<Team reloadBusinesses={retry} />}

@@ -149,7 +149,7 @@ test("a phone has its parts at the bottom, and settings under More", async () =>
   await userEvent.click(parts.getByRole("button", { name: "More" }));
   const more = within(screen.getByRole("dialog", { name: "More" }));
   await userEvent.click(more.getByRole("link", { name: "Catalog" }));
-  await screen.findByRole("heading", { name: /What .* offers/ });
+  await screen.findByRole("heading", { name: "What you sell" });
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(
     screen.getByRole("button", { name: "More" }).getAttribute("aria-current"),

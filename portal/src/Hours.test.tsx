@@ -29,7 +29,7 @@ function fact(term: string) {
 }
 
 async function openHours() {
-  open("/1/catalog");
+  open("/1/catalog/hours/5");
   await screen.findByRole("heading", { name: "Opening hours" });
 }
 
