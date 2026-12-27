@@ -318,7 +318,8 @@ def test_health_and_counts(app, client):
         assert get(f"{address}/health/live")[0] == 503
 
         worker.last_beat += 120
-        server.client = redis.Redis(port=1)
+        # Trying again would take about as long as this test waits.
+        server.client = redis.Redis(port=1, retry=None)
         assert get(f"{address}/health/ready")[0] == 503
     finally:
         server.shutdown()
