@@ -1,4 +1,4 @@
-/* The catalog and the opening hours. */
+/* The catalog, the opening hours and the team. */
 
 .item {
   border-top: 1px solid var(--line);
@@ -218,9 +218,84 @@
   color: var(--text);
 }
 
-.day-form .link {
+.day-form .link,
+.person .link {
   min-height: 44px;
   font-size: var(--size-medium);
+}
+
+.person {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) 128px 60px;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--line);
+}
+
+.person strong,
+.person p span {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.letter {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  font-size: var(--size-small);
+  font-weight: 700;
+  background: var(--pane-strong);
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+}
+
+.person .link {
+  text-align: right;
+}
+
+.person > .actions {
+  grid-column: 2 / -1;
+  justify-content: flex-end;
+}
+
+.person .notice {
+  width: 100%;
+  margin: 0;
+}
+
+.roles {
+  width: 100%;
+  font-size: var(--size-medium);
+  border-collapse: collapse;
+}
+
+.roles :is(th, td) {
+  height: 46px;
+  padding: 0 20px;
+  font-weight: 400;
+  text-align: left;
+  border-top: 1px solid var(--line);
+}
+
+.roles thead th {
+  height: 36px;
+  color: var(--text-muted);
+  font-size: var(--size-small);
+}
+
+.roles :is(td, thead th + th) {
+  width: 17%;
+}
+
+.roles td {
+  color: var(--text-muted);
+}
+
+.roles .icon {
+  width: 17px;
+  color: var(--text-soft);
 }
 
 @media (max-width: 1240px) {
@@ -273,5 +348,26 @@
 
   .week-day .track {
     height: 14px;
+  }
+
+  .person {
+    grid-template-columns: 36px minmax(0, 1fr) 64px;
+    padding: 14px 16px;
+  }
+
+  .person > p {
+    grid-column: 2 / -1;
+  }
+
+  .person > select {
+    grid-column: 2;
+  }
+
+  .roles :is(th, td) {
+    padding: 0 8px 0 16px;
+  }
+
+  .roles :is(td, thead th + th) {
+    padding-left: 0;
   }
 }

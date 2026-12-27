@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
 import { expect, test } from "vitest";
 
-import { LIST, me, NOODLE_BAR, open, PAGE, serve, TEAM } from "./testing/server";
+import { LIST, me, NOODLE_BAR, open, PAGE, serve, TEAM } from "../testing/server";
 
 const PATH = "/businesses/1/members";
 const ADA = "ada.example@demo.invalid";
@@ -11,7 +11,7 @@ const BEN = "ben.sample@demo.invalid";
 
 async function openTeam() {
   open("/1/team");
-  await screen.findByRole("heading", { name: /Who works on/ });
+  await screen.findByRole("heading", { name: "People" });
 }
 
 function person(email: string) {
@@ -27,8 +27,8 @@ test("a role is changed, with the role that was seen", async () => {
   await userEvent.selectOptions(person(BEN).getByRole("combobox"), "Manager");
   await userEvent.click(person(BEN).getByRole("button", { name: /Save/ }));
 
-  const status = await screen.findByText(`The role of ${BEN} was changed.`);
-  expect(document.activeElement).toBe(status);
+  await screen.findByText(`The role of ${BEN} was changed.`);
+  expect(document.activeElement).toBe(screen.getByRole("main"));
   expect(changes.map(({ body }) => body)).toEqual([
     { role: "manager", seen_role: "staff" },
   ]);
@@ -48,13 +48,13 @@ test("a person is added, as staff unless said otherwise", async () => {
   await openTeam();
   const email = screen.getByLabelText<HTMLInputElement>("Email");
   await userEvent.type(email, "cleo.demo@demo.invalid");
-  await userEvent.click(screen.getByRole("button", { name: /Add this/ }));
+  await userEvent.click(screen.getByRole("button", { name: "Add to the team" }));
 
   await screen.findByText(new RegExp(reason));
   expect(email.value).toBe("cleo.demo@demo.invalid");
 
   isKnown = true;
-  await userEvent.click(screen.getByRole("button", { name: /Add this/ }));
+  await userEvent.click(screen.getByRole("button", { name: "Add to the team" }));
   await screen.findByText("Added: cleo.demo@demo.invalid.");
   expect(email.value).toBe("");
   expect(changes[1]?.body).toEqual({
@@ -68,9 +68,10 @@ test("removing asks first", async () => {
   serve({ [PATH]: TEAM, [`DELETE ${PATH}/2?seen_role=staff`]: 204 }, changes);
   await openTeam();
   await userEvent.click(person(BEN).getByRole("button", { name: "Remove" }));
+  expect(document.activeElement?.textContent).toBe("Keep them");
   expect(changes).toEqual([]);
 
-  await userEvent.click(person(BEN).getByRole("button", { name: /Remove/ }));
+  await userEvent.click(screen.getByRole("button", { name: "Remove them" }));
   await screen.findByText(`Removed: ${BEN}.`);
   expect(changes).toHaveLength(1);
 });
@@ -83,7 +84,7 @@ test("the last owner is told why they can't leave", async () => {
   });
   await openTeam();
   await userEvent.click(person(ADA).getByRole("button", { name: "Leave" }));
-  await userEvent.click(person(ADA).getByRole("button", { name: "Leave" }));
+  await userEvent.click(screen.getByRole("button", { name: "Leave it" }));
 
   await screen.findByText(new RegExp(reason));
 });
@@ -106,6 +107,20 @@ test("an owner who becomes a manager goes on without the team", async () => {
   await screen.findByRole("heading", { name: "Needs you" });
   expect(screen.getByRole("link", { name: "Catalog" })).toBeDefined();
   expect(screen.queryByRole("link", { name: "Team" })).toBeNull();
+});
+
+test("each role says what it may do", async () => {
+  serve({ [PATH]: TEAM });
+  await openTeam();
+
+  const may = (task: string) =>
+    within(screen.getByRole("row", { name: new RegExp(task) }))
+      .getAllByRole("cell")
+      .map((cell) => cell.textContent.includes("Yes"));
+  // As staff, as a manager and as an owner.
+  expect(may("Redeem codes")).toEqual([true, true, true]);
+  expect(may("Edit the catalog")).toEqual([false, true, true]);
+  expect(may("Manage the team")).toEqual([false, false, true]);
 });
 
 test("the page is accessible", async () => {
