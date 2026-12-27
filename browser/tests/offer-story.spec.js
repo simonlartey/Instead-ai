@@ -51,12 +51,14 @@ test("a need becomes an offer, a place and a visit", async ({ as }) => {
     ).toContainText("$9.50");
     await ada.getByRole("button", { name: "Save the draft" }).click();
 
-    const offer = ada.getByRole("article", { name: title });
-
-    await offer.getByRole("button", { name: "Finish this draft" }).click();
-    await offer.getByRole("button", { name: "Yes, it is final" }).click();
-    await offer.getByRole("button", { name: "Publish" }).click();
-    await offer.getByRole("button", { name: "Yes, publish it" }).click();
+    await ada
+      .getByRole("region", { name: "All offers" })
+      .getByRole("link", { name: title })
+      .click();
+    await ada.getByRole("button", { name: "Finish this draft" }).click();
+    await ada.getByRole("button", { name: "Yes, it is final" }).click();
+    await ada.getByRole("button", { name: "Publish", exact: true }).click();
+    await ada.getByRole("button", { name: "Yes, publish it" }).click();
     await expect(ada.getByText("The offer is published.")).toBeVisible();
   });
 
@@ -86,16 +88,11 @@ test("a need becomes an offer, a place and a visit", async ({ as }) => {
   });
 
   await test.step("Ada sees what came of it, and ends it", async () => {
-    const offer = ada.getByRole("article", { name: title });
-
-    await offer.getByRole("link", { name: "See what came of it" }).click();
-    await expect(
-      ada.getByRole("heading", { name: `What came of “${title}”` }),
-    ).toBeVisible();
-    await expect(ada.getByText("1 of the 1")).toBeVisible();
-    await ada.getByRole("link", { name: "All limited offers" }).click();
-    await offer.getByRole("button", { name: "End it now" }).click();
-    await offer.getByRole("button", { name: "Yes, end it" }).click();
+    await ada.reload();
+    await expect(ada.getByRole("heading", { name: title })).toBeVisible();
+    await expect(ada.getByText("of 1 who claimed")).toBeVisible();
+    await ada.getByRole("button", { name: "End it now" }).click();
+    await ada.getByRole("button", { name: "Yes, end it" }).click();
     await expect(ada.getByText("The offer has ended.")).toBeVisible();
   });
 

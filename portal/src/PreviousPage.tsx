@@ -1,9 +1,10 @@
 import { useEffect, useRef } from "react";
-import { Outlet, useLocation } from "react-router";
+import { Outlet, useLocation, useOutletContext } from "react-router";
 
 /** Holds the pages that bring no frame of their own yet. */
 export function PreviousPage() {
   const main = useRef<HTMLElement>(null);
+  const data = useOutletContext();
   const { key, pathname } = useLocation();
 
   // A new page starts at its top, also for a keyboard or screen reader.
@@ -18,7 +19,7 @@ export function PreviousPage() {
   return (
     <main className="page-main previous" id="content" tabIndex={-1} ref={main}>
       <div>
-        <Outlet />
+        <Outlet context={data} />
       </div>
     </main>
   );

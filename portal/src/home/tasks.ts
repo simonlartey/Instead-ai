@@ -7,7 +7,7 @@ import type {
   OwnOffer,
 } from "../api";
 import { nameNeed, WEEK_PARTS } from "../market/needs";
-import { countDays } from "../offers";
+import { countDays } from "../offers/describe";
 import { listWords, lowerFirst } from "../words";
 
 export interface Task {
@@ -40,7 +40,7 @@ function readOffer(offer: OwnOffer, needs: Opportunity[]): Task[] {
         title: `Publish “${title}”`,
         about: `It can start now, with ${capacity} places for ${countDays(days)}.`,
         action: "Publish",
-        path: "offers",
+        path: `offers/${id}`,
       },
     ];
   }
@@ -64,7 +64,7 @@ function readOffer(offer: OwnOffer, needs: Opportunity[]): Task[] {
       title: `Finish “${title}”`,
       about,
       action: "Continue",
-      path: "offers",
+      path: `offers/${id}`,
     },
   ];
 }

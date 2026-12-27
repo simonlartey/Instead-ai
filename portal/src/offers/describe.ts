@@ -1,5 +1,11 @@
-import type { LimitedOffer, Need, OfferAction } from "./api";
-import { describeMoment, describePeople } from "./words";
+import type {
+  LimitedOffer,
+  Need,
+  OfferAction,
+  OfferState,
+  OwnOffer,
+} from "../api";
+import { describePeople } from "../words";
 
 interface ActionWords {
   name: string;
@@ -48,30 +54,52 @@ export const ACTIONS: Record<OfferAction, ActionWords> = {
   },
 };
 
+export const NAMES_OF_STATES: Record<OfferState, string> = {
+  draft: "Draft",
+  in_review: "In review",
+  collecting: "Waiting for interest",
+  ready: "Ready",
+  published: "Live",
+  ended: "Ended",
+  cancelled: "Cancelled",
+};
+
+export type PublishedOffer = OwnOffer & {
+  people: NonNullable<OwnOffer["people"]>;
+  published_at: string;
+};
+
+export function isPublished(offer: OwnOffer): offer is PublishedOffer {
+  return offer.people !== null && offer.published_at !== null;
+}
+
 /** Return the state, and what it means now. */
 export function describeState(
   offer: LimitedOffer,
   timeZone: string,
 ): [string, string] {
+  return [NAMES_OF_STATES[offer.state], explainState(offer, timeZone)];
+}
+
+function explainState(offer: LimitedOffer, timeZone: string): string {
   switch (offer.state) {
     case "draft":
-      return ["Draft", "Only your team sees it."];
+      return "Only your team sees it.";
     case "in_review":
-      return ["In review", "Somebody from Instead reads it first."];
+      return "Somebody from Instead reads it first.";
     case "collecting":
-      return [
-        "Waiting for interest",
+      return (
         `It needs ${offer.interest_goal ?? 0} people who want it, by ` +
-          `${lastDay(offer.collects_until, timeZone)}.`,
-      ];
+          `${lastDay(offer.collects_until, timeZone)}.`
+      );
     case "ready":
-      return ["Ready", "You can publish it."];
+      return "You can publish it.";
     case "published":
-      return ["Published", `It runs until ${lastDay(offer.ends_at, timeZone)}.`];
+      return `It runs until ${lastDay(offer.ends_at, timeZone)}.`;
     case "ended":
-      return ["Ended", "Nobody new can get it."];
+      return "Nobody new can get it.";
     case "cancelled":
-      return ["Cancelled", "It was never published."];
+      return "It was never published.";
   }
 }
 
@@ -85,11 +113,24 @@ export function describeInterest(
     : describePeople(offer.interested_at_least);
 }
 
-/** Before it is published, nobody can take one. */
-export function describePlaces(offer: LimitedOffer): string {
-  return offer.published_at === null
-    ? String(offer.capacity)
-    : `${offer.places_taken} of ${offer.capacity} taken`;
+/** The day on which it ends or is decided, if there is one. */
+export function describeEnd(
+  offer: LimitedOffer,
+  timeZone: string,
+): string | null {
+  const { state, ends_at: ends, collects_until: collects } = offer;
+
+  if (state === "cancelled") {
+    return NAMES_OF_STATES.cancelled;
+  }
+
+  if (ends !== null) {
+    return `${state === "ended" ? "Ended" : "Ends"} ${lastDay(ends, timeZone)}`;
+  }
+
+  return state === "collecting" && collects !== null
+    ? `Until ${lastDay(collects, timeZone)}`
+    : null;
 }
 
 /** A title to start with. The owner can change it. */
@@ -104,9 +145,13 @@ export function countDays(days: number): string {
 }
 
 /** An offer ends at midnight in its town, so its last day is the one before. */
-function lastDay(moment: string | null, timeZone: string): string {
-  return describeMoment(
-    moment && new Date(Date.parse(moment) - 1).toISOString(),
-    timeZone,
-  );
+export function lastDay(moment: string | null, timeZone: string): string {
+  return moment === null
+    ? "Never"
+    : new Date(Date.parse(moment) - 1).toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+        timeZone,
+      });
 }

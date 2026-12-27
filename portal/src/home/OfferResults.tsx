@@ -4,7 +4,11 @@ import { Link } from "react-router";
 import { loadResults, type OffersPage, type OwnOffer } from "../api";
 import { useBusinessData } from "../BusinessData";
 import { PlacesBar } from "../charts/marks";
-import { describeState } from "../offers";
+import {
+  isPublished,
+  NAMES_OF_STATES,
+  type PublishedOffer,
+} from "../offers/describe";
 import { Pane } from "../ui/Pane";
 import { useLoad } from "../useLoad";
 import { describeAtLeast } from "../words";
@@ -13,22 +17,17 @@ const MOST_OFFERS = 3;
 // The results compare the four weeks before an offer with those after it.
 const COMPARED = 29 * 24 * 60 * 60 * 1000;
 
-type Published = OwnOffer & { people: NonNullable<OwnOffer["people"]> };
-
 /** What came of the offers that were published. */
 export function OfferResults({ page }: { page: OffersPage }) {
   const { business } = useBusinessData();
   const path = `/${business.id}/offers`;
   const published = page.offers
-    .filter((offer): offer is Published => offer.people !== null)
-    .sort((a, b) =>
-      (b.published_at ?? "").localeCompare(a.published_at ?? ""),
-    );
+    .filter(isPublished)
+    .sort((a, b) => b.published_at.localeCompare(a.published_at));
   // An offer can only be compared once its weeks are over.
   const [now] = useState(Date.now);
   const old = published.find(
-    ({ published_at: moment }) =>
-      moment !== null && now - Date.parse(moment) > COMPARED,
+    ({ published_at: moment }) => now - Date.parse(moment) > COMPARED,
   );
 
   if (published.length === 0) {
@@ -47,7 +46,7 @@ export function OfferResults({ page }: { page: OffersPage }) {
     );
   }
 
-  const sum = (count: (offer: Published) => number) =>
+  const sum = (count: (offer: PublishedOffer) => number) =>
     published.reduce((total, offer) => total + count(offer), 0);
   const claimed = sum(({ people }) => people.claimed);
 
@@ -73,11 +72,11 @@ export function OfferResults({ page }: { page: OffersPage }) {
       <ul className="offer-bars">
         {published.slice(0, MOST_OFFERS).map((offer) => (
           <li key={offer.id}>
-            <Link to={`${path}/${offer.id}/results`}>
+            <Link to={`${path}/${offer.id}`}>
               <span className="between">
                 <strong>{offer.title}</strong>
                 <span className="muted">
-                  {describeState(offer, page.time_zone)[0]}
+                  {NAMES_OF_STATES[offer.state]}
                 </span>
               </span>
               <PlacesBar
@@ -133,7 +132,7 @@ function Afterwards({
         <b>{describeAtLeast(need.before.not_found_at_least, smallest)}</b> to{" "}
         <b>{describeAtLeast(need.after.not_found_at_least, smallest)}</b>. Other
         things can cause this too.{" "}
-        <Link className="link" to={`/${businessId}/offers/${offerId}/results`}>
+        <Link className="link" to={`/${businessId}/offers/${offerId}`}>
           Compare
         </Link>
       </span>

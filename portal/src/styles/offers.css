@@ -1,0 +1,313 @@
+/* Offers: a comparison, the list by state, and one offer in the details. */
+
+.comparison-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  align-items: center;
+  padding: 11px 20px;
+}
+
+.comparison-row.is-heading {
+  padding-block: 0 8px;
+  color: var(--text-muted);
+  font-size: 12.5px;
+}
+
+.comparison-row strong,
+.offer-row strong {
+  display: block;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.step-count {
+  display: grid;
+  gap: 4px;
+}
+
+.step-count b {
+  font-size: 20px;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+}
+
+.step-bar {
+  display: block;
+  height: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 2px;
+}
+
+.step-bar i {
+  display: block;
+  min-width: 2px;
+  height: 100%;
+  border-radius: 2px;
+}
+
+.step-bar .is-told {
+  background: rgba(134, 168, 184, 0.4);
+}
+
+.step-bar .is-claimed {
+  background: var(--steel);
+}
+
+.step-bar .is-used {
+  background: var(--text);
+}
+
+.step-bar i::before {
+  content: none;
+}
+
+.group-name {
+  padding: 15px 20px 8px;
+  color: var(--text-soft);
+  font-size: var(--size-small);
+}
+
+.group-name span {
+  margin-left: 4px;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+ul + .group-name,
+.more + .group-name {
+  border-top: 1px solid var(--line);
+}
+
+.offer-row {
+  display: grid;
+  min-height: 62px;
+  grid-template-columns:
+    minmax(0, 1.4fr) minmax(48px, auto) minmax(0, 1.2fr)
+    minmax(0, 0.95fr);
+  gap: 0 16px;
+  align-items: center;
+  padding: 11px 20px;
+}
+
+.offer-row .soft {
+  font-size: var(--size-medium);
+}
+
+.offer-row .when {
+  text-align: right;
+}
+
+.offer-row .when > span {
+  display: block;
+}
+
+.row.more {
+  padding: 12px 20px;
+}
+
+.offer-facts {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.offer-facts dt {
+  color: var(--text-muted);
+  font-size: var(--size-small);
+}
+
+.offer-facts dd {
+  font-size: var(--size-large);
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+
+.steps {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  margin: 18px 0 12px;
+  color: var(--text-muted);
+  font-size: var(--size-small);
+}
+
+.steps li {
+  padding-top: 8px;
+  border-top: 3px solid var(--line-strong);
+}
+
+.steps .is-done {
+  color: var(--text-soft);
+  border-color: var(--text-muted);
+}
+
+.steps [aria-current] {
+  color: var(--text);
+  font-weight: 600;
+  border-color: var(--gold);
+}
+
+.section.first .actions,
+.section.first .notice {
+  margin: 14px 0 0;
+}
+
+.section.first .notice {
+  background: var(--pane);
+}
+
+/* From the message to the counter. */
+.way {
+  display: grid;
+  gap: 12px;
+}
+
+.way > div {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 5px 12px;
+}
+
+.way dt {
+  color: var(--text-soft);
+  font-size: var(--size-medium);
+}
+
+.way b {
+  font-size: var(--size-large);
+}
+
+.way dd:last-child {
+  grid-column: 1 / -1;
+}
+
+.way .step-bar {
+  height: 18px;
+}
+
+/* Two periods, joined by lines. */
+.slope {
+  display: grid;
+  grid-template-columns: 54px minmax(0, 1fr) 148px;
+  gap: 8px 10px;
+  font-size: var(--size-small);
+}
+
+.slope svg {
+  width: 100%;
+  overflow: visible;
+}
+
+.slope path {
+  fill: none;
+  stroke-width: 2.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.slope .slope-edge {
+  stroke: var(--line-strong);
+  stroke-width: 1;
+}
+
+.slope .is-asked {
+  stroke: var(--steel);
+}
+
+/* The class is also that of a bar, which has a box. */
+.slope .is-missing {
+  stroke: var(--gold);
+}
+
+.slope .is-found {
+  stroke: var(--text);
+}
+
+.slope-before,
+.slope-after {
+  position: relative;
+}
+
+.slope-before span,
+.slope-after span {
+  position: absolute;
+  color: var(--text-soft);
+  white-space: nowrap;
+  transform: translateY(-50%);
+}
+
+.slope-before span {
+  right: 0;
+}
+
+.slope-after span {
+  color: var(--text-muted);
+}
+
+.slope-after b {
+  color: var(--text);
+}
+
+.slope > .muted:first-of-type {
+  grid-column: 1 / 3;
+  font-size: 12px;
+}
+
+.slope > .muted:last-of-type {
+  font-size: 12px;
+}
+
+@media (max-width: 1240px) {
+  .offer-row {
+    grid-template-columns: minmax(0, 1.4fr) minmax(40px, auto) minmax(0, 1fr);
+    padding-inline: 16px;
+  }
+
+  .offer-row .when {
+    display: none;
+  }
+}
+
+@media (max-width: 700px) {
+  .comparison-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px 14px;
+    padding: 12px 16px;
+  }
+
+  .comparison-row > :first-child {
+    display: flex;
+    grid-column: 1 / -1;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .comparison-row.is-heading {
+    padding-block: 0 6px;
+  }
+
+  .comparison-row.is-heading > :first-child {
+    display: none;
+  }
+
+  .group-name,
+  .row.more {
+    padding-inline: 16px;
+  }
+
+  .offer-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 14px;
+    padding: 12px 16px;
+  }
+
+  .offer-row > :nth-child(3) {
+    grid-column: 1 / -1;
+  }
+
+  .slope {
+    grid-template-columns: 54px minmax(0, 1fr) 138px;
+  }
+}

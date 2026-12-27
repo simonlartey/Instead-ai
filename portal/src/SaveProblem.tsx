@@ -15,7 +15,7 @@ export function SaveProblem({ error, reload }: Props) {
     error instanceof ApiError ? error : { status: 0, reason: undefined };
 
   return (
-    <div className="old" role="alert">
+    <div className="notice" role="alert">
       <p>
         <strong>This was not saved.</strong>{" "}
         {status === 401 ? (
@@ -29,7 +29,7 @@ export function SaveProblem({ error, reload }: Props) {
         )}
       </p>
       {(status === 404 || status === 409) && (
-        <button type="button" onClick={reload}>
+        <button type="button" className="button small" onClick={reload}>
           Load it again
         </button>
       )}
