@@ -3,7 +3,6 @@ import type {
   Availability,
   Cover,
   Level,
-  Need,
   Span,
 } from "./api";
 
@@ -18,18 +17,6 @@ export function describeAtLeast(count: AtLeast, smallest: number): string {
 
 export function describePeople(count: AtLeast): string {
   return count === null ? NOT_ENOUGH : `${count} or more`;
-}
-
-/** Everything about a need but its category. */
-export function describeDetails(need: Need): string {
-  return [
-    need.week_part === "weekend" ? "On weekends" : "On weekdays",
-    lowerFirst(need.time_window_label),
-    lowerFirst(need.price_label),
-    ...need.need_labels,
-  ]
-    .filter((part) => part !== null)
-    .join(", ");
 }
 
 /** The first words of a category, for a chart. */

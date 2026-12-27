@@ -122,6 +122,8 @@ const PORTAL = [
   "offers/new",
   "redeem",
   "catalog",
+  "catalog/items/1",
+  "catalog/hours/1",
   "team",
 ];
 

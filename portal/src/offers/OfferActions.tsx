@@ -8,8 +8,7 @@ import {
   type OwnOffer,
 } from "../api";
 import { useBusinessData } from "../BusinessData";
-import { SaveProblem } from "../SaveProblem";
-import { Modal } from "../ui/Modal";
+import { Question } from "../ui/Question";
 import { useNotify } from "../ui/useNotify";
 import { useSave } from "../useSave";
 import { ACTIONS } from "./describe";
@@ -95,47 +94,30 @@ function ActionButton({ offer, page, action, className }: ButtonProps) {
         {words.name}
       </button>
       {isAsking && (
-        <Modal
+        <Question
           title={words.name}
-          close={() => {
+          confirm={words.confirm}
+          keep="Not now"
+          isSaving={isSaving}
+          error={error}
+          reload={reload}
+          no={() => {
             setIsAsking(false);
           }}
-        >
-          <p className="soft">
-            <strong>{offer.title}.</strong>{" "}
-            {words.ask(offer, page.business.is_synthetic)}
-          </p>
-          <SaveProblem error={error} reload={reload} />
-          <div className="actions">
-            <button
-              type="button"
-              className="button primary"
-              disabled={isSaving}
-              onClick={() => {
-                save(
-                  () => moveOffer(String(business.id), offer, action),
-                  () => {
-                    setIsAsking(false);
-                    notify(words.done);
-                    reload();
-                  },
-                );
-              }}
-            >
-              {words.confirm}
-            </button>
-            <button
-              type="button"
-              className="button"
-              autoFocus
-              onClick={() => {
+          yes={() => {
+            save(
+              () => moveOffer(String(business.id), offer, action),
+              () => {
                 setIsAsking(false);
-              }}
-            >
-              Not now
-            </button>
-          </div>
-        </Modal>
+                notify(words.done);
+                reload();
+              },
+            );
+          }}
+        >
+          <strong>{offer.title}.</strong>{" "}
+          {words.ask(offer, page.business.is_synthetic)}
+        </Question>
       )}
     </>
   );

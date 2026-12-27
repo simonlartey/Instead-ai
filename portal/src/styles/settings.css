@@ -1,0 +1,277 @@
+/* The catalog and the opening hours. */
+
+.item {
+  border-top: 1px solid var(--line);
+}
+
+.item.is-shown > header {
+  background: var(--pane-strong);
+  box-shadow: inset 3px 0 0 var(--gold);
+}
+
+.item > header {
+  padding: 14px 20px;
+}
+
+.item h3 {
+  font-size: var(--size-large);
+  letter-spacing: -0.015em;
+}
+
+.item header b {
+  color: var(--text);
+}
+
+.item-answers {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-top: 1px solid var(--line);
+}
+
+.item-answers > div {
+  padding: 13px 20px 16px;
+}
+
+.item-answers > div + div {
+  border-left: 1px solid var(--line);
+}
+
+.item-answers dt {
+  margin-bottom: 6px;
+  color: var(--text-muted);
+  font-size: var(--size-small);
+}
+
+.item-answers dd {
+  display: grid;
+  gap: 5px;
+  font-size: var(--size-medium);
+}
+
+.item-answers dd span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.item-answers .icon {
+  width: 15px;
+  height: 15px;
+}
+
+.item-answers .is-no dd,
+.item-answers .is-empty {
+  color: var(--text-muted);
+}
+
+.item-answers .is-ask dd span:not(.is-empty) {
+  color: var(--gold-text);
+}
+
+/* Something old that needs a yes. */
+.confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 20px;
+  padding: 12px 20px;
+  font-size: var(--size-medium);
+  background: var(--pane-strong);
+  box-shadow: inset 3px 0 0 var(--gold);
+}
+
+.confirm .notice {
+  width: 100%;
+  margin: 0;
+}
+
+.week {
+  padding: 0 20px 14px;
+}
+
+.week-day {
+  display: grid;
+  min-height: 36px;
+  grid-template-columns: 96px minmax(0, 1fr) 136px;
+  align-items: center;
+  gap: 14px;
+  font-size: var(--size-medium);
+}
+
+.week-day.is-heading {
+  min-height: 24px;
+}
+
+.week-day dd {
+  display: contents;
+}
+
+.week-day dd > span {
+  color: var(--text-soft);
+  text-align: right;
+}
+
+.week-day.is-special {
+  grid-template-columns: 1fr auto;
+}
+
+.week-day .track {
+  height: 18px;
+  min-height: 0;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 3px;
+}
+
+.panel-form {
+  display: grid;
+  gap: 16px;
+}
+
+.panel-form .notice {
+  margin: 0;
+}
+
+.questions {
+  display: grid;
+}
+
+.questions legend {
+  padding: 0;
+  font-size: var(--size-medium);
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+
+.questions label {
+  display: grid;
+  min-height: 56px;
+  grid-template-columns: minmax(0, 1fr) 140px;
+  align-items: center;
+  gap: 14px;
+  font-size: var(--size-medium);
+  border-top: 1px solid var(--line);
+}
+
+:is(.questions, .day-form, .person) :is(select, input) {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 11px;
+  font-size: 16px;
+  background: #050c11;
+  border: 1px solid var(--line-field);
+  border-radius: 10px;
+}
+
+:is(.questions, .day-form, .person) :is(select, input):focus {
+  border-color: transparent;
+  outline: 2px solid var(--focus);
+  outline-offset: 0;
+}
+
+.day-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 140px;
+  align-items: center;
+  justify-items: start;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+/* Floating makes it a part of the grid like all others. */
+.day-form legend {
+  float: left;
+  padding: 0;
+  font-size: var(--size-medium);
+  font-weight: 600;
+}
+
+.day-form > :not(legend, select) {
+  grid-column: 1 / -1;
+}
+
+.day-form > select {
+  grid-row: 1;
+  grid-column: 2;
+}
+
+.day-form .span {
+  display: flex;
+  width: 100%;
+  align-items: end;
+  gap: 10px;
+}
+
+.day-form .span label {
+  flex: 1;
+}
+
+.day-form label {
+  display: grid;
+  gap: 5px;
+  color: var(--text-muted);
+  font-size: var(--size-small);
+}
+
+.day-form label > input {
+  color: var(--text);
+}
+
+.day-form .link {
+  min-height: 44px;
+  font-size: var(--size-medium);
+}
+
+@media (max-width: 1240px) {
+  .week-day {
+    grid-template-columns: 84px minmax(0, 1fr) 124px;
+    gap: 10px;
+  }
+}
+
+@media (max-width: 700px) {
+  .item > header,
+  .confirm,
+  .week {
+    padding-inline: 16px;
+  }
+
+  .item-answers {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .item-answers > div {
+    padding: 12px 16px;
+  }
+
+  .item-answers > div:last-child {
+    grid-column: 1 / -1;
+    border-top: 1px solid var(--line);
+    border-left: 0;
+  }
+
+  .item-answers > div:last-child dd {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+  }
+
+  /* The name of the day and its hours above the line of the day. */
+  .week-day {
+    min-height: 0;
+    grid-template-columns: auto 1fr;
+    gap: 4px 12px;
+    padding: 7px 0;
+  }
+
+  .week-day .track,
+  .week-day .ticks {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+
+  .week-day .track {
+    height: 14px;
+  }
+}

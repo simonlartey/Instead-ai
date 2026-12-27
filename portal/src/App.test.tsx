@@ -101,7 +101,7 @@ test("the parts of the portal are one click away", async () => {
   await userEvent.click(
     await screen.findByRole("link", { name: "Catalog" }),
   );
-  await screen.findByRole("heading", { name: /What .* offers/ });
+  await screen.findByRole("heading", { name: "What you sell" });
   expect(
     screen
       .getByRole("link", { name: "Catalog" })
@@ -111,8 +111,9 @@ test("the parts of the portal are one click away", async () => {
   // Changing the business stays in the same part.
   await changeBusiness(/^Invented Noodle Bar/, /^Invented Corner Coffee/);
   await waitFor(() => {
-    expect(asked.at(-1)).toBe("/businesses/3/catalog");
+    expect(asked).toContain("/businesses/3/catalog");
   });
+  await screen.findByRole("heading", { name: "What you sell" });
 });
 
 test("a part without the permission has no link", async () => {
