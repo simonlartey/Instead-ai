@@ -6,6 +6,7 @@ import { Businesses } from "./Businesses";
 import { Catalog } from "./Catalog";
 import { Layout } from "./Layout";
 import { LimitedOffers } from "./LimitedOffers";
+import { Demand } from "./market/Demand";
 import { Market } from "./market/Market";
 import { NewOffer } from "./NewOffer";
 import { NotFound } from "./NotFound";
@@ -70,6 +71,10 @@ export function App() {
           />
         ))}
         <Route element={<WithBusinessData />}>
+          <Route
+            path=":businessId/opportunities/demand/:category?"
+            element={<Demand />}
+          />
           <Route
             path=":businessId/opportunities/:opportunityId?"
             element={<Market />}

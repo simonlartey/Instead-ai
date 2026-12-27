@@ -3,6 +3,7 @@ import { Outlet, useLocation, useOutletContext } from "react-router";
 
 import {
   type CatalogPage,
+  type CategoryDemand,
   type DemandPage,
   loadAllOpportunities,
   loadCatalog,
@@ -58,7 +59,7 @@ function DataOf({ business }: { business: MyBusiness }) {
 
       return Promise.all([
         loadAllOpportunities(businessId, signal),
-        loadDemand(businessId, signal),
+        loadDemand(businessId, signal).then(sortCategories),
         may("edit_catalog") ? loadCatalog(businessId, signal) : null,
         may("manage_offers") ? loadOffers(businessId, signal) : null,
       ]);
@@ -102,6 +103,16 @@ function DataOf({ business }: { business: MyBusiness }) {
   };
 
   return <Outlet context={data} />;
+}
+
+/** The largest first, by the last week. */
+function sortCategories(demand: DemandPage): DemandPage {
+  const last = ({ signs_at_least: signs }: CategoryDemand) => signs.at(-1) ?? 0;
+
+  return {
+    ...demand,
+    categories: [...demand.categories].sort((a, b) => last(b) - last(a)),
+  };
 }
 
 export function useBusinessData(): BusinessData {

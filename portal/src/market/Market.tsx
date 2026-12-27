@@ -7,11 +7,14 @@ import { findOwnWeek } from "../own";
 import { Page } from "../ui/Page";
 import { Pane } from "../ui/Pane";
 import { useIsNarrow } from "../ui/useMedia";
-import { describeAtLeast, describeDay } from "../words";
+import { describeAtLeast } from "../words";
+import { findCovers } from "./cover";
 import { EvidencePanel } from "./EvidencePanel";
+import { MarketTabs } from "./MarketTabs";
 import { NeedKey, NeedRows } from "./NeedRows";
 import { findSlot, groupNeeds, type Slot, type Sort, SORTS } from "./needs";
 import { TimeMap } from "./TimeMap";
+import { Until } from "./Until";
 
 /** What people in the area can't find, and what each need rests on. */
 export function Market() {
@@ -21,7 +24,12 @@ export function Market() {
   const isBeside = !useIsNarrow();
   const { community, last_day: lastDay, opportunities } = needs;
   const smallest = community.minimum_group_size;
-  const top = <Until place={community.name} day={lastDay} />;
+  const top = (
+    <>
+      <MarketTabs businessId={business.id} />
+      <Until place={community.name} day={lastDay} />
+    </>
+  );
 
   if (needs.status === "not_enough_data") {
     return (
@@ -190,6 +198,7 @@ export function Market() {
       </section>
       {filters.slot === null && !filters.isOwn && (
         <Covered
+          path={`/${business.id}/opportunities/demand`}
           demand={demand}
           needs={opportunities}
           smallest={smallest}
@@ -223,15 +232,6 @@ function useFilters() {
       setQuery(next, { replace: true, preventScrollReset: true });
     },
   } as const;
-}
-
-export function Until({ place, day }: { place: string; day: string | null }) {
-  return (
-    <span className="aside muted">
-      {place}
-      {day && `. Counted until ${describeDay(day)}`}
-    </span>
-  );
 }
 
 function GoneNeed() {
@@ -272,23 +272,21 @@ function NoNeeds({ hasOthers, smallest, reset }: NoNeedsProps) {
 }
 
 interface CoveredProps {
+  path: string;
   demand: DemandPage;
   needs: Opportunity[];
   smallest: number;
 }
 
 /** Categories where all that people look for is there. */
-function Covered({ demand, needs, smallest }: CoveredProps) {
-  const covered = demand.categories.filter(({ category, covers }) => {
-    const counts = Object.values(covers);
+function Covered({ path, demand, needs, smallest }: CoveredProps) {
+  const covered = demand.categories.filter((item) => {
+    const covers = Object.values(findCovers(item));
 
     return (
-      counts.some(({ full }) => full > 0) &&
-      counts.every(
-        (count) => count.none + count.unknown + count.some_days +
-          count.far_away === 0,
-      ) &&
-      !needs.some(({ need }) => need.category === category)
+      covers.includes("all") &&
+      covers.every((cover) => cover === "all" || cover === "no_needs") &&
+      !needs.some(({ need }) => need.category === item.category)
     );
   });
 
@@ -304,7 +302,9 @@ function Covered({ demand, needs, smallest }: CoveredProps) {
       <ul className="covered">
         {covered.map(({ category, category_label: name, signs_at_least }) => (
           <li key={category}>
-            <strong>{name}</strong>
+            <Link className="link" to={`${path}/${category}`}>
+              {name}
+            </Link>
             <span className="muted">
               {describeAtLeast(signs_at_least.at(-1) ?? null, smallest)}{" "}
               searches, requests and answers last week

@@ -129,7 +129,7 @@ const FIT_ICONS: Record<Fit, "ok" | "no" | "ask"> = {
 /** An answer in a few words, with a picture that is easy to find. */
 export function Verdict({ fit, children }: { fit: Fit; children: string }) {
   return (
-    <span className={fit === "yes" ? "verdict" : "verdict is-open"}>
+    <span className={`verdict is-${fit}`}>
       <Icon name={FIT_ICONS[fit]} />
       {children}
     </span>
