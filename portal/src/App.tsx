@@ -1,30 +1,21 @@
 import { Navigate, Route, Routes } from "react-router";
 
-import { ApiError, loadMe } from "./api";
+import { loadMe } from "./api";
+import { WithBusinessData } from "./BusinessData";
 import { Businesses } from "./Businesses";
 import { Catalog } from "./Catalog";
-import { EvidencePage } from "./EvidencePage";
 import { Layout } from "./Layout";
 import { LimitedOffers } from "./LimitedOffers";
+import { Market } from "./market/Market";
 import { NewOffer } from "./NewOffer";
-import { OpportunityList } from "./OpportunityList";
+import { NotFound } from "./NotFound";
 import { findHome, listParts } from "./parts";
 import { PreviousPage } from "./PreviousPage";
 import { Problem } from "./Problem";
 import { Redeem } from "./Redeem";
 import { Results } from "./Results";
 import { Team } from "./Team";
-import { Page } from "./ui/Page";
-import { Pane } from "./ui/Pane";
 import { useLoad } from "./useLoad";
-
-const NOT_FOUND = (
-  <Page title="Not found">
-    <Pane className="narrow">
-      <Problem error={new ApiError(404)} retry={() => undefined} />
-    </Pane>
-  </Page>
-);
 
 export function App() {
   const [loaded, retry] = useLoad(loadMe);
@@ -65,7 +56,7 @@ export function App() {
             start !== undefined ? (
               <Navigate to={findHome(start)} replace />
             ) : businesses.length === 0 ? (
-              NOT_FOUND
+              <NotFound />
             ) : (
               <Businesses businesses={businesses} />
             )
@@ -78,15 +69,13 @@ export function App() {
             element={<Navigate to={findHome(item)} replace />}
           />
         ))}
+        <Route element={<WithBusinessData />}>
+          <Route
+            path=":businessId/opportunities/:opportunityId?"
+            element={<Market />}
+          />
+        </Route>
         <Route element={<PreviousPage />}>
-          <Route
-            path=":businessId/opportunities"
-            element={<OpportunityList />}
-          />
-          <Route
-            path=":businessId/opportunities/:opportunityId"
-            element={<EvidencePage />}
-          />
           <Route path=":businessId/offers" element={<LimitedOffers />} />
           <Route
             path=":businessId/offers/new/:opportunityId"
@@ -103,7 +92,7 @@ export function App() {
             element={<Team reloadBusinesses={retry} />}
           />
         </Route>
-        <Route path="*" element={NOT_FOUND} />
+        <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>
   );

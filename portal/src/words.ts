@@ -2,8 +2,6 @@ import type {
   AtLeast,
   Availability,
   Cover,
-  Direction,
-  Kind,
   Level,
   Need,
   Span,
@@ -38,24 +36,10 @@ export function lowerFirst(text: string | null): string | null {
   return text && text.charAt(0).toLowerCase() + text.slice(1);
 }
 
-/** The parts of the list, in the order in which the server sorts it. */
-export const KINDS: Record<Kind, string> = {
-  likely_gap: "Nothing we know of fits",
-  partly_covered: "Partly covered",
-  said_no: "People found nothing, but we don’t know every offer",
-};
-
 /** What is missing if a need is partly covered. */
 export const LIMITS: Partial<Record<Cover, string>> = {
   far_away: "Only farther away",
   some_days: "Only on some days",
-};
-
-export const TRENDS: Record<Direction, string> = {
-  up: "Rising",
-  down: "Falling",
-  steady: "Steady",
-  not_enough_data: NOT_ENOUGH,
 };
 
 export const SURENESS: Record<Level, string> = {

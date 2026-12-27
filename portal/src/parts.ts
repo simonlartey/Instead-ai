@@ -63,10 +63,18 @@ export function findHome(business: MyBusiness): string {
   return `/${business.id}/${listParts(business)[0]?.path ?? ""}`;
 }
 
+/** The part that an address belongs to. */
+export function findPart(pathname: string): Part | undefined {
+  const [, , path] = pathname.split("/");
+
+  return PARTS.find((part) => part.path === path);
+}
+
 /** The same part in another business, if the role there allows it. */
 export function findSame(business: MyBusiness, pathname: string): string {
-  const [, , path] = pathname.split("/");
-  const part = listParts(business).find((item) => item.path === path);
+  const part = findPart(pathname);
 
-  return part ? `/${business.id}/${part.path}` : findHome(business);
+  return part && listParts(business).includes(part)
+    ? `/${business.id}/${part.path}`
+    : findHome(business);
 }

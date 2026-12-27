@@ -6,6 +6,7 @@ import {
   CATALOG,
   changeBusiness,
   COFFEE,
+  LIST,
   me,
   NOODLE_BAR,
   open,
@@ -13,13 +14,12 @@ import {
   serve,
 } from "./testing/server";
 
-const LIST = "/businesses/1/opportunities";
-
 test("somebody with one business sees its list at once", async () => {
   serve({ [LIST]: PAGE });
   open("/");
 
-  await screen.findByRole("heading", { name: /What people can’t find in/ });
+  await screen.findByRole("heading", { level: 1, name: "Market" });
+  await screen.findByText("2 unmet needs");
   expect(
     screen.getByRole("button", { name: /^Invented Noodle Bar/ }),
   ).toBeDefined();
@@ -29,18 +29,24 @@ test("somebody with two businesses chooses, and can change", async () => {
   const asked = serve({
     "/me/businesses": me([COFFEE, NOODLE_BAR]),
     [LIST]: PAGE,
-    "/businesses/3/opportunities": { ...PAGE, total: 5 },
+    [LIST.replace("1", "3")]: {
+      ...PAGE,
+      opportunities: PAGE.opportunities.slice(1),
+    },
   });
   open("/");
 
   await userEvent.click(
     await screen.findByRole("link", { name: /^Invented Noodle Bar/ }),
   );
-  await screen.findByText("2 needs");
+  await screen.findByText("2 unmet needs");
 
   await changeBusiness(/^Invented Noodle Bar/, /^Invented Corner Coffee/);
-  await screen.findByText("5 needs");
-  expect(asked).toEqual(["/me/businesses", LIST, LIST.replace("1", "3")]);
+  await screen.findByText("1 unmet need");
+  expect(asked.filter((path) => path.includes("opportunities?"))).toEqual([
+    LIST,
+    LIST.replace("1", "3"),
+  ]);
 });
 
 test("the address of a business opens its first page", async () => {
@@ -116,7 +122,7 @@ test("a part without the permission has no link", async () => {
   });
   open("/1/opportunities");
 
-  await screen.findByText("2 needs");
+  await screen.findByText("2 unmet needs");
   expect(screen.queryByRole("link", { name: "Catalog" })).toBeNull();
 });
 
@@ -128,7 +134,7 @@ test("an error can be tried again", async () => {
   await screen.findByRole("heading", { name: "This page did not load" });
   isDown = false;
   await userEvent.click(screen.getByRole("button", { name: "Load it again" }));
-  await screen.findByText("2 needs");
+  await screen.findByText("2 unmet needs");
 });
 
 test("invented data is named on each page", async () => {

@@ -43,24 +43,6 @@ function nameDays(days: number[]): string {
   return joinWords(days.map((day) => DAYS[day] ?? ""));
 }
 
-/** Who asked and who found nothing. Numbers that are too small stay out. */
-export function describeDemand({ people_at_least: people }: Opportunity) {
-  const known = [
-    [people.asked, "asked for this"],
-    [people.wrote, "wrote about it"],
-    [people.searched, "searched for it"],
-    [people.not_found, "found nothing that fits"],
-  ].filter(([count]) => count !== null);
-
-  return `${joinWords(
-    known.map(([count, did], index) =>
-      index === 0
-        ? `${String(count)} or more people ${String(did)}`
-        : `${String(count)} or more ${String(did)}`,
-    ),
-  )}.`;
-}
-
 export function describeSupply({ kind, supply }: Evidence): string {
   const { offers, known_offers: known, covered_weekdays: days } = supply;
 
