@@ -13,7 +13,6 @@ import "./styles/home.css";
 import "./styles/offers.css";
 import "./styles/forms.css";
 import "./styles/settings.css";
-import "./styles/previous.css";
 
 const root = document.getElementById("root");
 
