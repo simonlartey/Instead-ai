@@ -172,6 +172,17 @@ test("a price that can't be read is not sent", async () => {
   expect(changes).toEqual([]);
 });
 
+test("the price says what it means for the largest need", async () => {
+  serve({ [LIST]: NEEDS });
+  open("/1/catalog/items/7");
+  const price = await screen.findByLabelText("Lowest price");
+  screen.getByText("People who look for this late at night pay up to $10.");
+
+  await userEvent.clear(price);
+  await userEvent.type(price, "9");
+  screen.getByText(/^This fits/);
+});
+
 test("the catalog is beside what people miss most of it", async () => {
   serve({ [LIST]: NEEDS });
   await openCatalog();

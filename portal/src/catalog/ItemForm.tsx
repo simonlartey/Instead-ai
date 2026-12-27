@@ -10,6 +10,7 @@ import {
   type OfferFacts,
 } from "../api";
 import { useBusinessData } from "../BusinessData";
+import { countMissing, nameTime } from "../market/needs";
 import { SaveProblem } from "../SaveProblem";
 import { Field } from "../ui/Field";
 import { useSave } from "../useSave";
@@ -103,7 +104,7 @@ export function ItemForm(props: Props) {
       <Field
         label="Lowest price"
         prefix="$"
-        hint="What one person pays at least. 0 is free. Leave it empty if there is no usual price."
+        hint={<PriceNote category={category} price={readPrice(price)} />}
         problem={
           isPriceWrong
             ? "Write a price such as 12 or 12.50, up to 100000."
@@ -174,5 +175,37 @@ export function ItemForm(props: Props) {
         </Link>
       </div>
     </form>
+  );
+}
+
+interface NoteProps {
+  category: string;
+  price: number | null | undefined;
+}
+
+/** What the price means for the largest need with a limit. */
+function PriceNote({ category, price }: NoteProps) {
+  const { needs } = useBusinessData();
+  const [found] = needs.opportunities
+    .filter(
+      ({ need }) => need.category === category && need.max_price_cents !== null,
+    )
+    .sort((a, b) => countMissing(b) - countMissing(a));
+  const limit = found?.need.max_price_cents ?? null;
+  const usual = "What one person pays at least. 0 is free.";
+
+  if (found === undefined || limit === null || price == null) {
+    return `${usual} Leave it empty if there is no usual price.`;
+  }
+
+  const { time_window: window } = found.need;
+  const who = `People who look for this${window ? ` ${nameTime(window)}` : ""}`;
+
+  return price > limit ? (
+    <span className="gold">
+      {who} pay up to ${writePrice(limit)}.
+    </span>
+  ) : (
+    `This fits. ${who} pay up to $${writePrice(limit)}.`
   );
 }
