@@ -1,4 +1,4 @@
-/* Forms, and the preview of an offer. */
+/* Forms, the preview of an offer, and the code at the counter. */
 
 .fields {
   display: grid;
@@ -250,6 +250,121 @@
   margin-top: 4px;
 }
 
+/* The code of a customer, in cells that are easy to compare. */
+.ticket,
+.hand-out {
+  width: min(100%, 560px);
+  margin-inline: auto;
+  border: 1px solid var(--line-strong);
+  border-radius: 16px;
+}
+
+.ticket {
+  margin-top: clamp(0px, 6vh, 64px);
+  padding: 34px 36px 36px;
+  text-align: center;
+  background: var(--pane);
+}
+
+.ticket h2 {
+  font-size: 26px;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+}
+
+.ticket h2 + p {
+  margin-top: 4px;
+}
+
+.ticket > .wrong,
+.ticket > .notice {
+  margin-bottom: 16px;
+}
+
+.ticket > .notice {
+  text-align: left;
+}
+
+.ticket .button {
+  min-height: 54px;
+  font-size: 16px;
+}
+
+.code-input {
+  position: relative;
+  margin: 26px 0 24px;
+}
+
+.code-input > input {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+  font-size: 16px;
+  cursor: text;
+  opacity: 0;
+}
+
+.code-input > div {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr) 14px repeat(4, 1fr);
+  align-items: center;
+  gap: 6px;
+}
+
+.code-input i {
+  display: grid;
+  height: 68px;
+  place-items: center;
+  font-size: 28px;
+  font-style: normal;
+  font-weight: 650;
+  background: var(--ground);
+  border: 1px solid var(--line-field);
+  border-radius: 9px;
+}
+
+.code-input b {
+  height: 2px;
+  background: var(--line-field);
+}
+
+.code-input input:focus ~ div .is-next {
+  border-color: transparent;
+  outline: 2px solid var(--focus);
+}
+
+.code-input [aria-invalid="true"] ~ div i {
+  border-color: var(--bad);
+}
+
+.hand-out {
+  padding: 22px 26px;
+  background: var(--pane-strong);
+}
+
+.hand-out > .muted {
+  margin-top: 12px;
+}
+
+.hand-out > .soft {
+  margin-top: 6px;
+}
+
+.pays {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.pays b {
+  font-size: 26px;
+  letter-spacing: -0.03em;
+}
+
 @media (max-width: 700px) {
   .fields {
     padding: 2px 16px 18px;
@@ -298,5 +413,20 @@
 
   .need-choice .people-bar {
     display: none;
+  }
+
+  .ticket {
+    margin-top: 0;
+    padding: 24px 16px 18px;
+  }
+
+  .code-input > div {
+    grid-template-columns: repeat(4, 1fr) 8px repeat(4, 1fr);
+    gap: 4px;
+  }
+
+  .code-input i {
+    height: 56px;
+    font-size: 23px;
   }
 }

@@ -15,7 +15,7 @@ import { NewOffer } from "./offers/NewOffer";
 import { Offers } from "./offers/Offers";
 import { PreviousPage } from "./PreviousPage";
 import { Problem } from "./Problem";
-import { Redeem } from "./Redeem";
+import { Redeem } from "./redeem/Redeem";
 import { Team } from "./Team";
 import { useLoad } from "./useLoad";
 
@@ -95,8 +95,8 @@ export function App() {
             element={<NewOffer />}
           />
         </Route>
+        <Route path=":businessId/redeem" element={<Redeem />} />
         <Route element={<PreviousPage />}>
-          <Route path=":businessId/redeem" element={<Redeem />} />
           <Route path=":businessId/catalog" element={<Catalog />} />
           <Route
             path=":businessId/team"

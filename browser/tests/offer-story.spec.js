@@ -84,7 +84,7 @@ test("a need becomes an offer, a place and a visit", async ({ as }) => {
     await ben.getByLabel("Code").fill(code);
     await take.click();
     await expect(ben.getByText(/Hand this out/)).toBeVisible();
-    await expect(ben.getByText(title)).toBeVisible();
+    await expect(ben.getByRole("heading", { name: title })).toBeVisible();
   });
 
   await test.step("Ada sees what came of it, and ends it", async () => {
