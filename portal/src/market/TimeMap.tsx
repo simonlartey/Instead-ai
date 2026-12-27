@@ -8,7 +8,7 @@ import {
   findUsualHours,
   WINDOWS,
 } from "../day";
-import { describeAtLeast } from "../words";
+import { describeAtLeast, shorten } from "../words";
 import {
   countMissing,
   findSlot,
@@ -139,9 +139,4 @@ function Field(props: FieldProps) {
       </span>
     </button>
   );
-}
-
-/** The full name is in the list below. A field has room for a word or two. */
-function shorten(label: string): string {
-  return label.split(/ and | or /)[0] ?? label;
 }

@@ -6,17 +6,9 @@ import type {
   Evidence,
   Need,
   Opportunity,
+  Trend,
 } from "./api";
-
-const DAYS = [
-  "Monday",
-  "Tuesday",
-  "Wednesday",
-  "Thursday",
-  "Friday",
-  "Saturday",
-  "Sunday",
-];
+import { listWords, WEEKDAYS } from "./words";
 
 export const DOUBTS: Record<Doubt, string> = {
   supply_not_known:
@@ -35,12 +27,8 @@ export const PARTS: Record<keyof Opportunity["parts"], [string, string]> = {
   trend: ["Trend", "50 is steady, for the whole category"],
 };
 
-function joinWords(words: string[]): string {
-  return new Intl.ListFormat("en-US").format(words);
-}
-
 function nameDays(days: number[]): string {
-  return joinWords(days.map((day) => DAYS[day] ?? ""));
+  return listWords(days.map((day) => WEEKDAYS[day] ?? ""));
 }
 
 export function describeSupply({ kind, supply }: Evidence): string {
@@ -164,7 +152,7 @@ function readPrice(need: Need): string {
 }
 
 /** The trend in words, with what it was compared to. */
-export function describeTrend({ trend }: Opportunity): string {
+export function describeTrend({ trend }: { trend: Trend }): string {
   const percent = Math.abs(trend.change_percent ?? 0);
 
   switch (trend.direction) {

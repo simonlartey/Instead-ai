@@ -135,7 +135,8 @@
   font-weight: 600;
 }
 
-.verdict.is-open {
+.verdict.is-no,
+.verdict.is-part {
   color: var(--gold-text);
 }
 
@@ -312,6 +313,50 @@
   opacity: 1;
 }
 
+.chart .line {
+  fill: none;
+  stroke: var(--steel);
+  stroke-linejoin: round;
+  stroke-opacity: 0.34;
+  stroke-width: 1.5;
+}
+
+.chart .line.is-hinted {
+  stroke-opacity: 1;
+  stroke-width: 2.2;
+}
+
+.chart .line.is-chosen {
+  stroke: var(--text);
+  stroke-linecap: round;
+  stroke-opacity: 1;
+  stroke-width: 2.5;
+}
+
+.chart .area {
+  fill: var(--steel);
+  fill-opacity: 0.13;
+}
+
+.chart .dot {
+  fill: var(--steel);
+  stroke: var(--pane);
+  stroke-width: 2;
+}
+
+.chart .dot.is-chosen {
+  fill: var(--text);
+}
+
+.chart text.is-chosen {
+  fill: var(--text);
+  font-weight: 600;
+}
+
+.chart .cursor {
+  stroke: rgba(255, 255, 255, 0.35);
+}
+
 .chart .read {
   fill: rgba(255, 255, 255, 0.05);
 }
@@ -351,4 +396,60 @@
 
 .tooltip .is-main {
   color: var(--text);
+}
+
+.section .chart {
+  margin-top: 16px;
+}
+
+/* The newest week in large, beside the title of its chart. */
+.last-week {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+}
+
+.last-week b {
+  font-size: var(--size-number);
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+
+.last-week p {
+  display: grid;
+  color: var(--text-soft);
+  font-size: var(--size-small);
+  line-height: 1.4;
+}
+
+.mini-bars {
+  display: flex;
+  height: 26px;
+  align-items: flex-end;
+  gap: 3px;
+}
+
+.mini-bars i {
+  max-width: 12px;
+  flex: 1;
+  background: var(--steel);
+  border-radius: 1px 1px 0 0;
+  opacity: 0.5;
+}
+
+.mini-bars i:last-child {
+  background: var(--text);
+  opacity: 1;
+}
+
+@media (max-width: 700px) {
+  .has-chart .pane-top {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .last-week b {
+    font-size: 34px;
+  }
 }

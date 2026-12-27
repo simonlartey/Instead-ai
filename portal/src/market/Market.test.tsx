@@ -118,7 +118,7 @@ test("each need is one row with its weekdays and weekends", async () => {
       "–, nothing to show on weekends",
   ]);
   screen.getByText("3 unmet needs");
-  screen.getByText(/invented data\)\. Counted until December 23, 2026/);
+  screen.getByText(/invented data\), until Dec 23/);
 });
 
 test("a time in the map filters the needs, and can be left again", async () => {

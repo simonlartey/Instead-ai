@@ -32,6 +32,17 @@ export function describeDetails(need: Need): string {
     .join(", ");
 }
 
+/** The first words of a category, for a chart. */
+export function shorten(label: string): string {
+  return label.split(/ and | or /)[0] ?? label;
+}
+
+export function listWords(words: string[]): string {
+  return new Intl.ListFormat("en-US").format(words);
+}
+
+export function lowerFirst(text: string): string;
+export function lowerFirst(text: string | null): string | null;
 export function lowerFirst(text: string | null): string | null {
   return text && text.charAt(0).toLowerCase() + text.slice(1);
 }

@@ -114,7 +114,14 @@ test("the dashboard of somebody with a business", async ({ as }) => {
   await look(page);
 });
 
-const PORTAL = ["opportunities", "offers", "redeem", "catalog", "team"];
+const PORTAL = [
+  "opportunities",
+  "opportunities/demand",
+  "offers",
+  "redeem",
+  "catalog",
+  "team",
+];
 
 for (const path of PORTAL) {
   test(`the portal with ${path}`, async ({ as }) => {
