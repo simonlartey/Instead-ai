@@ -1,0 +1,306 @@
+/* A page: its title, panes on a dark ground, and one column of details. */
+
+.page {
+  display: grid;
+  min-height: 0;
+  flex: 1;
+  grid-template-rows: var(--top) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.page.has-details {
+  grid-template-columns: minmax(0, 1fr) var(--details);
+}
+
+.page-top {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 0 calc(var(--space) + 4px);
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+
+.page-top h1 {
+  font-size: 18px;
+  font-weight: 680;
+  letter-spacing: -0.018em;
+  white-space: nowrap;
+}
+
+.page-top .aside {
+  margin-left: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.page-main,
+.page-details {
+  /* Keeps text for screen readers inside, so only this part scrolls. */
+  position: relative;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: #23343d transparent;
+}
+
+.page-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  padding: var(--space);
+}
+
+.page-main > * {
+  flex: none;
+}
+
+.page-details {
+  grid-row: 1 / 3;
+  grid-column: 2;
+  background: var(--pane);
+  border-left: 1px solid var(--line-strong);
+}
+
+.details-top {
+  position: sticky;
+  z-index: 5;
+  top: 0;
+  display: flex;
+  height: var(--top);
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 22px;
+  background: var(--pane);
+  border-bottom: 1px solid var(--line);
+}
+
+.back {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 4px;
+  padding-right: 12px;
+  color: var(--text-soft);
+  font-weight: 550;
+  border-right: 1px solid var(--line-strong);
+}
+
+.back + h2 {
+  margin-right: auto;
+}
+
+.section {
+  padding: 20px 22px;
+}
+
+.section + .section,
+.section + form,
+form + .section {
+  border-top: 1px solid var(--line);
+}
+
+.section.first {
+  background: var(--pane-strong);
+}
+
+.section > h2,
+.section > .between {
+  margin-bottom: 14px;
+}
+
+.section > .lead + * {
+  margin-top: 6px;
+}
+
+.between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.pane {
+  overflow: clip;
+  background: var(--pane);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.pane.narrow {
+  width: min(100%, 860px);
+  margin-inline: auto;
+}
+
+.pane-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  padding: 16px 20px;
+}
+
+.pane-top .muted {
+  margin-top: 3px;
+}
+
+.pane-top .lead + .muted {
+  max-width: 74ch;
+  margin-top: 6px;
+}
+
+.pane-body {
+  padding: 4px 20px 16px;
+}
+
+.pane-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 20px;
+  padding: 12px 20px;
+  font-size: var(--size-small);
+  border-top: 1px solid var(--line);
+}
+
+.message {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  max-width: 600px;
+  padding: 26px 20px 28px;
+}
+
+.message h2 {
+  font-size: 23px;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.message .button {
+  margin-top: 6px;
+}
+
+/* Before anything of a page has loaded. */
+.skeleton {
+  display: grid;
+  gap: 12px;
+  padding: 20px;
+}
+
+.skeleton span {
+  height: 34px;
+  background: rgba(255, 255, 255, 0.07);
+  border-radius: 5px;
+  animation: skeleton 1.4s ease-in-out infinite alternate;
+}
+
+.skeleton span:first-child {
+  width: 46%;
+  height: 22px;
+}
+
+.skeleton span:nth-child(2) {
+  width: 70%;
+  height: 13px;
+}
+
+@keyframes skeleton {
+  to {
+    background: rgba(255, 255, 255, 0.025);
+  }
+}
+
+/* A page without the frame, before anybody is known. */
+.alone {
+  width: min(100%, 640px);
+  margin: 10vh auto 0;
+}
+
+/* Less than two columns wide: the details are a page of their own. */
+@media (max-width: 980px) {
+  .page.has-details {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .page.is-details {
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .is-details .page-details {
+    grid-row: 1;
+    grid-column: 1;
+    border: 0;
+  }
+
+  .page.is-stacked {
+    display: block;
+    overflow-y: auto;
+  }
+
+  .is-stacked .page-top {
+    height: var(--top);
+  }
+
+  .is-stacked .page-main,
+  .is-stacked .page-details {
+    overflow: visible;
+  }
+
+  .is-stacked .page-details {
+    margin: 0 var(--space) var(--space);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+  }
+
+  .is-stacked .details-top {
+    position: static;
+    background: none;
+  }
+}
+
+@media (max-width: 700px) {
+  .page-top {
+    padding: 0 18px;
+  }
+
+  .page-top .aside {
+    display: none;
+  }
+
+  .page-main {
+    padding-bottom: 24px;
+  }
+
+  .details-top {
+    padding: 0 16px;
+  }
+
+  .section {
+    padding: 20px 18px;
+  }
+
+  .pane {
+    border-radius: 14px;
+  }
+
+  .pane-top {
+    padding: 16px 16px 12px;
+  }
+
+  .pane-body,
+  .pane-foot,
+  .message,
+  .skeleton {
+    padding-inline: 16px;
+  }
+
+  .pane-top > .link,
+  .pane-foot > .link {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+  }
+}

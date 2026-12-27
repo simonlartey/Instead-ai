@@ -1,4 +1,5 @@
-import { render } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { vi } from "vitest";
 
@@ -161,4 +162,10 @@ export function open(path: string) {
       <App />
     </MemoryRouter>,
   );
+}
+
+/** Go to another business in the menu under the name of this one. */
+export async function changeBusiness(from: RegExp, to: RegExp) {
+  await userEvent.click(await screen.findByRole("button", { name: from }));
+  await userEvent.click(screen.getByRole("link", { name: to }));
 }

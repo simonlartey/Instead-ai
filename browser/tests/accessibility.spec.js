@@ -2,7 +2,14 @@
 
 import AxeBuilder from "@axe-core/playwright";
 
-import { expect, isPhone, openMenu, openView, test } from "./people.js";
+import {
+  expect,
+  isPhone,
+  openBusinesses,
+  openMenu,
+  openView,
+  test,
+} from "./people.js";
 
 const RULES = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
@@ -107,29 +114,36 @@ test("the dashboard of somebody with a business", async ({ as }) => {
   await look(page);
 });
 
-test("the portal", async ({ as }) => {
-  const page = await as("Ada");
+const PORTAL = ["opportunities", "offers", "redeem", "catalog", "team"];
 
-  await page.goto("/business/1/opportunities");
-  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+for (const path of PORTAL) {
+  test(`the portal with ${path}`, async ({ as }) => {
+    const page = await as("Ada");
 
-  for (const name of [
-    "What people can’t find",
-    "What you offer",
-    "Limited offers",
-    "Team",
-  ]) {
-    if (isPhone(page)) {
-      await openMenu(page);
-      await look(page);
-    }
-
-    await page
-      .getByRole("navigation", { name: "Business portal" })
-      .getByRole("link", { name })
-      .click();
+    await page.goto(`/business/1/${path}`);
     await page.waitForLoadState("networkidle");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await look(page);
+    // Its parts scroll. The page itself would show an empty end.
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollHeight - window.innerHeight,
+      ),
+    ).toBeLessThanOrEqual(0);
+  });
+}
+
+test("the menus of the portal", async ({ as }) => {
+  const page = await as("Ada");
+
+  await page.goto("/business/1/offers");
+  await openBusinesses(page);
+  await look(page);
+
+  if (isPhone(page)) {
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "More" }).click();
+    await expect(page.getByRole("dialog", { name: "More" })).toBeVisible();
     await look(page);
   }
 });

@@ -30,7 +30,7 @@ test("staff start here, and have no other part", async () => {
 
   await screen.findByRole("heading", { name: "Take a code" });
   const parts = within(
-    screen.getByRole("navigation", { name: "Business portal" }),
+    screen.getByRole("navigation", { name: "Business" }),
   );
   expect(parts.getAllByRole("link")).toHaveLength(1);
 });

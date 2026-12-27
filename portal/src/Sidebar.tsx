@@ -1,62 +1,37 @@
-import { NavLink, useLocation, useNavigate } from "react-router";
+import { NavLink } from "react-router";
 
 import type { Me, MyBusiness } from "./api";
+import { BusinessMenu } from "./BusinessMenu";
 import { Icon } from "./Icon";
-import { listParts, ROLES } from "./parts";
+import { listParts, type Part } from "./parts";
 
-interface Props {
+export interface FrameProps {
   account: Me["account"];
   businesses: MyBusiness[];
   current: MyBusiness | undefined;
-  /** A part was chosen, perhaps the one that is open already. */
-  onChoice: () => void;
 }
 
 /** The workspace, the business and its parts, as in the dashboard. */
-export function Sidebar({ account, businesses, current, onChoice }: Props) {
+export function Sidebar({ account, businesses, current }: FrameProps) {
+  const parts = listParts(current);
+
   return (
-    <>
+    <div className="sidebar">
       <Brand />
-      {/* The dashboard has the same one, in templates/dashboard.html. */}
-      <nav className="workspaces" aria-label="Workspace">
-        <a href="/dashboard" title="Personal workspace">
-          <Icon name="user" />
-          Personal
-        </a>
-        <a href="/business" title="Business workspace" aria-current="true">
-          <Icon name="store" />
-          Business
-        </a>
-      </nav>
-      <Selector businesses={businesses} current={current} />
-      {current !== undefined && (
-        <nav className="parts" aria-label="Business portal">
-          {listParts(current).map(({ path, name, icon }) => (
-            <NavLink
-              key={path}
-              to={`/${current.id}/${path}`}
-              onClick={onChoice}
-            >
-              <Icon name={icon} />
-              {name}
-            </NavLink>
-          ))}
-        </nav>
-      )}
-      <footer>
-        <p>
-          <span className="quiet">Signed in as</span>
-          <strong>{account.name}</strong>
-          <span className="quiet">{account.email}</span>
-        </p>
-        <form action="/logout" method="post">
-          <button type="submit">
-            <Icon name="out" />
-            Sign out
-          </button>
-        </form>
-      </footer>
-    </>
+      <Workspaces />
+      <BusinessMenu businesses={businesses} current={current} />
+      <PartLinks
+        label="Business"
+        business={current}
+        parts={parts.filter(({ isSetting }) => !isSetting)}
+      />
+      <PartLinks
+        label="Settings"
+        business={current}
+        parts={parts.filter(({ isSetting }) => isSetting)}
+      />
+      <Account account={account} />
+    </div>
   );
 }
 
@@ -66,54 +41,79 @@ export function Brand() {
       <span className="mark">
         <img src="/static/images/instead-logo.svg" alt="" />
       </span>
-      Instead
+      <span>Instead</span>
     </span>
   );
 }
 
-function Selector({ businesses, current }: Pick<Props, "businesses" | "current">) {
-  const navigate = useNavigate();
-  const { pathname } = useLocation();
+/** The dashboard has the same switch, in templates/dashboard.html. */
+export function Workspaces() {
+  return (
+    <nav className="workspaces" aria-label="Workspace">
+      <a href="/dashboard" title="Personal workspace">
+        <Icon name="user" />
+        <span>Personal</span>
+      </a>
+      <a href="/business" title="Business workspace" aria-current="true">
+        <Icon name="store" />
+        <span>Business</span>
+      </a>
+    </nav>
+  );
+}
 
-  if (businesses.length < 2) {
-    return (
-      current && (
-        <p className="selector">
-          <strong>{current.name}</strong>
-          <span className="quiet">{ROLES[current.role]}</span>
-        </p>
-      )
-    );
-  }
+interface PartLinksProps {
+  label: string;
+  business: MyBusiness | undefined;
+  parts: Part[];
+  onChoice?: () => void;
+}
 
-  // Stay in the same part of the portal, if the role allows it.
-  function change(value: string) {
-    const next = businesses.find(({ id }) => String(id) === value);
-    const allowed = listParts(next);
-    const part =
-      allowed.find(({ path }) => pathname.endsWith(`/${path}`)) ?? allowed[0];
-    void navigate(`/${value}/${part?.path ?? ""}`);
+export function PartLinks(props: PartLinksProps) {
+  const { label, business, parts, onChoice } = props;
+
+  if (business === undefined || parts.length === 0) {
+    return null;
   }
 
   return (
-    <div className="selector">
-      <label>
-        Business
-        <select
-          value={current?.id ?? ""}
-          onChange={(event) => {
-            change(event.target.value);
-          }}
+    <nav className="parts" aria-label={label}>
+      {parts.map(({ path, name, icon }) => (
+        <NavLink
+          key={path}
+          to={`/${business.id}/${path}`}
+          title={name}
+          onClick={onChoice}
         >
-          {current === undefined && <option value="">Choose one</option>}
-          {businesses.map((item) => (
-            <option key={item.id} value={item.id}>
-              {item.name}
-            </option>
-          ))}
-        </select>
-      </label>
-      {current && <span className="quiet">{ROLES[current.role]}</span>}
-    </div>
+          <Icon name={icon} />
+          <span>{name}</span>
+        </NavLink>
+      ))}
+    </nav>
+  );
+}
+
+export function Account({ account }: Pick<FrameProps, "account">) {
+  const letters = account.name
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((word) => word.charAt(0).toUpperCase())
+    .join("");
+
+  return (
+    <footer className="account">
+      <span className="avatar" aria-hidden="true">
+        {letters}
+      </span>
+      <p>
+        <strong>{account.name}</strong>
+        <span>{account.email}</span>
+      </p>
+      <form action="/logout" method="post">
+        <button type="submit" aria-label="Sign out" title="Sign out">
+          <Icon name="out" />
+        </button>
+      </form>
+    </footer>
   );
 }

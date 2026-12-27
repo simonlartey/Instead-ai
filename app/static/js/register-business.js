@@ -132,7 +132,11 @@ const makeRequest = (item) => {
 
   if (item.state === "approved") {
     article.append(
-      make("a", { href: page.dataset.portal }, "Open the business portal")
+      make(
+        "a",
+        { href: `${page.dataset.portal}/${item.business_id}` },
+        "Open the business portal"
+      )
     );
   }
 

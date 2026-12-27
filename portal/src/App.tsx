@@ -9,20 +9,29 @@ import { LimitedOffers } from "./LimitedOffers";
 import { NewOffer } from "./NewOffer";
 import { OpportunityList } from "./OpportunityList";
 import { findHome, listParts } from "./parts";
+import { PreviousPage } from "./PreviousPage";
 import { Problem } from "./Problem";
 import { Redeem } from "./Redeem";
 import { Results } from "./Results";
 import { Team } from "./Team";
+import { Page } from "./ui/Page";
+import { Pane } from "./ui/Pane";
 import { useLoad } from "./useLoad";
 
-const NOT_FOUND = <Problem error={new ApiError(404)} retry={() => undefined} />;
+const NOT_FOUND = (
+  <Page title="Not found">
+    <Pane className="narrow">
+      <Problem error={new ApiError(404)} retry={() => undefined} />
+    </Pane>
+  </Page>
+);
 
 export function App() {
   const [loaded, retry] = useLoad(loadMe);
 
   if (loaded.state === "loading") {
     return (
-      <main>
+      <main className="alone">
         <p role="status">Loading your businesses…</p>
       </main>
     );
@@ -30,7 +39,8 @@ export function App() {
 
   if (loaded.state === "failed") {
     return (
-      <main>
+      <main className="alone">
+        <h1 className="sr-only">Instead for business</h1>
         <Problem error={loaded.error} retry={retry} />
       </main>
     );
@@ -61,29 +71,38 @@ export function App() {
             )
           }
         />
-        <Route
-          path=":businessId/opportunities"
-          element={<OpportunityList />}
-        />
-        <Route
-          path=":businessId/opportunities/:opportunityId"
-          element={<EvidencePage />}
-        />
-        <Route path=":businessId/offers" element={<LimitedOffers />} />
-        <Route
-          path=":businessId/offers/new/:opportunityId"
-          element={<NewOffer />}
-        />
-        <Route
-          path=":businessId/offers/:offerId/results"
-          element={<Results />}
-        />
-        <Route path=":businessId/redeem" element={<Redeem />} />
-        <Route path=":businessId/catalog" element={<Catalog />} />
-        <Route
-          path=":businessId/team"
-          element={<Team reloadBusinesses={retry} />}
-        />
+        {businesses.map((item) => (
+          <Route
+            key={item.id}
+            path={String(item.id)}
+            element={<Navigate to={findHome(item)} replace />}
+          />
+        ))}
+        <Route element={<PreviousPage />}>
+          <Route
+            path=":businessId/opportunities"
+            element={<OpportunityList />}
+          />
+          <Route
+            path=":businessId/opportunities/:opportunityId"
+            element={<EvidencePage />}
+          />
+          <Route path=":businessId/offers" element={<LimitedOffers />} />
+          <Route
+            path=":businessId/offers/new/:opportunityId"
+            element={<NewOffer />}
+          />
+          <Route
+            path=":businessId/offers/:offerId/results"
+            element={<Results />}
+          />
+          <Route path=":businessId/redeem" element={<Redeem />} />
+          <Route path=":businessId/catalog" element={<Catalog />} />
+          <Route
+            path=":businessId/team"
+            element={<Team reloadBusinesses={retry} />}
+          />
+        </Route>
         <Route path="*" element={NOT_FOUND} />
       </Route>
     </Routes>

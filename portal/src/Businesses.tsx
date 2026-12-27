@@ -1,22 +1,17 @@
-import { Link } from "react-router";
-
 import type { MyBusiness } from "./api";
-import { findHome, ROLES } from "./parts";
+import { BusinessLinks } from "./BusinessMenu";
+import { Page } from "./ui/Page";
+import { Pane } from "./ui/Pane";
 
 /** Where somebody with more than one business chooses one. */
 export function Businesses({ businesses }: { businesses: MyBusiness[] }) {
   return (
-    <>
-      <title>Your businesses | Instead for business</title>
-      <h1>Your businesses</h1>
-      <ul className="businesses">
-        {businesses.map((item) => (
-          <li key={item.id}>
-            <Link to={findHome(item)}>{item.name}</Link>
-            <span>{ROLES[item.role]}</span>
-          </li>
-        ))}
-      </ul>
-    </>
+    <Page title="Your businesses">
+      <Pane title="Which one do you want to open?" isLead className="narrow">
+        <div className="pane-body">
+          <BusinessLinks businesses={businesses} current={undefined} />
+        </div>
+      </Pane>
+    </Page>
   );
 }

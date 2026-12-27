@@ -957,7 +957,7 @@ docker compose -f infra/compose.yaml up --build --detach --wait messenger
 
 `python -m flask --app run.py messages retry` tries jobs again that failed five times.
 
-The page at `/business` shows the gaps, and owners and managers change their offers and opening hours there under "What you offer". They write, publish and end offers for a limited time under "Limited offers", starting from a gap. An offer of a real business first waits for an admin (`ADMIN_EMAILS`) at `/admin/offers`. Owners add and remove people under "Your team". It has to be built once, see [portal/README.md](portal/README.md).
+The page at `/business` shows the gaps, and owners and managers change their offers and opening hours there under "Catalog". They write, publish and end offers for a limited time under "Offers", starting from a gap. An offer of a real business first waits for an admin (`ADMIN_EMAILS`) at `/admin/offers`. Owners add and remove people under "Team". It has to be built once, see [portal/README.md](portal/README.md).
 
 Everyone else gets the same 404 as for a business that doesn't exist. Numbers of people are rounded down, and `null` if they are too small.
 

@@ -3,7 +3,10 @@ import userEvent from "@testing-library/user-event";
 import axe from "axe-core";
 import { expect, test } from "vitest";
 
+import { showOn } from "./testing/screen";
 import {
+  CATALOG,
+  changeBusiness,
   COFFEE,
   me,
   NOODLE_BAR,
@@ -40,8 +43,8 @@ test("the portal opens in the last business", async () => {
 
   await screen.findByText("2 needs");
   expect(
-    screen.getByRole<HTMLSelectElement>("combobox", { name: "Business" }).value,
-  ).toBe("3");
+    screen.getByRole("button", { name: /^Invented Corner Coffee/ }),
+  ).toBeDefined();
 });
 
 test("a last business that can't be opened is passed over", async () => {
@@ -56,10 +59,7 @@ test("each change of the business is remembered", async () => {
   serve({ "/me/businesses": me(BOTH, 1), ...LISTS });
   open("/");
 
-  await userEvent.selectOptions(
-    await screen.findByRole("combobox", { name: "Business" }),
-    "Invented Corner Coffee",
-  );
+  await changeBusiness(/^Invented Noodle Bar/, /^Invented Corner Coffee/);
   await waitFor(() => {
     expect(remembered).toEqual([{ business_id: 1 }, { business_id: 3 }]);
   });
@@ -74,10 +74,7 @@ test("a part that the role can't open leads to one that it can", async () => {
   serve({ "/me/businesses": me([staff, NOODLE_BAR]), ...LISTS });
   open("/1/opportunities");
 
-  await userEvent.selectOptions(
-    await screen.findByRole("combobox", { name: "Business" }),
-    "Invented Corner Coffee",
-  );
+  await changeBusiness(/^Invented Noodle Bar/, /^Invented Corner Coffee/);
   await screen.findByLabelText("Code");
   expect(screen.getByText("Staff")).toBeDefined();
 });
@@ -94,36 +91,103 @@ test("somebody can see who is signed in, and sign out", async () => {
   expect(form?.method).toBe("post");
 });
 
-test("the menu of a phone opens, and closes again", async () => {
+test("the menu of businesses closes with a key, a click and a choice", async () => {
   serve({ "/me/businesses": me(BOTH), ...LISTS });
   open("/1/opportunities");
-  await screen.findByText("2 needs");
+  const button = await screen.findByRole("button", {
+    name: /^Invented Noodle Bar/,
+  });
+  const isOpen = () => button.getAttribute("aria-expanded") === "true";
 
-  await userEvent.click(screen.getByRole("button", { name: "Open menu" }));
-  const button = screen.getByRole("button", { name: "Close menu" });
-  expect(button.getAttribute("aria-expanded")).toBe("true");
-  expect(document.activeElement?.textContent).toBe("Personal");
+  await userEvent.click(button);
+  expect(isOpen()).toBe(true);
+  expect(
+    screen
+      .getByRole("link", { name: /^Invented Noodle Bar/ })
+      .getAttribute("aria-current"),
+  ).toBe("true");
+  expect(
+    screen.getByRole("link", { name: "Add a business" }).getAttribute("href"),
+  ).toBe("/register-business");
 
   await userEvent.keyboard("{Escape}");
-  expect(button.getAttribute("aria-expanded")).toBe("false");
+  expect(isOpen()).toBe(false);
   expect(document.activeElement).toBe(button);
 
-  // So does a part, also the one that is open already.
+  await userEvent.click(button);
+  await userEvent.click(screen.getByRole("main"));
+  expect(isOpen()).toBe(false);
+
   await userEvent.click(button);
   await userEvent.click(
-    screen.getByRole("link", { name: "What people can’t find" }),
+    screen.getByRole("link", { name: /^Invented Corner Coffee/ }),
   );
-  expect(button.getAttribute("aria-expanded")).toBe("false");
+  await screen.findByRole("button", { name: /^Invented Corner Coffee/ });
+  expect(screen.queryByRole("link", { name: "Add a business" })).toBeNull();
+});
 
-  // And another page.
-  await userEvent.click(button);
-  await userEvent.selectOptions(
-    screen.getByRole("combobox", { name: "Business" }),
-    "Invented Corner Coffee",
-  );
-  await waitFor(() => {
-    expect(button.getAttribute("aria-expanded")).toBe("false");
+test("a phone has its parts at the bottom, and settings under More", async () => {
+  showOn("phone");
+  serve({
+    "/me/businesses": me(BOTH),
+    ...LISTS,
+    "/businesses/1/catalog": CATALOG,
   });
+  open("/1/opportunities");
+  const parts = within(
+    await screen.findByRole("navigation", { name: "Business" }),
+  );
+
+  expect(parts.getAllByRole("link").map((link) => link.textContent)).toEqual([
+    "Market",
+    "Offers",
+    "Redeem",
+  ]);
+
+  await userEvent.click(parts.getByRole("button", { name: "More" }));
+  const more = within(screen.getByRole("dialog", { name: "More" }));
+  await userEvent.click(more.getByRole("link", { name: "Catalog" }));
+  await screen.findByRole("heading", { name: /What .* offers/ });
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(
+    screen.getByRole("button", { name: "More" }).getAttribute("aria-current"),
+  ).toBe("true");
+});
+
+test("a phone changes the workspace and the business in one place", async () => {
+  showOn("phone");
+  serve({ "/me/businesses": me(BOTH), ...LISTS });
+  open("/1/opportunities");
+  await userEvent.click(
+    await screen.findByRole("button", { name: "Invented Noodle Bar" }),
+  );
+
+  const sheet = within(
+    screen.getByRole("dialog", { name: "Switch workspace" }),
+  );
+  expect(
+    sheet.getByRole("link", { name: "Personal" }).getAttribute("href"),
+  ).toBe("/dashboard");
+  expect(sheet.getByRole("button", { name: "Sign out" })).toBeDefined();
+
+  await userEvent.click(
+    sheet.getByRole("link", { name: /^Invented Corner Coffee/ }),
+  );
+  await screen.findByRole("button", { name: "Invented Corner Coffee" });
+  expect(screen.queryByRole("dialog")).toBeNull();
+});
+
+test("staff need no bar for one part", async () => {
+  showOn("phone");
+  serve({
+    "/me/businesses": me([
+      { ...NOODLE_BAR, role: "staff", permissions: ["redeem_offers"] },
+    ]),
+  });
+  open("/");
+
+  await screen.findByLabelText("Code");
+  expect(screen.queryByRole("navigation")).toBeNull();
 });
 
 test("the sidebar has no accessibility faults", async () => {
