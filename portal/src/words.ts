@@ -13,6 +13,11 @@ const NOT_ENOUGH = "Not enough data";
 // In cents, as on the server.
 const LARGEST_PRICE = 10_000_000;
 
+/** The short form for a chart or a column of numbers. */
+export function describeAtLeast(count: AtLeast, smallest: number): string {
+  return count === null ? `Under ${smallest}` : `${count}+`;
+}
+
 export function describePeople(count: AtLeast): string {
   return count === null ? NOT_ENOUGH : `${count} or more`;
 }
@@ -29,7 +34,7 @@ export function describeDetails(need: Need): string {
     .join(", ");
 }
 
-function lowerFirst(text: string | null): string | null {
+export function lowerFirst(text: string | null): string | null {
   return text && text.charAt(0).toLowerCase() + text.slice(1);
 }
 
@@ -66,6 +71,15 @@ export function describeDay(day: string): string {
     month: "long",
     day: "numeric",
     year: "numeric",
+  });
+}
+
+/** Without the year, for the weeks of a chart. */
+export function describeShortDay(day: string): string {
+  return new Date(`${day}T00:00:00Z`).toLocaleDateString("en-US", {
+    timeZone: "UTC",
+    month: "short",
+    day: "numeric",
   });
 }
 

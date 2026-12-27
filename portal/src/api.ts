@@ -22,12 +22,15 @@ export interface Me {
   account: { name: string; email: string };
 }
 
+export type TimeWindow = "morning" | "afternoon" | "evening" | "late_night";
+export type WeekPart = "weekdays" | "weekend";
+
 export interface Need {
   category: string;
   category_label: string;
-  time_window: string | null;
+  time_window: TimeWindow | null;
   time_window_label: string | null;
-  week_part: "weekdays" | "weekend";
+  week_part: WeekPart;
   max_price_cents: number | null;
   price_label: string | null;
   needs: string[];
@@ -48,6 +51,11 @@ export type Doubt =
 // Empty means fewer people than the smallest group, or nobody.
 export type AtLeast = number | null;
 
+export interface Trend {
+  direction: Direction;
+  change_percent: number | null;
+}
+
 export interface Opportunity {
   id: string;
   kind: Kind;
@@ -64,7 +72,7 @@ export interface Opportunity {
     found: AtLeast;
     not_found: AtLeast;
   };
-  trend: { direction: Direction; change_percent: number | null };
+  trend: Trend;
 }
 
 export type Answer = "yes" | "no" | "unknown";
